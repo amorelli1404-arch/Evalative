@@ -25,7 +25,7 @@ export default function ExportPart({ saved, onStatus }: { saved: string | null; 
   const { download, isBusy, problem } = useDataExport();
   if (isApiConfigured() && !isOn) return null;
   if (state?.agency && state.role !== "owner") {
-    return <Part title={TITLE}><p style={BODY}>An owner of the agency can download all of its data.</p></Part>;
+    return <Part title={TITLE}><p style={BODY}>An owner of the agency can download all of its data. To download one list, use Download CSV on its page: Clients, Leads, Pipeline, Valuations or Opportunities.</p></Part>;
   }
   const save = async () => {
     onStatus(null);
@@ -34,8 +34,8 @@ export default function ExportPart({ saved, onStatus }: { saved: string | null; 
   };
   return (
     <Part title={TITLE} saved={saved}>
-      <p style={BODY}>You get a spreadsheet file each for clients, listings, valuations, market records, tasks and properties, and one file with the full records.{state?.agency && <> Because you are an owner, it also has the deals, splits and costs from Agent profit.</>}</p>
-      <p style={BODY}>It holds your clients&apos; contact details and finances, so keep it somewhere safe. Photos, updates, removed records and decisions older than a property&apos;s newest 100 are not in it.{state?.agency && <> Your colleagues&apos; own alerts and report contact details are not in it either.</>}</p>
+      <p style={BODY}>You get a spreadsheet file each for clients, listings, valuations, opportunities, market records, tasks and properties, and one file with the full records.{state?.agency && <> Because you are an owner, it also has every lead, and the deals, splits and costs from Agent profit.</>}</p>
+      <p style={BODY}>It holds {state?.agency ? <>your clients&apos; and leads&apos;</> : <>your clients&apos;</>} contact details, and your clients&apos; finances, so keep it somewhere safe. Photos, updates, removed records and decisions older than a property&apos;s newest 100 are not in it.{state?.agency && <> Your colleagues&apos; own alerts and report contact details are not in it either.</>}</p>
       <div><SecondaryButton size="md" isBusy={isBusy} onClick={() => void save()}>{isBusy ? "Preparing your download…" : "Download everything"}</SecondaryButton></div>
       {problem && <p role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>{problem}</p>}
     </Part>

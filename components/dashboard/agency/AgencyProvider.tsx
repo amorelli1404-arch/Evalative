@@ -30,6 +30,7 @@ import { keepRemoved, readRemoved, type RemovableKind, type RemovableRecord } fr
 import { isSampleId, sampleAgency } from "../../../lib/sampleAgency";
 import { removeValuation, type Valuation } from "../../../lib/valuations";
 import { DraftShelfContext, useNewDraftShelf } from "../useKeptDraft";
+import SampleAnswersProvider from "./SampleAnswersProvider";
 
 type Change<T> = (current: readonly T[]) => T[];
 
@@ -252,5 +253,5 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
     }),
     [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, updateOpportunitySettings, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, marketChoice, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId],
   );
-  return <AgencyContext.Provider value={value}><DraftShelfContext.Provider value={drafts}>{children}</DraftShelfContext.Provider></AgencyContext.Provider>;
+  return <AgencyContext.Provider value={value}><DraftShelfContext.Provider value={drafts}><SampleAnswersProvider isSample={isSample}>{children}</SampleAnswersProvider></DraftShelfContext.Provider></AgencyContext.Provider>;
 }

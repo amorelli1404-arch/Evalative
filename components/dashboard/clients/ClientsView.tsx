@@ -22,6 +22,7 @@ import type { SellerChoice } from "../../../lib/viewUrl";
 import { useAgency, type Removal } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { Card, SecondaryButton, StatGrid, StatTile } from "../cards";
+import DownloadCsv from "../DownloadCsv";
 import type { PanelProps, TabKey } from "../PremiumDashboard";
 import { TextField } from "../personal/fields";
 import RecentlyDeleted from "../removed/RecentlyDeleted";
@@ -136,7 +137,7 @@ function useClientDesk() {
     setChosenId(null);
     return removal;
   };
-  return { clients, listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, setChosenListingId, requestListing, status, clearStatus: () => setStatus(""), today, addPastDeals, deskOf, add, save, assign, remove };
+  return { clients, listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, setChosenListingId, requestListing, status, say: (text: string) => setStatus(text), clearStatus: () => setStatus(""), today, addPastDeals, deskOf, add, save, assign, remove };
 }
 
 /** The ways from a client to a tool, a property or a listing. */
@@ -249,7 +250,7 @@ export default function ClientsView({ onNavigate }: PanelProps) {
         className=""
         title="Your clients"
         description="Each client with their properties and listings, what they want to do and your next step."
-        action={rows.length > 0 && !isAdding && !isImporting ? <div className="flex flex-wrap items-center gap-3"><SecondaryButton size="md" onClick={() => setIsImporting(true)}>Import past deals</SecondaryButton><PrimaryButton onClick={() => setIsAdding(true)}>Add a client</PrimaryButton></div> : undefined}
+        action={rows.length > 0 && !isAdding && !isImporting ? <div className="flex flex-wrap items-center gap-3"><DownloadCsv page="clients" hasRows onSaid={desk.say} /><SecondaryButton size="md" onClick={() => setIsImporting(true)}>Import past deals</SecondaryButton><PrimaryButton onClick={() => setIsAdding(true)}>Add a client</PrimaryButton></div> : undefined}
       />
       {isSample && <DemoNotice>These clients, properties and listings are made up. Your own first client or listing replaces them.</DemoNotice>}
       <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : ""} style={{ ...TYPE.body, color: COLORS.ink }}>{status}</p>

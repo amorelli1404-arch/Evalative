@@ -15,8 +15,10 @@ import { netLabel, netSheet } from "../../../lib/netSheet";
 import { presentedValuation } from "../../../lib/presentedValuation";
 import { EVIDENCE_LEVELS, approvalGaps, evidenceOf, evidenceReason, placeInRange, valueRange } from "../../../lib/valuationRange";
 import type { Valuation, ValuationStep } from "../../../lib/valuations";
+import { useAgency } from "../agency/AgencyProvider";
 import { Card, Notice, StatGrid, StatTile } from "../cards";
 import { dayText } from "../listings/listingText";
+import PrivateLinkCard from "../presentation/PrivateLinkCard";
 import { useValuationPresentation } from "../presentation/useValuationPresentation";
 import { PaperNotices, PaperSheet, WAITING_FOR_AREA, usePaperPrint } from "../presentation/ValuationPaper";
 import { COLORS, TYPE } from "../theme";
@@ -81,6 +83,7 @@ function Summary({ valuation, today }: Pick<ApprovalStepProps, "valuation" | "to
 function Presentation({ valuation, onOpenSettings, hasUnsaved, onApproveAgain }: Pick<ApprovalStepProps, "valuation" | "onOpenSettings" | "hasUnsaved"> & { onApproveAgain: () => void }) {
   const presented = useMemo(() => presentedValuation(valuation), [valuation]);
   const state = useValuationPresentation(presented);
+  const { isSample } = useAgency();
   const { print, layer } = usePaperPrint(state);
   const [problem, setProblem] = useState<string | null>(null);
   const isApproved = presented.status.kind === "approved";
@@ -107,6 +110,7 @@ function Presentation({ valuation, onOpenSettings, hasUnsaved, onApproveAgain }:
         {state.isLoadingArea && <p role="status" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{WAITING_FOR_AREA}</p>}
       </Card>
       {isApproved && <PaperNotices state={state} onOpenSettings={onOpenSettings} />}
+      <PrivateLinkCard presented={presented} state={state} isSample={isSample} hasUnsaved={hasUnsaved} onOpenSettings={onOpenSettings} />
       <PaperSheet report={state.report} />
       {layer}
     </>

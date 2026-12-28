@@ -78,6 +78,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         ["If you choose email notifications, we send your email address to Resend, which delivers them. If you turn on browser notifications, your browser's maker delivers them, without any content."],
         [] as string[],
       ),
+      ...whenServiceIsOn(
+        ["An agent can send a client a private link to a listing presentation. Anyone who has the link can open it until it expires or the agent turns it off. Mortgage payoff and net proceeds are left out unless the agent includes them."],
+        [] as string[],
+      ),
       whenServiceIsOn(
         "The dashboards load a photo from Unsplash and map tiles from OpenStreetMap. Both see your IP address when you open those views, and OpenStreetMap sees the area the map shows, which is the one around the home you have open.",
         "The sample dashboard loads a photo from Unsplash and map tiles from OpenStreetMap, which see your IP address when you open those views.",

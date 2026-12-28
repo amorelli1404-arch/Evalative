@@ -17,6 +17,7 @@ import { EMPTY_COSTS } from "./netSheet";
 import { decide, isDecided } from "./opportunityDecisions";
 import { DEFAULT_SETTINGS } from "./opportunitySettings";
 import type { PropertyRecord } from "./propertyRecords";
+import { sampleAgency } from "./sampleAgency";
 import { changeValuation, addValuation, EMPTY_VALUATION_DETAILS, type Valuation } from "./valuations";
 
 const TODAY = "2026-12-27";
@@ -154,4 +155,12 @@ describe("the same file twice, and the next one", () => {
     const homes = checkMarketRows(table, { mapping: guessMarketMapping(table.headers), defaultKind: null, defaultArea: "", source: "Test MLS", existing: [], today: TODAY }).flatMap(({ comparable }) => comparable ?? []);
     expect(listPriceFigures(addMarketRecords([], homes, "import-1", TODAY), "02139", 12, TODAY)).toMatchObject({ saleToList: { value: 96 }, priceCuts: { cut: 0 } });
   });
+});
+
+test("the sample has a past client to remind and a listing to review, on any day", () => {
+  for (const today of [TODAY, "2028-02-25", "2027-07-01"]) {
+    const { items } = agencyOpportunities(input({ ...sampleAgency(today), today }));
+    expect(items.map(({ kind }) => kind), today).toEqual(expect.arrayContaining(["past", "price"]));
+    expect(items.find(({ kind }) => kind === "past")?.reminder?.clientName, today).toBe("Taylor Quinn");
+  }
 });

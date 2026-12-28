@@ -54,7 +54,7 @@ export function useValuationDesk() {
     return removal;
   };
 
-  return { valuations, status, clearStatus: () => setStatus(NO_STATUS), add, patch, approve, remove };
+  return { valuations, status, clearStatus: () => setStatus(NO_STATUS), say: (text: string) => setStatus({ text, isShown: true }), add, patch, approve, remove };
 }
 
 export type ValuationDesk = ReturnType<typeof useValuationDesk>;

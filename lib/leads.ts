@@ -40,6 +40,16 @@ export const REPLY_TEXT: Record<Lead["reply_status"], string> = {
   failed: "The automatic reply could not be sent.",
 };
 
+/** What the service calls the state of a lead, for a table that is read away from this page. */
+export const LEAD_STATUSES: Record<Lead["status"], string> = {
+  waiting: "Waiting for an answer",
+  with_owner: "Waiting for anyone",
+  answered: "Answered",
+  spam: "Held as spam",
+  closed: "Closed",
+};
+export const LEAD_SOURCES: Record<Lead["source"], string> = { form: "Website form", api: "Another system" };
+
 export const isUnanswered = ({ status }: Pick<Lead, "status">): boolean => status === "waiting" || status === "with_owner";
 
 export function memberName(member: LeadMemberName, myId: string | null): string {

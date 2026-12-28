@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { assignLead, deleteLead, markLeadNotSpam, markLeadSpam, type Lead } from "../../../lib/api/leads";
+import type { Lead } from "../../../lib/api/leads";
 import { isUnanswered } from "../../../lib/leads";
 import { Card, Notice, SecondaryButton } from "../cards";
 import { SelectField } from "../personal/fields";
@@ -84,20 +84,20 @@ export default function LeadActions({ lead, account, run, onDone, onDeleted }: L
     else setProblem(wrong);
   };
   // An agent cannot see what is held as spam, so for them the lead is closed.
-  const markSpam = () => change("spam", (getToken, agencyId) => markLeadSpam(getToken, agencyId, lead.id), () => (isOwner ? onDone : onDeleted)("The lead is held as spam. Its timer has stopped."));
+  const markSpam = () => change("spam", (leads) => leads.markSpam(lead.id), () => (isOwner ? onDone : onDeleted)("The lead is held as spam. Its timer has stopped."));
   const markNotSpam = () => {
     let joinedId = lead.id;
-    return change("spam", async (getToken, agencyId) => { joinedId = (await markLeadNotSpam(getToken, agencyId, lead.id)).id; }, () => {
+    return change("spam", async (leads) => { joinedId = (await leads.markNotSpam(lead.id)).id; }, () => {
       if (joinedId === lead.id) onDone("The lead is back, and is handed out like a new one.");
       else onDeleted("This person already has an open lead. The messages were added to it.");
     });
   };
-  const remove = () => change("delete", (getToken, agencyId) => deleteLead(getToken, agencyId, lead.id), () => onDeleted(`The lead from ${lead.name} was deleted.`));
+  const remove = () => change("delete", (leads) => leads.remove(lead.id), () => onDeleted(`The lead from ${lead.name} was deleted.`));
 
   return (
     <Card headingLevel={3} titleId="lead-manage" title="Manage this lead">
       <div className="flex flex-col gap-4">
-        {lead.can_assign && !isSpam && <AssignForm key={lead.holder?.id ?? "nobody"} lead={lead} team={account.team} isBusy={busy === "assign"} onAssign={(memberId, name) => void change("assign", (getToken, agencyId) => assignLead(getToken, agencyId, lead.id, memberId), () => onDone(`${name} has this lead now.`))} />}
+        {lead.can_assign && !isSpam && <AssignForm key={lead.holder?.id ?? "nobody"} lead={lead} team={account.team} isBusy={busy === "assign"} onAssign={(memberId, name) => void change("assign", (leads) => leads.assign(lead.id, memberId), () => onDone(`${name} has this lead now.`))} />}
         {isAsking
           ? <DeleteQuestion lead={lead} isBusy={busy === "delete"} onDelete={() => void remove()} onKeep={() => setIsAsking(false)} />
           : (

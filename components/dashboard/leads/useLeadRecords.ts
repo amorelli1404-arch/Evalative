@@ -11,13 +11,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { RecordKind } from "../../../lib/agency/sharedKeys";
-import { linkLeadListing, type Lead } from "../../../lib/api/leads";
+import type { Lead } from "../../../lib/api/leads";
 import type { Client } from "../../../lib/clients";
 import { clientOfLead, newPropertyOf, type LeadHome } from "../../../lib/leads";
 import { EMPTY_LISTING, listingErrors, listingOfProperty, type Listing } from "../../../lib/listings";
 import { localDay } from "../../../lib/followUps";
 import { EMPTY_FIGURES_DRAFT, EMPTY_HOME_DRAFT } from "../../../lib/onboarding";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
+import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { useAddTyped } from "../clients/ClientHomeForm";
 import { useListingDesk } from "../listings/useListingDesk";
@@ -31,6 +32,7 @@ export type LinkState = "none" | "checking" | "here" | "gone" | "unknown";
 /** Whether a linked record is on the screen's own list. The service can name one that this browser has not fetched yet, so it fetches before it says that one is gone. */
 function useLinkState(kind: RecordKind, key: string | null, isHere: boolean): LinkState {
   const { session } = useAgencyAccount();
+  const { isSample } = useAgency();
   const [checked, setChecked] = useState<{ key: string; state: LinkState } | null>(null);
   useEffect(() => {
     if (key === null || isHere || session === null) return undefined;
@@ -44,6 +46,8 @@ function useLinkState(kind: RecordKind, key: string | null, isHere: boolean): Li
   }, [kind, key, isHere, session]);
   if (key === null) return "none";
   if (isHere) return "here";
+  // The sample is on the screen whole: there is nothing left to ask for.
+  if (isSample) return "gone";
   return checked?.key === key ? checked.state : "checking";
 }
 
@@ -88,7 +92,7 @@ export function useAddToPipeline(lead: Lead, client: Client | null, run: RunLead
     await session?.sync();
     await session?.sync();
     if (!session?.dataOf({ kind: "listing", key })) return NOT_SENT;
-    return run((getToken, agencyId) => linkLeadListing(getToken, agencyId, lead.id, key));
+    return run((leads) => leads.linkListing(lead.id, key));
   }, [session, run, lead.id]);
 
   return async (home: LeadHome, propertyId: string | null): Promise<string | null> => {

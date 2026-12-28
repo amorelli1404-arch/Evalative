@@ -3,11 +3,12 @@
 /**
  * components/dashboard/today/TodayView.tsx
  *
- * The Dashboard: what changed in the agency's market, the first of its
- * opportunities, the other valuations worked on last beside what is due today,
- * the pipeline in one row, and for an owner the agency's month. While there
- * are no market records, a short way in takes the market's place. The one
- * main button starts a valuation.
+ * The Dashboard: for an owner the leads nobody has answered, then what
+ * changed in the agency's market, the first of its opportunities, the other
+ * valuations worked on last beside what is due today, the pipeline in one
+ * row, and for an owner the agency's month. While there are no market records,
+ * a short way in takes the market's place. The one main button starts a
+ * valuation.
  */
 
 import { settingsOf } from "../../../lib/opportunitySettings";
@@ -40,6 +41,7 @@ import MonthSummary from "./MonthSummary";
 import SetupPath from "./SetupPath";
 import TodayList from "./TodayList";
 import TopOpportunities from "./TopOpportunities";
+import UnansweredLeads from "./UnansweredLeads";
 import { useTodayActions } from "./useTodayActions";
 
 // Only wanted right after an address was looked up.
@@ -100,6 +102,8 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
   const hasWork = market !== null || clients.length + listings.length + valuations.length + followUps.items.length > 0;
   return (
     <>
+      {/* Somebody is waiting, whatever else there is to show. */}
+      <UnansweredLeads onNavigate={onNavigate} />
       {market === null
         ? <SetupPath counts={{ marketRecords: marketRecords.length, listings: listings.length, valuations: valuations.length }} actions={actions} />
         : <MarketSnapshot snapshot={marketSnapshot(marketRecords, market.area, market.months, today)} isSample={isSample} onPeriod={(months) => setMarketChoice({ area: market.area, months })} onOpenMarket={actions.openMarket} />}
@@ -111,7 +115,7 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
             <TodayList rows={clientRows(clients, records, today)} clients={clients} listings={listings} valuations={valuations} recordOf={recordOf} typicalOf={typicalOf} staleAfterDays={staleAfterDays} today={today} isSample={isSample} actions={actions} />
           </div>
           <ListingPipeline listings={listings} isSample={isSample} onOpenListings={actions.openListings} />
-          {isOwner && <MonthSummary listings={listings} valuations={valuations} today={today} isSample={isSample} />}
+          {isOwner && <MonthSummary listings={listings} valuations={valuations} today={today} isSample={isSample} onOpenProfit={() => onNavigate("profit")} />}
         </>
       )}
       <SourceNote><KeptWhere shared="Clients, listings, valuations and follow-ups are kept with your agency, and shared with your team." here="Clients, listings, valuations and follow-ups are kept in this browser only: not backed up, and not visible on another device or to a colleague." />{canSetUpAgency && " Set up your agency's workspace in Settings to keep them there and share them with your team."}</SourceNote>

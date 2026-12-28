@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { PresentationMarket } from "./listingPresentation";
 import { presentedValuation, valuationForListing, valuationToOpen } from "./presentedValuation";
 import { sampleAgency } from "./sampleAgency";
-import { buildValuationPresentation } from "./valuationPresentation";
+import { buildClientCopy, buildValuationPresentation } from "./valuationPresentation";
 import { approveValuation, updateValuation, type Valuation } from "./valuations";
 
 const NOW = new Date("2026-12-27T12:00:00Z");
@@ -62,4 +62,16 @@ test("the market summary has the dates and the number of sales behind it, and no
   const { content, status } = presentedValuation(approved[0]);
   const bare = buildValuationPresentation({ content, status, client: null, branding: null, marketRecords: marketRecords.slice(0, 2), lookedUp: NOTHING, lookupSource: null, today: TODAY, generatedOn: NOW, isSample: true });
   expect(bare?.sections.find(({ title }) => title === "Market summary")).toMatchObject({ rows: [], lines: ["There are too few recent sales on file for this area to summarize the market."] });
+});
+
+test("the copy behind a private link has nothing of the mortgage payoff and net proceeds, unless the agent switched them on", () => {
+  const [owing] = approveValuation(updateValuation(withCosts, first.id, ({ costs }) => ({ costs: { ...costs, mortgagePayoff: 187_654 } }), NOW), first.id, TODAY, NOW);
+  const { content, status } = presentedValuation(owing);
+  const input = { content, status, client: clients[0], branding: null, marketRecords, lookedUp: NOTHING, lookupSource: null, today: TODAY, generatedOn: NOW, isSample: false };
+  const copy = buildClientCopy(input);
+  expect(JSON.stringify(copy)).not.toMatch(/187,654|proceeds|payoff|commission/i);
+  expect(copy?.sections.map(({ number }) => number)).toEqual([1, 2, 3, 4, 5]);
+  const full = buildClientCopy({ ...input, hasNetProceeds: true });
+  expect(JSON.stringify(full)).toContain("187,654");
+  expect(full?.sections).toHaveLength(6);
 });

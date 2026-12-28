@@ -6,16 +6,23 @@
  * The top line of every report: whose it is, and its date. An agency's own
  * logo (or its name) and color for somebody who works in one, and otherwise
  * the mark the report always had. The color only draws the line, so no text depends on
- * it being readable.
+ * it being readable. It comes from a context of its own, so the page a client
+ * opens by a private link shows it without loading the sign-in.
  */
 
-import type { ReactNode } from "react";
-import { useAgencyAccount } from "./agency/AgencyAccountProvider";
+import { createContext, useContext, type ReactNode } from "react";
+
+export interface PaperAgency {
+  agency_name: string;
+  logo?: string | null;
+  brand_color?: string | null;
+}
+export const PaperAgencyContext = createContext<PaperAgency | null>(null);
 
 const LOGO_BOX = { maxHeight: 44, maxWidth: 220 } as const;
 
 export default function PaperBrand({ mark, date }: { mark: ReactNode; date: string }) {
-  const agency = useAgencyAccount().state?.agency ?? null;
+  const agency = useContext(PaperAgencyContext);
   const color = agency?.brand_color;
   return (
     <div className="rp-brand" style={{ alignItems: "flex-end", ...(color ? { borderBottom: `3pt solid ${color}` } : {}) }}>

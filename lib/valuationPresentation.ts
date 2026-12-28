@@ -42,6 +42,11 @@ export interface ValuationPresentationInput {
   today: string;
   generatedOn: Date;
   isSample: boolean;
+  /**
+   * False for a private link, unless the agent switched it on: the mortgage payoff, the commission
+   * and what the client is left with are then not in the document at all.
+   */
+  hasNetProceeds?: boolean;
 }
 
 const dayText = (day: string | null): string => (day === null ? NOT_GIVEN : formatAsOf(day) ?? NOT_GIVEN);
@@ -161,14 +166,14 @@ function sourcesOf(homes: readonly ValuationComparable[], one: string, many: str
   });
 }
 
-function valuationSources({ content, status }: ValuationPresentationInput, marketSources: readonly string[]): string[] {
+function valuationSources({ content, status, hasNetProceeds = true }: ValuationPresentationInput, marketSources: readonly string[]): string[] {
   return [
     ...sourcesOf(usedSales(content), "home that sold", "homes that sold"),
     ...sourcesOf(usedAsking(content), "home for sale", "homes for sale"),
     ...marketSources,
     // A saved property may have come from a lookup, so the paper does not say the agent typed it.
     ...(content.propertyId === null ? [] : ["Property details: your agent's saved record of the property and your agent's own entries."]),
-    `${content.propertyId === null ? "Property details, adjustments" : "Adjustments"}, list prices and costs: entered by your agent. ${approvalText(status)}`,
+    `${content.propertyId === null ? "Property details, adjustments" : "Adjustments"}${hasNetProceeds ? ", list prices and costs" : " and list prices"}: entered by your agent. ${approvalText(status)}`,
   ];
 }
 
@@ -177,19 +182,20 @@ const factsOf = ({ property }: ValuationContent): string =>
 
 const FILE_KINDS = { approved: "listing-presentation", draft: "draft-listing-presentation", outdated: "out-of-date-listing-presentation" } as const;
 
-function sectionsOf(content: ValuationContent, evidence: Evidence, market: PresentationSection): PresentationSection[] {
+function sectionsOf(content: ValuationContent, evidence: Evidence, market: PresentationSection, hasNetProceeds: boolean): PresentationSection[] {
   const sales = usedSales(content);
   const asking = usedAsking(content);
   const options = optionsOf(content);
   const sale: PricedSale = { listing: { prices: content.prices, listPrice: null, costs: content.costs }, property: { livingAreaSqft: content.property.sqft }, comparables: asPricingComparables(sales) };
-  return [
+  const sections = [
     salesSection(sales, content.comparables.filter(({ isIncluded }) => !isIncluded).length, content),
     evidenceSection(evidence),
     pricesSection(sale, options),
-    { ...netSection(sale, options), number: 4 },
+    ...(hasNetProceeds ? [netSection(sale, options)] : []),
     { ...market, tables: competitionTable(asking), notes: [...market.notes, ...(asking.length === 0 ? [] : ["Asking prices are not sale prices, and they are not part of the value range."])] },
     nextStepsSection(content.nextSteps),
   ];
+  return sections.map((section, index) => ({ ...section, number: index + 1 }));
 }
 
 /** Null without a value range: there is nothing to show a client then. */
@@ -212,9 +218,16 @@ export function buildValuationPresentation(input: ValuationPresentationInput): P
     facts: factsOf(content),
     preparedFor: client === null || client.isUnnamed || client.name === "" ? null : client.name,
     ...preparer(branding, content.agent),
-    sections: sectionsOf(content, evidence, market.section),
+    sections: sectionsOf(content, evidence, market.section, input.hasNetProceeds ?? true),
     sources: valuationSources(input, market.sources),
     disclaimer: `${CMA_DISCLAIMER} ${REPORT_DISCLAIMER}`,
     gaps: [],
   };
+}
+
+/** The copy behind a private link: what the client reads, without the notes that are for the agent. */
+export function buildClientCopy(input: ValuationPresentationInput): PresentationDocument | null {
+  const document = buildValuationPresentation({ ...input, hasNetProceeds: input.hasNetProceeds ?? false });
+  if (document === null) return null;
+  return { ...document, gaps: [], sections: document.sections.map((section) => ({ ...section, screenNote: null })) };
 }

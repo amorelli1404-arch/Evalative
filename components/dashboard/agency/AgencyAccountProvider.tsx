@@ -23,6 +23,7 @@ import { ApiError, describeRequestError } from "../../../lib/api/client";
 import { useRereadOnReturn } from "../../../lib/api/hooks";
 import { BRANDING_FIELDS, BRANDING_STORAGE_KEY } from "../../../lib/reportPersonalisation";
 import { SecondaryButton } from "../cards";
+import { PaperAgencyContext } from "../PaperBrand";
 import { ErrorState, LoadingState } from "../states";
 
 /** How long somebody not known to work in an agency waits for the answer before their own workspace opens. */
@@ -293,7 +294,9 @@ export default function AgencyAccountProvider({ children }: { children: ReactNod
   return (
     <AgencyAccountContext.Provider value={value}>
       {/* Another agency, or none, is another workspace: nothing on screen is carried over. */}
-      <Workspace key={view.session === null ? "own" : view.state?.agency?.id}>{children}</Workspace>
+      <PaperAgencyContext.Provider value={view.state?.agency ?? null}>
+        <Workspace key={view.session === null ? "own" : view.state?.agency?.id}>{children}</Workspace>
+      </PaperAgencyContext.Provider>
     </AgencyAccountContext.Provider>
   );
 }

@@ -2,7 +2,8 @@
  * lib/sampleAgency.ts
  *
  * A made-up agency for the public demo: its clients, properties, listings,
- * comparables, valuations and market records. Every name, address and figure is invented, and the
+ * comparables, valuations and market records. Its leads and closed deals are in
+ * sampleLeads.ts and sampleProfit.ts. Every name, address and figure is invented, and the
  * banner above the sample dashboard (SampleNote.tsx) says so. They are never written to storage and
  * never mixed with a real client or listing.
  *
@@ -194,6 +195,10 @@ function sampleMarket(day: (offset: number) => string): MarketRecord[] {
 
 const MS_PER_DAY = 86_400_000;
 
+/** The day a past client bought, so that its anniversary is a few days away. */
+const ANNIVERSARY_YEARS = 3;
+const boughtOn = (anniversary: string): string => `${Number(anniversary.slice(0, 4)) - ANNIVERSARY_YEARS}${anniversary.slice(4).replace("-02-29", "-02-28")}`;
+
 const homeOf = (home: SampleProperty): ValuationProperty => ({ address: home.title, locality: "Sampleton", sqft: home.sqft, bedrooms: home.beds, bathrooms: home.baths, yearBuilt: null });
 
 /** The sample agency as it stands on `today` (YYYY-MM-DD). */
@@ -222,6 +227,10 @@ export function sampleAgency(today: string): AgencyRecords {
       client(2, { name: "Priya Cole", goal: "sell", stage: "working", nextStep: "Call about the list price", nextStepOn: day(-2), propertyIds: ["sample-property-2"], notes: "" }),
       client(3, { name: "Marcus Bell", goal: "buy", stage: "new", nextStep: "Send three properties that fit their list", nextStepOn: day(3), propertyIds: [], notes: "" }),
       client(4, { name: "Elena Ruiz", goal: "invest", stage: "working", nextStep: "", nextStepOn: null, propertyIds: ["sample-property-3", "sample-property-4"], notes: "Compares cap rate first." }),
+      {
+        ...client(5, { name: "Taylor Quinn", goal: "buy", stage: "closed", nextStep: "", nextStepOn: null, propertyIds: [], notes: "Bought their first home with us." }),
+        pastDeals: [{ id: "sample-past-deal-1", address: "26 Mockingbird Close", locality: "Sampleton", closedOn: boughtOn(day(4)), agent: SAMPLE_AGENT }],
+      },
     ],
     listings: [
       listing(1, { propertyId: ANALYZABLE_SAMPLE_ID, clientId: "sample-client-1", stage: "signed", listPrice: 425_000, nextTask: "Book the photographer", nextTaskOn: day(2), appointmentOn: day(-6), signedOn: day(-1), prices: { low: 409_000, middle: 425_000, high: 445_000 }, costs: { mortgagePayoff: 210_000, commissionPercent: null, closingCosts: 6_500, otherCosts: null }, presentation: "draft", presentationOn: day(-6), notes: "Side gate sticks. Lockbox on the front door." }),

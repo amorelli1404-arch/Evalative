@@ -18,6 +18,7 @@ import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import WaitingForAccount from "../agency/WaitingForAccount";
 import { Card } from "../cards";
+import DownloadCsv from "../DownloadCsv";
 import type { PanelProps } from "../PremiumDashboard";
 import RecentlyDeleted from "../removed/RecentlyDeleted";
 import { DemoNotice, EmptyState } from "../states";
@@ -111,7 +112,7 @@ export default function ValuationsView({ onNavigate, onAnalyze }: PanelProps) {
   return (
     <div ref={pageRef} className="flex flex-col gap-5">
       {chosen === null
-        ? <SectionHeader level="view" className="" title="Valuations" description="Comparative market analyses for your clients, from the first comparable to the listing presentation." action={valuations.length > 0 && !isAdding ? <PrimaryButton onClick={startAdding}>New valuation</PrimaryButton> : undefined} />
+        ? <SectionHeader level="view" className="" title="Valuations" description="Comparative market analyses for your clients, from the first comparable to the listing presentation." action={valuations.length > 0 && !isAdding ? <div className="flex flex-wrap items-center gap-3"><DownloadCsv page="valuations" hasRows onSaid={desk.say} /><PrimaryButton onClick={startAdding}>New valuation</PrimaryButton></div> : undefined} />
         : <div className="no-print"><TextAction className="min-h-[44px]" onClick={backToList}>All valuations</TextAction></div>}
       {isSample && <DemoNotice>These valuations, homes and clients are made up. Changes to them last for this visit.</DemoNotice>}
       <p ref={statusRef} role="status" tabIndex={-1} className={status.isShown && status.text !== "" ? "" : "sr-only"} style={{ ...TYPE.body, color: COLORS.ink }}>{status.text}</p>

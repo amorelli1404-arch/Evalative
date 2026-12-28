@@ -91,7 +91,7 @@ export function useListingDesk() {
     return removal;
   };
 
-  return { listings, clients, status, clearStatus: () => setStatus(NO_STATUS), add, save, patch, remove };
+  return { listings, clients, status, clearStatus: () => setStatus(NO_STATUS), say: (text: string) => setStatus({ text, isShown: true }), add, save, patch, remove };
 }
 
 export type ListingDesk = ReturnType<typeof useListingDesk>;

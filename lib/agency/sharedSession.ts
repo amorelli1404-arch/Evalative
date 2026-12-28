@@ -186,6 +186,12 @@ export class SharedSession {
     return entry === undefined || entry.version === null ? undefined : entry.data;
   }
 
+  /** The version the server has of what is shown here; null while that is not saved yet. */
+  savedVersionOf(record: RecordName): number | null {
+    const entry = this.entries.get(entryId(record));
+    return entry === undefined || isDirty(entry) ? null : entry.version;
+  }
+
   /** Every record as it is shown here, for taking all of it away in a file. What was removed is not among them. */
   records(): NewRecord[] {
     return Array.from(this.entries.values()).flatMap(({ kind, key, data }) => (data === null ? [] : [{ kind, key, data }]));

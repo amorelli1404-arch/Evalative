@@ -4,15 +4,16 @@
  * components/dashboard/leads/useLeadDesk.ts
  *
  * The agency's leads for the person signed in, and every change to one with
- * what to say about it. Whoever works in no agency has none, and the samples
- * never ask.
+ * what to say about it. Whoever works in no agency has none. The sample has
+ * made-up ones and never asks (lib/api/sampleAnswers.ts).
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { describeSyncError } from "../../../lib/agency/sharedSession";
 import { useAccountService } from "../../../lib/api/accountService";
-import type { GetToken } from "../../../lib/api/client";
 import { useLeads, useRereadLeads, useRereadNotifications } from "../../../lib/api/hooks";
+import { leadChanges, type LeadChanges } from "../../../lib/api/leads";
+import { SampleAnswersContext } from "../../../lib/api/sampleAnswers";
 import { isUnanswered } from "../../../lib/leads";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 
@@ -29,6 +30,8 @@ export interface LeadAccount {
 
 export function useLeadAccount(): LeadAccount {
   const { state } = useAgencyAccount();
+  const sample = useContext(SampleAnswersContext);
+  if (sample !== null) return sample.account;
   if (!state?.agency) return { agencyId: null, isOwner: false, myId: null, team: [] };
   return {
     agencyId: state.agency.id,
@@ -74,21 +77,22 @@ export function useServiceNow(clockAheadMs: number): number {
 }
 
 /** Makes a change to a lead. Answers what went wrong, or null once the lists show the change. */
-export type RunLeadChange = (change: (getToken: GetToken, agencyId: string) => Promise<unknown>) => Promise<string | null>;
+export type RunLeadChange = (change: (leads: LeadChanges) => Promise<unknown>) => Promise<string | null>;
 
 export function useLeadChange(agencyId: string | null): RunLeadChange {
   const { getToken } = useAccountService();
+  const sample = useContext(SampleAnswersContext);
   const reread = useRereadLeads();
   return useCallback(async (change) => {
     if (agencyId === null) return "This is not available here.";
     let problem: string | null = null;
     try {
-      await change(getToken, agencyId);
+      await change(sample?.changeLeads ?? leadChanges(getToken, agencyId));
     } catch (err) {
       problem = describeSyncError(err);
     }
     // Also after a refusal: it usually means that a colleague was first.
     await reread();
     return problem;
-  }, [agencyId, getToken, reread]);
+  }, [agencyId, getToken, reread, sample]);
 }

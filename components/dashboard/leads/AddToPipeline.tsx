@@ -101,7 +101,10 @@ function InPipeline({ records, onOpenListing }: { records: LeadRecords; onOpenLi
 
 export default function AddToPipeline({ onOpenListing, ...props }: AddToPipelineProps & { onOpenListing: (listingId: string) => void }) {
   const { isLoading, isAccountUnavailable, refresh } = useWorkspace();
+  const { isSample } = useAgency();
   if (props.lead.listing_key !== null) return <InPipeline records={props.records} onOpenListing={onOpenListing} />;
+  // A listing made here would be the visitor's own, and put the whole sample away.
+  if (isSample) return <p style={BODY}>In your own dashboard, you add the lead to your pipeline here.</p>;
   // Without the full list of properties, or the client, one could be saved twice or filed under nobody.
   if (isLoading || props.records.clientState === "checking") return <LoadingState label="Loading your properties" lines={2} />;
   if (isAccountUnavailable) return <ErrorState message="Your saved properties could not be loaded." onRetry={() => void refresh()}>Without them, this property could be saved twice.</ErrorState>;

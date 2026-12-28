@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useId, useRef, useState } from "react";
-import { CONTACT_KINDS, recordLeadContact, type ContactKind, type Lead } from "../../../lib/api/leads";
+import { CONTACT_KINDS, type ContactKind, type Lead } from "../../../lib/api/leads";
 import { CONTACT_LABELS, isUnanswered } from "../../../lib/leads";
 import SlidingTabs from "../SlidingTabs";
 import { COLORS, TYPE } from "../theme";
@@ -46,7 +46,7 @@ export default function RecordContact({ lead, run, isFocusedOnOpen, onDone }: Re
     if (kind === NOT_CHOSEN) return setProblem("Choose how you got in touch.");
     setProblem(null);
     setIsBusy(true);
-    const wrong = await run((getToken, agencyId) => recordLeadContact(getToken, agencyId, lead.id, kind, note.trim()));
+    const wrong = await run((leads) => leads.contact(lead.id, kind, note.trim()));
     setIsBusy(false);
     if (wrong !== null) return setProblem(wrong);
     setKind(NOT_CHOSEN);

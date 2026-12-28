@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { Lead } from "./api/leads";
+import { everyLead, type Lead } from "./api/leads";
 import { agentLeads, byUrgency, canRecordContact, durationText, homeOfAddress, newPropertyOf, propertiesAt, timeLeft } from "./leads";
 import type { PropertyRecord } from "./propertyRecords";
+import { contacted, leadsIn, sampleLeads } from "./sampleLeads";
 
 const NOW = Date.parse("2026-12-28T15:00:00Z");
 const lead = (id: string, change: Partial<Lead> = {}): Lead => ({
@@ -41,6 +42,22 @@ describe("whose lead it is", () => {
   });
 });
 
+describe("reading every lead", () => {
+  const all = ["a", "b", "c", "d", "e"].map((id) => lead(id));
+  const idsOf = (leads: readonly Lead[]) => leads.map(({ id }) => id);
+
+  test("asks for what comes after the last one, whatever moved meanwhile, and gives no short file when a service sends the same page again", async () => {
+    const asked: (string | null)[] = [];
+    const paged = await everyLead(async (after) => {
+      asked.push(after?.id ?? null);
+      const start = after === null ? 0 : all.findIndex(({ id }) => id === after.id) + 1;
+      return { leads: all.slice(start, start + 2) };
+    });
+    expect([idsOf(paged), asked]).toEqual([["a", "b", "c", "d", "e"], [null, "b", "d", "e"]]);
+    await expect(everyLead(async () => ({ leads: all.slice(0, 2) }))).rejects.toThrow("could not all be read");
+  });
+});
+
 describe("into the pipeline", () => {
   test("finds the property that is saved already, however the address was written", () => {
     const records = [saved("12 Oak Street", "Austin, TX 78701"), saved("12 Oak St", "Dallas, TX 75201")];
@@ -51,4 +68,16 @@ describe("into the pipeline", () => {
     expect(propertiesAt(records, homeOfAddress("14 Oak St, Austin, TX 78701"))).toEqual([]);
     expect(newPropertyOf(records, { title: "12 Oak St", locality: "Waco, TX" })).toEqual({ name: "12 Oak St, Waco, TX", location: "Waco, TX" });
   });
+});
+
+test("the sample's leads: the one nobody has comes first, and a contact moves a lead to the answered ones", () => {
+  const now = new Date(NOW);
+  const leads = sampleLeads(now);
+  const open = byUrgency(leadsIn(leads, "open"));
+  expect(open.map(({ holder, due_at: due }) => [holder?.name ?? null, timeLeft(due, NOW)?.text ?? null])).toEqual([
+    [null, null], ["Casey Example", "9 min left"], ["Alex Sample", "22 min left"], ["Robin Specimen", "27 min left"],
+  ]);
+  const after = leads.map((one) => (one.id === open[2].id ? contacted(one, "call", "", now) : one));
+  expect([leadsIn(after, "open").length, leadsIn(after, "answered").length - leadsIn(leads, "answered").length]).toEqual([3, 1]);
+  expect(leads.every(({ email, phone }) => email?.endsWith("@example.com") && phone?.startsWith("(555) 555-01"))).toBe(true);
 });

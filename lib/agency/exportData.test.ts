@@ -1,18 +1,22 @@
 import { expect, test } from "vitest";
+import type { DecidedOpportunity } from "../agencyOpportunities";
 import type { NewRecord } from "../api/agency";
 import type { Property } from "../api/client";
+import type { Lead } from "../api/leads";
 import { EMPTY_CLIENT, addClient, assignProperty } from "../clients";
 import { parseCsv } from "../csvImport";
+import { EMPTY_LISTING, addListing } from "../listings";
 import { addLocalProperty } from "../localPortfolio";
+import { DECISIONS_NAME, decide } from "../opportunityDecisions";
 import { DEFAULT_ASSUMPTIONS } from "../premiumTypes";
 import { addValuation, changeValuation, withComparables } from "../valuations";
 import { agentProfitFixtures } from "../profit/fixtures";
 import { zipFiles } from "../zipFile";
-import { COMPLETE_FILE, exportFiles, isNothingSaved, type ExportSource } from "./exportData";
+import { COMPLETE_FILE, exportFiles, isNothingSaved, pageFile, type ExportSource } from "./exportData";
 import type { RecordKind } from "./sharedKeys";
 
 const NOW = new Date("2026-12-27T15:00:00Z");
-const NOTHING: ExportSource = { exportedAt: NOW.toISOString(), agency: null, branding: null, records: [], homes: [], portfolio: null, alerts: [], decisions: [], reports: [], profit: null };
+const NOTHING: ExportSource = { exportedAt: NOW.toISOString(), agency: null, branding: null, records: [], homes: [], portfolio: null, alerts: [], decisions: [], reports: [], profit: null, leads: null };
 const HOME: Property = {
   id: "h1", address_line1: "100 Test Street", city: "Austin", state: "TX", zip_code: "78701", data_sync_status: "synced", primary_goal: "undecided",
   estimated_mortgage_balance: null, estimated_mortgage_rate: null, living_area_sqft: 1840, bedrooms: 3, bathrooms: 2, year_built: 1996,
@@ -38,8 +42,8 @@ function agencySource(): ExportSource {
 }
 
 /** The rows of one table, each under its column's name. */
-function tableOf(source: ExportSource, name: string): Record<string, string>[] {
-  const text = exportFiles(source).find((file) => file.name === name)?.text ?? "";
+function tableOf(source: ExportSource, name: string, current: readonly DecidedOpportunity[] = []): Record<string, string>[] {
+  const text = exportFiles(source, current).find((file) => file.name === name)?.text ?? "";
   const [headers, ...rows] = parseCsv(text.replace("\uFEFF", ""));
   return rows.map((row) => Object.fromEntries(headers.map((header, index) => [header, row[index]])));
 }
@@ -63,6 +67,38 @@ test("an owner's download has the deals behind agent profit: unknown amounts emp
   const rows = tableOf({ ...NOTHING, profit: { deals, terms: [], costs: [] } }, "agent-profit-deals.csv");
   expect(rows.map((row) => [row["Deal ID"], row.Agent, row["Commission received"], row["Agent pay"], row["Agency keeps"]])).toEqual([["d1", "Amy", "10000", "4200", "1800"], ["d1", "Ben", "", "1000", "3000"], ["d2", "Amy", "", "", ""]]);
   expect(rows[2].Missing).toContain("Commission received");
+});
+
+test("leads: what a stranger wrote is text and never a formula, and links are named", () => {
+  const base = agencySource();
+  const listings = addListing([], { ...EMPTY_LISTING, propertyId: HOME.id, clientId: "c1" }, "listing 1", NOW);
+  const lead: Lead = {
+    id: "w1", name: "=HYPERLINK(\"http://example.com\")", email: "sam@example.com", phone: "+1 512 555 0111", property_address: "@SUM(A1)", zip: "78701", source: "form", status: "answered",
+    created_at: "2026-12-20T15:00:00Z", due_at: null, waiting_seconds: null, holder: { id: "m1", name: "Test Owner" }, held_by: [], contacts: [], answered_at: "2026-12-20T16:00:00Z", answered_how: "call", answered_by: { id: "m1", name: "Test Owner" },
+    messages: [{ received_at: "2026-12-21T15:00:00Z", message: "\n=1+1", property_address: null, page_url: null }, { received_at: "2026-12-20T15:00:00Z", message: "Older", property_address: null, page_url: null }],
+    client_key: "c1", listing_key: "listing%201", reply_status: "sent", is_yours: true, can_take: false, can_assign: true, version: 1,
+  };
+  const source: ExportSource = { ...base, records: [...base.records, ...records("listing", listings)], leads: [lead, { ...lead, id: "w2", status: "waiting", holder: null, answered_at: null, answered_how: null, answered_by: null, client_key: "gone", listing_key: null }] };
+  const [first, second] = tableOf(source, "leads.csv");
+  expect(first).toMatchObject({ Received: lead.created_at, Name: `'${lead.name}`, Phone: "'+1 512 555 0111", "Property address": "'@SUM(A1)", Source: "Website form", Status: "Answered", With: "Test Owner", "Answered how": "Call", "Latest message": "'\n=1+1", Client: "Ann Ortiz", Listing: "100 Test Street, Austin, TX 78701" });
+  expect(second).toMatchObject({ Status: "Waiting for an answer", With: "", "Answered on": "", "Answered how": "", "Answered by": "", Client: "", Listing: "" });
+  expect(pageFile({ ...source, leads: null }, "leads")).toBeNull();
+});
+
+test("opportunities: the open list with its evidence, then what was decided about ones that are gone; a page's file is the one in the full export", () => {
+  const open: DecidedOpportunity = {
+    id: "past:c1", kind: "past", property: "12 Oak Street", client: "Ann Ortiz", reason: "Purchase anniversary.", evidence: "Bought on Dec 27, 2024.", source: "Your past deals", asOf: "2024-12-27", nextStep: "Call your client.",
+    target: { kind: "client", id: "c1" }, since: "2026-12-20", evidenceKey: "a", assignee: { id: "m1", name: "Test Owner" }, isSaved: false, isDismissed: false,
+  };
+  // One from before a client had one reminder, one for a listing in a file that is gone, and one for a client who was deleted.
+  const decisions = ["past:c1:h1", "ended:9 elm", "past:deleted"].reduce((list, id) => decide(list, { id, title: "Title" }, { isSaved: true }, "2026-12-01"), decide([], { id: "past:c1", title: "Title" }, { assignee: open.assignee }, "2026-12-26"));
+  const base = agencySource();
+  const source: ExportSource = { ...base, records: [...base.records, ...decisions.map((data, index): NewRecord => ({ kind: "report", key: `${DECISIONS_NAME}~${index}`, data: { ...data } }))] };
+  const rows = tableOf(source, "opportunities.csv", [open]);
+  expect(rows.map((row) => [row["Opportunity ID"], row.Status, row["Assigned to"], row.Changed])).toEqual([["past:c1", "Open", "Test Owner", "2026-12-26"], ["ended:9 elm", "No longer listed", "", "2026-12-01"]]);
+  expect(rows[0]).toMatchObject({ Opportunity: "Contact a past client", Client: "Ann Ortiz", Evidence: open.evidence, "As of": "2024-12-27", "Next step": open.nextStep });
+  const files = exportFiles(source, [open]);
+  for (const page of ["clients", "valuations", "opportunities"] as const) expect(files).toContainEqual(pageFile(source, page, [open]));
 });
 
 test("a browser's work has only the tables it has something for", () => {

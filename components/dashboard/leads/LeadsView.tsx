@@ -9,18 +9,20 @@
  * them on (lib/api/leads.ts); this page only asks and shows.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { describeSyncError } from "../../../lib/agency/sharedSession";
 import { useAccountService } from "../../../lib/api/accountService";
 import { ApiError } from "../../../lib/api/client";
 import { useLeads, type TimedLeadList } from "../../../lib/api/hooks";
-import { takeLead, type Lead } from "../../../lib/api/leads";
+import type { Lead } from "../../../lib/api/leads";
 import { agentLeads, isUnanswered, momentText, timeLeft } from "../../../lib/leads";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import { useAgency } from "../agency/AgencyProvider";
+import WaitingForAccount from "../agency/WaitingForAccount";
 import { Card, Notice, SecondaryButton } from "../cards";
+import DownloadCsv from "../DownloadCsv";
 import type { PanelProps } from "../PremiumDashboard";
-import { EmptyState, ErrorState, LoadingState, UnavailableState } from "../states";
+import { DemoNotice, EmptyState, ErrorState, LoadingState, UnavailableState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, SectionHeader } from "../ui";
 import LeadDetail from "./LeadDetail";
@@ -32,8 +34,8 @@ import { useLeadAccount, useLeadChange, useServiceNow, type LeadAccount, type Ru
 
 const NOT_FOUND = 404;
 
-function Header() {
-  return <SectionHeader level="view" className="" title="Leads" description="People who wrote to your agency. Each one goes to one agent, and to the next if nobody answers in time." />;
+function Header({ action }: { action?: ReactNode }) {
+  return <SectionHeader level="view" className="" title="Leads" action={action} description="People who wrote to your agency. Each one goes to one agent, and to the next if nobody answers in time." />;
 }
 
 function LeadsOff({ isOwner, onSetUp }: { isOwner: boolean; onSetUp: () => void }) {
@@ -148,9 +150,13 @@ interface Said {
 }
 
 function LeadsDesk({ account, agencyId, list, onNavigate }: Navigate & { account: LeadAccount; agencyId: string; list: TimedLeadList }) {
-  const { chosenLeadId, setChosenLeadId } = useAgency();
+  const { chosenLeadId, setChosenLeadId, isSample } = useAgency();
   const now = useServiceNow(list.clockAheadMs);
   const run = useLeadChange(agencyId);
+  // The lists that are folded away below (LeadHistory.tsx): the file has their leads too.
+  const answered = useLeads(agencyId, "answered");
+  const spam = useLeads(account.isOwner ? agencyId : null, "spam");
+  const hasLeads = [list, answered.list, spam.list].some((one) => one !== undefined && one.leads.length > 0);
   const [isRecording, setIsRecording] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
@@ -173,15 +179,17 @@ function LeadsDesk({ account, agencyId, list, onNavigate }: Navigate & { account
   };
   const take = async (lead: Lead) => {
     setBusyId(lead.id);
-    const problem = await run((getToken, id) => takeLead(getToken, id, lead.id));
+    const problem = await run((leads) => leads.take(lead.id));
     setBusyId(null);
     say(problem ?? `The lead from ${lead.name} is yours.`, problem !== null);
   };
   const status = <p ref={statusRef} role="status" tabIndex={-1} className={said ? "" : "sr-only"} style={{ ...TYPE.body, color: said?.isError ? COLORS.clay : COLORS.ink }}>{said?.text ?? ""}</p>;
 
+  const sampleNote = isSample && <DemoNotice>These people and their messages are made up. Changes to them last for this visit.</DemoNotice>;
   if (chosenLeadId !== null) {
     return (
       <>
+        {sampleNote}
         {status}
         <UrgentNote leads={list.leads} now={now} />
         <ChosenLead
@@ -196,7 +204,8 @@ function LeadsDesk({ account, agencyId, list, onNavigate }: Navigate & { account
   const lists: ListProps = { leads: list.leads, now, busyId, onOpen: open, onRecord: (id) => open(id, true), onTake: (lead) => void take(lead) };
   return (
     <>
-      <Header />
+      <Header action={<DownloadCsv page="leads" hasRows={hasLeads} onSaid={(text, isError) => setSaid({ text, isError })} />} />
+      {sampleNote}
       {status}
       <UrgentNote leads={list.leads} now={now} />
       {!isQuiet && <TellMeByEmail isOwner={account.isOwner} onDone={say} />}
@@ -212,12 +221,15 @@ function LeadsDesk({ account, agencyId, list, onNavigate }: Navigate & { account
 /** Why there are no leads to show here, for somebody who works in no agency. */
 function NoAgency({ onNavigate }: Navigate) {
   const { isOn } = useAccountService();
+  const { isReady } = useAgency();
   const { state, problem, retry } = useAgencyAccount();
+  // The sample's leads are there once its other records are.
+  if (!isOn && !isReady) return <WaitingForAccount what="leads" isKeptHere={false} />;
   if (!isOn) {
     return (
       <Card>
         <EmptyState title="Leads need your agency's workspace">
-          In your own dashboard, people who write to your agency appear here. Each goes to one agent, with a time to answer. If nobody answers, it goes to the next. This sample dashboard shows no made-up leads.
+          In your own dashboard, people who write to your agency appear here. Each goes to one agent, with a time to answer. If nobody answers, it goes to the next.
         </EmptyState>
       </Card>
     );

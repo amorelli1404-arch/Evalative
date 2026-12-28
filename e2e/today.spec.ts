@@ -40,6 +40,9 @@ test("the sample: one banner, one main button, the market, valuations, today and
   await expect(content(page).getByText("Sample data", { exact: true }).locator("visible=true")).toHaveCount(0);
   await expect(button(page, "New valuation")).toHaveCount(1);
   await expect(button(page, /Analyze a property/)).toHaveCount(0);
+  // The one nobody has comes first, and "Open" leads to it on Leads.
+  await expect(card(page, "Unanswered leads (4)").getByRole("listitem")).toHaveCount(4);
+  await expect(card(page, "Unanswered leads (4)").getByRole("listitem").first()).toContainText("Nobody has it");
   // Only what has a date; the price to review and the draft report wait on Tasks, and the link says so.
   await expect(card(page, "Today").getByRole("listitem")).toHaveCount(3);
   await expect(button(page, "All 5 tasks")).toHaveCount(1);
@@ -49,13 +52,28 @@ test("the sample: one banner, one main button, the market, valuations, today and
     await expect(card(page, "Valuations").getByText(address).locator("visible=true")).toHaveCount(0);
   }
   await expect(button(page, "All valuations (2)")).toHaveCount(1);
-  for (const label of ["Valuations approved", "Presentations created", "Listings won"]) await expect(card(page, /^Your agency in /).getByText(label, { exact: true })).toBeVisible();
+  for (const label of ["Valuations approved", "Presentations created", "Listings won", "Agency profit"]) await expect(card(page, /^Your agency in /).getByText(label, { exact: true })).toBeVisible();
   expect(await fitsTheScreen(page)).toBe(true);
   await page.screenshot({ path: info.outputPath("sample.png"), fullPage: true });
   expect((await new AxeBuilder({ page }).include("#workspace-content").analyze()).violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
   await button(page, /tasks$/).click();
   await expect(page).toHaveURL(/view=tasks$/);
   await expect(button(page, /^Listing to review 42 Example Court/)).toContainText(/On the market 36 days\. Local typical: \d+ days/);
+});
+
+test("the sample: a lead opens from the Dashboard and can be answered, and the month's profit is the figure on Agent profit", async ({ page, context }) => {
+  await open(page, context, "/sample-dashboard?view=home", null);
+  const tile = card(page, /^Your agency in /);
+  const [figure] = (await tile.innerText()).match(/\$[\d,]+/) ?? [];
+  await tile.getByRole("button", { name: "Agent profit" }).click();
+  await expect(page).toHaveURL(/view=profit$/);
+  await expect(page.getByText("Sample dashboard.", { exact: true })).toBeVisible();
+  await expect(content(page).getByText(figure as string, { exact: true }).first()).toBeVisible();
+  await page.goBack();
+  await button(page, "Open the lead from Morgan Tate").click();
+  await expect(heading(page, "Morgan Tate")).toBeVisible();
+  await button(page, "Take this lead: Morgan Tate").click();
+  await expect(content(page).getByText("The lead from Morgan Tate is yours.")).toBeVisible();
 });
 
 test("nothing entered yet: one short setup path and no empty figures", async ({ page, context }, info) => {

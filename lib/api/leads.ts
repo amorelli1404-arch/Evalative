@@ -137,8 +137,29 @@ function settingsRequest(getToken: GetToken, path: string, agencyId: string, ini
   return request<LeadSettings>(getToken, inAgency(path, agencyId), LeadSettingsSchema, init);
 }
 
-export function getLeads(getToken: GetToken, agencyId: string, status: LeadListStatus = "open"): Promise<LeadList> {
-  return request<LeadList>(getToken, inAgency(`${LEADS_PATH}?status=${status}`, agencyId), LeadListSchema);
+type LeadPlace = Pick<Lead, "id" | "created_at">;
+const NOT_EVERY_LEAD = "Your leads could not all be read, so there is no file. Try again later.";
+
+/** The service sends a limited number at once. For "all", `after` is the last lead of the page before. */
+export function getLeads(getToken: GetToken, agencyId: string, status: LeadListStatus = "open", after: LeadPlace | null = null): Promise<LeadList> {
+  const place = after === null ? "" : `&after_at=${encodeURIComponent(after.created_at)}&after_id=${encodeURIComponent(after.id)}`;
+  return request<LeadList>(getToken, inAgency(`${LEADS_PATH}?status=${status}${place}`, agencyId), LeadListSchema);
+}
+
+/**
+ * Every lead there is, the newest first, page after page until an empty one.
+ * A service that sends the same page again would never end, and what it has
+ * beyond that page would be missing, so that is an error.
+ */
+export async function everyLead(readPage: (after: LeadPlace | null) => Promise<Pick<LeadList, "leads">>): Promise<Lead[]> {
+  let found: readonly Lead[] = [];
+  for (;;) {
+    const { leads } = await readPage(found[found.length - 1] ?? null);
+    if (leads.length === 0) return [...found];
+    const known = new Set(found.map(({ id }) => id));
+    if (leads.some(({ id }) => known.has(id))) throw new Error(NOT_EVERY_LEAD);
+    found = [...found, ...leads];
+  }
 }
 
 /** The first one recorded is what answers the lead and stops its timer. */
@@ -163,6 +184,28 @@ export const markLeadNotSpam = (getToken: GetToken, agencyId: string, leadId: st
 
 /** Owners only, and for good: ask first. */
 export const deleteLead = (getToken: GetToken, agencyId: string, leadId: string): Promise<void> => deleteResource(getToken, inAgency(`${LEADS_PATH}/${one(leadId)}`, agencyId));
+
+/** Every change the pages make to a lead. */
+export interface LeadChanges {
+  contact: (leadId: string, kind: ContactKind, note: string) => Promise<Lead>;
+  take: (leadId: string) => Promise<Lead>;
+  assign: (leadId: string, memberId: string) => Promise<Lead>;
+  linkListing: (leadId: string, listingKey: string) => Promise<Lead>;
+  markSpam: (leadId: string) => Promise<Lead>;
+  markNotSpam: (leadId: string) => Promise<Lead>;
+  remove: (leadId: string) => Promise<void>;
+}
+
+/** Those changes at the service, for one agency. The sample has its own, which send nothing (lib/api/sampleAnswers.ts). */
+export const leadChanges = (getToken: GetToken, agencyId: string): LeadChanges => ({
+  contact: (leadId, kind, note) => recordLeadContact(getToken, agencyId, leadId, kind, note),
+  take: (leadId) => takeLead(getToken, agencyId, leadId),
+  assign: (leadId, memberId) => assignLead(getToken, agencyId, leadId, memberId),
+  linkListing: (leadId, listingKey) => linkLeadListing(getToken, agencyId, leadId, listingKey),
+  markSpam: (leadId) => markLeadSpam(getToken, agencyId, leadId),
+  markNotSpam: (leadId) => markLeadNotSpam(getToken, agencyId, leadId),
+  remove: (leadId) => deleteLead(getToken, agencyId, leadId),
+});
 
 /** Owners only. */
 export function getLeadSummary(getToken: GetToken, agencyId: string): Promise<LeadSummary> {
