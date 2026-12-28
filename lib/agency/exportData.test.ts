@@ -6,12 +6,13 @@ import { parseCsv } from "../csvImport";
 import { addLocalProperty } from "../localPortfolio";
 import { DEFAULT_ASSUMPTIONS } from "../premiumTypes";
 import { addValuation, changeValuation, withComparables } from "../valuations";
+import { agentProfitFixtures } from "../profit/fixtures";
 import { zipFiles } from "../zipFile";
 import { COMPLETE_FILE, exportFiles, isNothingSaved, type ExportSource } from "./exportData";
 import type { RecordKind } from "./sharedKeys";
 
 const NOW = new Date("2026-12-27T15:00:00Z");
-const NOTHING: ExportSource = { exportedAt: NOW.toISOString(), agency: null, branding: null, records: [], homes: [], portfolio: null, alerts: [], decisions: [], reports: [] };
+const NOTHING: ExportSource = { exportedAt: NOW.toISOString(), agency: null, branding: null, records: [], homes: [], portfolio: null, alerts: [], decisions: [], reports: [], profit: null };
 const HOME: Property = {
   id: "h1", address_line1: "100 Test Street", city: "Austin", state: "TX", zip_code: "78701", data_sync_status: "synced", primary_goal: "undecided",
   estimated_mortgage_balance: null, estimated_mortgage_rate: null, living_area_sqft: 1840, bedrooms: 3, bathrooms: 2, year_built: 1996,
@@ -54,6 +55,14 @@ test("an agency's tables name what the ids stand for, and leave out what nobody 
   expect(typedIn).toMatchObject({ Client: "Ann Ortiz", Value: String(DEFAULT_ASSUMPTIONS.homeValue + 1000), "Monthly rent": "", "Mortgage balance": "" });
   expect(lookedUp).toMatchObject({ "Typed in or looked up": "Looked up", Value: "", "Square feet": "1840" });
   expect(JSON.parse(exportFiles(source)[0].text)).toEqual(JSON.parse(JSON.stringify(source)));
+});
+
+test("an owner's download has the deals behind agent profit: unknown amounts empty, a deal's own amounts once", () => {
+  const { amy, ben, on, deal } = agentProfitFixtures;
+  const deals = [deal({ id: "d1", agents: [on(amy, { share: 60, split: 70 }), on(ben, { share: 40, pay: 100_000 })] }), deal({ id: "d2", closedOn: "2026-10-01", commission: null })];
+  const rows = tableOf({ ...NOTHING, profit: { deals, terms: [], costs: [] } }, "agent-profit-deals.csv");
+  expect(rows.map((row) => [row["Deal ID"], row.Agent, row["Commission received"], row["Agent pay"], row["Agency keeps"]])).toEqual([["d1", "Amy", "10000", "4200", "1800"], ["d1", "Ben", "", "1000", "3000"], ["d2", "Amy", "", "", ""]]);
+  expect(rows[2].Missing).toContain("Commission received");
 });
 
 test("a browser's work has only the tables it has something for", () => {

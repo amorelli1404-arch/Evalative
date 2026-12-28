@@ -69,6 +69,17 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     link: { label: "Open Leads", opens: "leads" },
   },
   {
+    id: "agent-profit",
+    question: "How is agent profit worked out?",
+    about: "What an agent brings the agency, for owners only",
+    answer: [
+      "It is the commission your agency received, minus what the agent was paid, referral and franchise fees and other deal costs. The costs you put down to that agent, such as leads or software, come off as well. A deal with an amount missing counts in no total until you enter it.",
+      "Only owners can open it. It is a management estimate from the figures entered, not accounting, payroll or tax advice.",
+    ],
+    answerInBrowser: ["Agent profit needs your agency's workspace. Sign in to your own dashboard and set it up in Settings first."],
+    link: { label: "Open Agent profit", opens: "profit" },
+  },
+  {
     id: "restore",
     question: "Can I bring back something I removed?",
     about: "Recently deleted, for 30 days",

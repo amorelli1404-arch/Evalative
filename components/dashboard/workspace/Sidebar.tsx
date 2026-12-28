@@ -20,7 +20,7 @@ import { groupViews, listedViews, openingViewOf, sectionsAt, viewOf, type Sectio
 import BrandWordmark from "../../BrandWordmark";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import LeadCount, { leadCountText } from "../leads/LeadCount";
-import { useLeadCount } from "../leads/useLeadDesk";
+import { useLeadAccount, useLeadCount } from "../leads/useLeadDesk";
 import type { TabKey } from "../PremiumDashboard";
 import { MARKER_MOVE } from "../motion";
 import Avatar from "../personal/Avatar";
@@ -196,6 +196,7 @@ function ViewGroup({ group, activeView, children }: { group: WorkspaceViewGroup;
 function SectionList({ place, activeSection, activeView, visitedViews, onSelect, isCollapsed }: SidebarProps & { place: SectionPlace }) {
   const openedSteps = visitedStepKeys(visitedViews);
   const leadCount = useLeadCount();
+  const { isOwner } = useLeadAccount();
   const isOpened = (key: string) => {
     const step = isStepEntryView(key) ? stepOfView(key) : null;
     return step !== null && openedSteps.includes(step.stepKey);
@@ -204,7 +205,7 @@ function SectionList({ place, activeSection, activeView, visitedViews, onSelect,
     <ul className="flex flex-col gap-0.5">
       {sectionsAt(place).map((section) => {
         const isActive = section.key === activeSection.key;
-        const views = listedViews(section);
+        const views = listedViews(section, isOwner);
         const hasViews = views.length > 1;
         const isOpen = isActive && hasViews && !isCollapsed;
         // Beside Leads itself once the section is open.

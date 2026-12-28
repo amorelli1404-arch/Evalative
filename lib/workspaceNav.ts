@@ -30,6 +30,8 @@ export interface WorkspaceView {
   group?: string;
   /** Opened from inside a listing or another view, so no menu lists it. */
   isUnlisted?: boolean;
+  /** Listed for an owner of the agency only. The service refuses everybody else what is on it. */
+  isOwnersOnly?: boolean;
 }
 
 export interface WorkspaceSection {
@@ -85,6 +87,7 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
       { key: "investor", label: "Investor report" },
       { key: "export", label: "Property report" },
       { key: "monthly", label: "Client update" },
+      { key: "profit", label: "Agent profit", isOwnersOnly: true },
     ],
   },
   {
@@ -113,7 +116,7 @@ export const BAR_SECTIONS: readonly WorkspaceSection[] = WORKSPACE_SECTIONS.filt
 export const sectionsAt = (place: SectionPlace): readonly WorkspaceSection[] => WORKSPACE_SECTIONS.filter((section) => section.place === place);
 
 /** The views of a section that a menu lists. */
-export const listedViews = (section: WorkspaceSection): readonly WorkspaceView[] => section.views.filter((view) => !view.isUnlisted);
+export const listedViews = (section: WorkspaceSection, isOwner = false): readonly WorkspaceView[] => section.views.filter((view) => !view.isUnlisted && (isOwner || !view.isOwnersOnly));
 
 export interface WorkspaceViewGroup {
   /** Null for the views that stand on their own. */
@@ -232,6 +235,7 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   team: true,
   leads: true,
   leads_settings: true,
+  profit: true,
 };
 
 /** Every view key, for checks that none is orphaned. */

@@ -92,7 +92,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         "We keep your account information for as long as your account is active. Today we don't store your evaluations. Once we do, we'll keep them for the same time. If you delete your account, we remove your personal information and any property data we hold within a reasonable period, except, once the paid plan opens, limited billing records we're required to keep for legal or tax purposes.",
       ),
       ...whenServiceIsOn(
-        ["What members add to an agency workspace belongs to the agency. Everyone in the agency can see it, and it stays with the agency when a member leaves or deletes their account. A record that is removed can be brought back for 30 days. After that, its content is deleted."],
+        ["What members add to an agency workspace belongs to the agency. Everyone in the agency can see it, except the commissions, agent splits, pay and costs entered under Agent profit, which only its owners can see. It stays with the agency when a member leaves or deletes their account. A record that is removed can be brought back for 30 days. After that, its content is deleted. A deal, split or cost removed from Agent profit is deleted right away."],
         [] as string[],
       ),
     ],

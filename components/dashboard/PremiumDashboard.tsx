@@ -87,6 +87,7 @@ const MonitoringView = dynamic<PanelProps>(() => import("./monitoring/Monitoring
 const ProfileView = dynamic<PanelProps>(() => import("./personal/ProfileView"), { loading: SectionLoading });
 const ClientsView = dynamic<PanelProps>(() => import("./clients/ClientsView"), { loading: SectionLoading });
 const MonthlyReportView = dynamic<PanelProps>(() => import("./monthly/MonthlyReportView"), { loading: SectionLoading });
+const ProfitView = dynamic<PanelProps>(() => import("./profit/ProfitView"), { loading: SectionLoading });
 const TasksView = dynamic<PanelProps>(() => import("./today/TasksView"), { loading: SectionLoading });
 const HelpView = dynamic<PanelProps>(() => import("./help/HelpView"), { loading: SectionLoading });
 
@@ -136,7 +137,8 @@ export type TabKey =
   | "agency_details"
   | "team"
   | "leads"
-  | "leads_settings";
+  | "leads_settings"
+  | "profit";
 
 export interface PanelProps {
   /** `decision` is the one the seller advice opens on; without it both answers are shown. */
@@ -183,6 +185,7 @@ const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   presentation: PresentationView,
   investor: InvestorReportView,
   market_records: MarketRecordsView,
+  profit: ProfitView,
   help: HelpView,
 };
 

@@ -34,7 +34,7 @@ export default function ExportPart({ saved, onStatus }: { saved: string | null; 
   };
   return (
     <Part title={TITLE} saved={saved}>
-      <p style={BODY}>You get a spreadsheet file each for clients, listings, valuations, market records, tasks and properties, and one file with the full records.</p>
+      <p style={BODY}>You get a spreadsheet file each for clients, listings, valuations, market records, tasks and properties, and one file with the full records.{state?.agency && <> Because you are an owner, it also has the deals, splits and costs from Agent profit.</>}</p>
       <p style={BODY}>It holds your clients&apos; contact details and finances, so keep it somewhere safe. Photos, updates, removed records and decisions older than a property&apos;s newest 100 are not in it.{state?.agency && <> Your colleagues&apos; own alerts and report contact details are not in it either.</>}</p>
       <div><SecondaryButton size="md" isBusy={isBusy} onClick={() => void save()}>{isBusy ? "Preparing your download…" : "Download everything"}</SecondaryButton></div>
       {problem && <p role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>{problem}</p>}

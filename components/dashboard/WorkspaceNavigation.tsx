@@ -15,6 +15,7 @@ import { motion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { VIEW_PATH, nextViewStep, viewPathPosition } from "../../lib/analysisPath";
 import { BAR_SECTIONS, listedViews, openingViewOf, type WorkspaceSection } from "../../lib/workspaceNav";
+import { useLeadAccount } from "./leads/useLeadDesk";
 import LeadCount from "./leads/LeadCount";
 import type { TabKey } from "./PremiumDashboard";
 import { MARKER_MOVE } from "./motion";
@@ -81,7 +82,8 @@ export function ViewPills({ activeSection, activeView, isSidebarCollapsed, onSel
     const offset = pill.getBoundingClientRect().left - strip.getBoundingClientRect().left;
     strip.scrollLeft += offset - (strip.clientWidth - pill.offsetWidth) / 2;
   }, [activeView]);
-  const views = listedViews(activeSection);
+  const { isOwner } = useLeadAccount();
+  const views = listedViews(activeSection, isOwner);
   if (views.length < 2) return null;
   return (
     <nav ref={stripRef} data-guide="views" aria-label={`${activeSection.label} views`} className={`ws-scroll no-print mb-5 -mx-1 overflow-x-auto ${isSidebarCollapsed ? "" : "lg:hidden"}`}>

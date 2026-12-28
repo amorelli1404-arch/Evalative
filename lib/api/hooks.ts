@@ -47,6 +47,8 @@ import {
   shouldRetryRequest,
   updatePortfolioGroup,
 } from "./client";
+import { getProfit, saveProfit, type ProfitChange } from "./profit";
+import type { ProfitRecords } from "../profit/types";
 import { NOT_SWITCHED_ON, useAccountService } from "./accountService";
 import { getLeadSettings, getLeadSummary, getLeads, type LeadList, type LeadListStatus, type LeadSettings, type LeadSummary } from "./leads";
 import { getNotificationSettings, updateNotificationSetting, type NotificationChannel, type NotificationSettings } from "./notificationSettings";
@@ -60,6 +62,7 @@ const NOTIFICATIONS_KEY = "notifications:list";
 const NOTIFICATION_SETTINGS_KEY = "notifications:settings";
 /** Every list of leads and the summary start with this one, so a change to a lead reads them all again. */
 const LEADS_KEY = "agency:leads";
+const PROFIT_KEY = "agency:profit";
 const LEAD_SETTINGS_KEY = "agency:lead-settings";
 
 /** A failed request is asked again this many times, then the error stands until the user retries. */
@@ -105,7 +108,7 @@ function useAccountRequest<T>(key: Key, load: (getToken: GetToken) => Promise<T>
 }
 
 /** What a colleague can have changed since the person last looked: the looked-up homes, the leads, and what the bell lists. */
-const REREAD_KEYS: readonly unknown[] = [PROPERTIES_KEY, PROPERTY_DETAIL_KEY, PORTFOLIO_KEY, NOTIFICATIONS_KEY, LEADS_KEY];
+const REREAD_KEYS: readonly unknown[] = [PROPERTIES_KEY, PROPERTY_DETAIL_KEY, PORTFOLIO_KEY, NOTIFICATIONS_KEY, LEADS_KEY, PROFIT_KEY];
 const REREAD_AFTER_MS = 60_000;
 
 /** Reads those again when the person comes back to the tab, at most once a minute. */
@@ -404,4 +407,24 @@ export function useDecisionJournal(propertyId: string | undefined) {
     (getToken) => getDecisionJournal(getToken, propertyId as string),
   );
   return { entries: data, error, isLoading, refresh: mutate };
+}
+
+/** The deals, splits and costs behind each agent's profit. Owners only: pass null for anybody else, and nothing is asked. */
+export function useProfit(agencyId: string | null) {
+  const { getToken } = useAccountService();
+  const { data, error, isLoading, mutate } = useAccountRequest<ProfitRecords>(agencyId === null ? null : [PROFIT_KEY, agencyId], (token) => getProfit(token, agencyId as string));
+  /** Resolves once everything shown includes the change. After a refusal the list is read again: usually another owner was first. */
+  const save = useCallback(
+    async (changes: readonly ProfitChange[]): Promise<void> => {
+      if (agencyId === null) return;
+      try {
+        await mutate(await saveProfit(getToken, agencyId, changes), { revalidate: false });
+      } catch (err) {
+        await mutate();
+        throw err;
+      }
+    },
+    [agencyId, getToken, mutate],
+  );
+  return { records: data, error, isLoading, refresh: mutate, save };
 }

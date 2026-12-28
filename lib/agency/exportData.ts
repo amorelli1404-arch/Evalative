@@ -22,6 +22,8 @@ import { OFF_STATUSES, parseMarketRecords } from "../marketRecords";
 import type { NetSheetCosts } from "../netSheet";
 import { DECISIONS_NAME, WATCHED_AREAS_NAME, isDecided, parseDecisions, parseWatchedAreas } from "../opportunityDecisions";
 import { readPropertyFacts, type FactStore } from "../propertyFacts";
+import { profitBook } from "../profit/agentProfit";
+import { COST_KINDS, ESTIMATE_NOTE, SPLIT_BASES, type ProfitRecords } from "../profit/types";
 import type { TextFile } from "../zipFile";
 import { parseValuations, type Valuation } from "../valuations";
 import type { RecordKind } from "./sharedKeys";
@@ -38,6 +40,8 @@ export interface ExportSource {
   alerts: readonly Alert[];
   decisions: readonly { propertyId: string; entries: readonly DecisionJournalEntry[] }[];
   reports: readonly SavedReport[];
+  /** What owners entered about closed deals, splits and costs. Only an owner's download has it. */
+  profit: ProfitRecords | null;
 }
 
 export const COMPLETE_FILE = "everything.json";
@@ -273,7 +277,45 @@ function teamTable({ source }: Library): Table {
   };
 }
 
-const TABLES = [clientTable, dealTable, listingTable, priceTable, valuationTable, comparableTable, marketTable, opportunityTable, areaTable, taskTable, propertyTable, decisionTable, teamTable] as const;
+const dollars = (cents: number | null): CsvValue => (cents === null ? null : cents / 100);
+
+/** One row for each agent on a deal. The deal's own amounts are on its first row only, so a column adds up. */
+function profitDealTable({ source }: Library): Table {
+  const results = source.profit === null ? [] : profitBook(source.profit, (source.agency?.team ?? []).map(({ id, name, email }) => ({ id, name: name || email }))).results;
+  return {
+    name: "agent-profit-deals.csv",
+    headers: [
+      "Deal ID", "Address", "Closed on", "Sale price", "Commission received", "Referral fee", "Franchise fee", "Other deal costs", "Split taken from", "Agent", "Part of the deal %", "Split for this deal %",
+      "Pay entered", "Agent pay", "Agency keeps", "Missing", "Note", "About these figures",
+    ],
+    rows: results.flatMap(({ deal, figures, missing }) => deal.agents.map((agent, index) => {
+      const own = <T,>(value: T): T | null => (index === 0 ? value : null);
+      const part = figures?.parts[index];
+      return [
+        deal.id, deal.address, deal.closedOn, own(dollars(deal.salePrice)), own(dollars(deal.commission)), own(dollars(deal.referralFee)), own(dollars(deal.franchiseFee)), own(dollars(deal.otherCosts)),
+        deal.splitBase && SPLIT_BASES[deal.splitBase], agent.name, agent.share, agent.split, dollars(agent.pay), dollars(part?.pay ?? null), dollars(part?.keeps ?? null), own(missing.join("; ")), own(deal.note), ESTIMATE_NOTE,
+      ];
+    })),
+  };
+}
+
+function profitTermsTable({ source }: Library): Table {
+  return {
+    name: "agent-splits.csv",
+    headers: ["Agent", "From", "Split %", "Taken from", "Annual cap", "Cap year starts (month-day)", "Counted toward the cap already"],
+    rows: (source.profit?.terms ?? []).map(({ agent, startsOn, split, splitBase, cap, capYearStarts, capUsed }) => [agent.name, startsOn, split, splitBase && SPLIT_BASES[splitBase], dollars(cap), capYearStarts, dollars(capUsed)]),
+  };
+}
+
+function profitCostTable({ source }: Library): Table {
+  return {
+    name: "agent-costs.csv",
+    headers: ["Agent", "For", "Amount", "Every month", "Day or first day", "Last day", "Note"],
+    rows: (source.profit?.costs ?? []).map(({ agent, kind, amount, isMonthly, startsOn, endsOn, note }) => [agent.name, COST_KINDS[kind], dollars(amount), isMonthly, startsOn, endsOn, note]),
+  };
+}
+
+const TABLES = [clientTable, dealTable, listingTable, priceTable, valuationTable, comparableTable, marketTable, opportunityTable, areaTable, taskTable, propertyTable, decisionTable, teamTable, profitDealTable, profitTermsTable, profitCostTable] as const;
 
 /** The complete file first, then a table for each kind there is anything of. */
 export function exportFiles(source: ExportSource): TextFile[] {

@@ -19,6 +19,8 @@ import type { AgencyState, NewRecord } from "../../../lib/api/agency";
 import {
   ApiError, describeRequestError, getAlerts, getDecisionJournal, getPortfolio, getSavedReport, listProperties, listSavedReports, type GetToken,
 } from "../../../lib/api/client";
+import { getProfit } from "../../../lib/api/profit";
+import type { ProfitRecords } from "../../../lib/profit/types";
 import { localDay } from "../../../lib/followUps";
 import { readMonthlyReports, reportsOf } from "../../../lib/monthlyReport/store";
 import { MONTHLY_REPORTS_KEY } from "../../../lib/personalSlots";
@@ -60,6 +62,20 @@ async function inTurn<T, R>(items: readonly T[], load: (item: T) => Promise<R>):
 }
 
 type AccountPart = Pick<ExportSource, "homes" | "portfolio" | "alerts" | "decisions" | "reports">;
+const NOT_FOUND = 404;
+
+/** For an owner only; the service refuses it to everybody else. A service from before there was any has none. */
+async function readProfit(state: AgencyState | null, getToken: GetToken | null): Promise<ProfitRecords | null> {
+  if (getToken === null || !state?.agency || state.role !== "owner") return null;
+  const { id } = state.agency;
+  try {
+    return await patiently(() => getProfit(getToken, id));
+  } catch (err) {
+    if (err instanceof ApiError && err.status === NOT_FOUND) return null;
+    throw err;
+  }
+}
+
 const NO_ACCOUNT: AccountPart = { homes: [], portfolio: null, alerts: [], decisions: [], reports: [] };
 
 async function readAccount(getToken: GetToken): Promise<AccountPart> {
@@ -123,6 +139,7 @@ async function readEverything({ state, session, accountId, getToken }: Reader, n
     branding: readBranding(),
     records: shared ?? readOwnRecords(accountId, account.homes.map((home) => home.id)),
     ...account,
+    profit: await readProfit(state, getToken),
   };
 }
 
