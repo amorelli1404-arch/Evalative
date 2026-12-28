@@ -7,7 +7,7 @@
 //   ChapterFrame #agency (ink, mk-focus-dark)
 //     the opening screen: Long Beach at dusk (DuskPhoto), low on it the
 //       chapter's name, its promise and two facts about Evalative
-//     on the ground below it (.weighs): what the agency shares, in four rows
+//     on the ground below it (.weighs): what the agency shares, one row each
 //
 // Look: ../independence.css, named after the photo's first chapter.
 
@@ -20,6 +20,10 @@ import ChapterIntro from "./ChapterIntro";
 import "../independence.css";
 
 const PARTS = [
+  {
+    title: "Unanswered leads move on",
+    text: "Leads from your website go to an agent with a timer. If nobody answers in time, the next agent gets it.",
+  },
   {
     title: "One pipeline",
     text: "Every client and every listing in one place, with the next task and the days on market. Each agent has a login, and all of you see the same records.",
@@ -35,6 +39,10 @@ const PARTS = [
   {
     title: "Reports in your name",
     text: "Your agency\u2019s name and logo, set once and printed on the presentations and reports you give your clients. Each agent can add their own contact details.",
+  },
+  {
+    title: "Send the presentation as a link",
+    text: "Your client opens it in a browser, with no account. You choose when it expires and can turn it off any time.",
   },
 ];
 

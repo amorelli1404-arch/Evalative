@@ -59,7 +59,7 @@ export const GROUPS: Group[] = [
         id: "can-i-export-a-report",
         question: "What can I give my client?",
         answer:
-          "A listing presentation with your agency's name and logo and your contact details. Once you approve a valuation, it shows the value range, the list price you recommend, the sales and adjustments behind it, your three list prices and, from the costs you enter, what your client keeps at each one. Print it, or save it as a PDF from your browser's print window. There are also an investor report, a property report and a client update.",
+          "A listing presentation with your agency's name and logo and your contact details. Once you approve a valuation, it shows the value range, the list price you recommend, the sales and adjustments behind it, your three list prices and, from the costs you enter, what your client keeps at each one. Print it, save it as a PDF or send it as a private link. There are also an investor report, a property report and a client update.",
       },
     ],
   },

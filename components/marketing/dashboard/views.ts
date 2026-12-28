@@ -36,7 +36,7 @@ export const DASHBOARD_VIEWS: readonly DashboardView[] = [
     id: "presentation",
     tab: "Presentation",
     title: "What do you hand your client?",
-    text: "A listing presentation with your agency\u2019s name: the value range, the list price you recommend, every sale behind it and, once you enter the costs, what your client keeps at each price. Print it or save it as a PDF.",
+    text: "A listing presentation with your agency\u2019s name: the value range, the list price you recommend, every sale behind it and, once you enter the costs, what your client keeps at each price. Print it, save it as a PDF or send it as a private link.",
   },
 ];
 

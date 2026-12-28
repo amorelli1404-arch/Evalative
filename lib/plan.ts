@@ -17,11 +17,13 @@ export const PLAN_LINE = `${PLAN_PRICE} a month per agency, up to ${PLAN_MAX_AGE
 /** What the plan holds. Only what the dashboard does today. */
 export const PLAN_FEATURES: readonly string[] = [
   "Comparative market analyses with a value range and three list prices",
-  "Listing presentations with your agency's name and logo",
+  "Listing presentations with your agency's name and logo, on paper or as a private link",
   "Seller net sheets: what your client keeps at each price",
   "Every client and listing in one shared pipeline",
+  "Website leads that go to the next agent if nobody answers in time",
   "Market medians from the sales your agency imports",
   "Deal Analyzer and investor reports for rental buyers",
+  "Profit by agent, for owners only",
   `Accounts for up to ${PLAN_MAX_AGENTS} agents`,
 ];
 

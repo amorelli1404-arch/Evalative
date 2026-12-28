@@ -54,7 +54,7 @@ export const WORK: readonly Topic[] = [
     group: "work",
     question: "Does Evalative send anything to my clients?",
     asks: ["do you email my clients", "send a report to my client", "will my client get an email", "alerts", "notifications", "email me", "price alerts", "do you contact my clients"],
-    answer: ["Not to your clients. You print a report or save it as a PDF, and hand it over yourself. The one exception is the automatic reply to somebody who writes through your website form, once an owner has approved its text. Notifications are for you and your team only."],
+    answer: ["Not to your clients. You print a report, save it as a PDF or copy a private link to the presentation, and pass it on yourself. The one exception is the automatic reply to somebody who writes through your website form, once an owner has approved its text. Notifications are for you and your team only."],
     links: [{ label: "Open the presentation", view: "presentation" }],
     next: ["client-update", "can-i-export-a-report"],
   },
