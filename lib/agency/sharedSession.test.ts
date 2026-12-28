@@ -18,11 +18,14 @@ function fakeServer() {
   const records = new Map<string, RecordState>();
   let version = 0;
   let failure: Error | null = null;
+  /** What one person can see: another number, and only the records `sees` answers true for. */
+  let view = { name: "v1", sees: (_id: string): boolean => true };
   const api: Api = {
-    listRecords: async (_agencyId, after) => {
+    listRecords: async (_agencyId, after, seen) => {
       if (failure) throw failure;
-      const found = Array.from(records.values()).filter((record) => record.version > after).sort((a, b) => a.version - b.version);
-      return { records: found, next_after: Math.max(after, ...found.map((record) => record.version)), has_more: false };
+      if (seen !== view.name && (seen !== "" || after > 0)) return { records: [], next_after: 0, has_more: false, view: view.name, restart: true };
+      const found = Array.from(records.values()).filter((record) => record.version > after && view.sees(`${record.kind}/${record.key}`)).sort((a, b) => a.version - b.version);
+      return { records: found, next_after: Math.max(after, ...found.map((record) => record.version)), has_more: false, view: view.name, restart: false };
     },
     saveRecords: async (_agencyId, changes) => {
       if (failure) throw failure;
@@ -39,7 +42,7 @@ function fakeServer() {
       };
     },
   };
-  return { api, records, failWith: (error: Error | null) => { failure = error; } };
+  return { api, records, failWith: (error: Error | null) => { failure = error; }, showOnly: (name: string, sees: (id: string) => boolean) => { view = { name, sees }; } };
 }
 
 function fakeBrowser(values: Record<string, string> = {}) {
@@ -206,6 +209,30 @@ describe("the agency's shared records", () => {
     expect(ann.session.getStatus().isEnded).toBe(true);
     expect(ann.read()).toEqual([]);
     expect(ann.browser.map.size).toBe(0);
+  });
+
+  test("when the person can see something else, a new session has only that, and unsent changes to it", async () => {
+    const server = fakeServer();
+    const ann = await openFor("ann", server.api);
+    ann.write(added(added(added(ann.read(), "Rivera", "one"), "Okafor", "two"), "Moreau", "four"));
+    await ann.session.sync();
+    ann.write(added(ann.read().filter((client) => client.id !== "four"), "Lind", "three").map((client) => (client.id === "three" ? client : { ...client, phone: "555-010-0199" })));
+
+    server.showOnly("v2", (id) => id !== "client/two");
+    await ann.session.sync();
+    expect(ann.session.getStatus().isOutdated).toBe(true);
+    expect(server.records.get("client/three")).toBeUndefined();
+
+    const after = await openFor("ann", server.api);
+    expect(after.read().map((client) => client.name)).toEqual(["Rivera", "Moreau"]);
+    after.session.takeOver(ann.session);
+    ann.session.close();
+    expect(after.read().map(({ name, phone }) => [name, phone])).toEqual([["Rivera", "555-010-0199"], ["Lind", ""]]);
+    expect(after.session.getStatus()).toMatchObject({ unsaved: 3, isOutdated: false, clash: expect.stringContaining("with a colleague now") });
+    await after.session.sync();
+    expect(after.session.getStatus()).toMatchObject({ unsaved: 0, problem: null });
+    expect(server.records.get("client/four")?.data).toBeNull();
+    expect(server.records.get("client/two")?.data).toMatchObject({ name: "Okafor", phone: "" });
   });
 
   test("only the person's own work is taken from the browser, which keeps its copy", () => {

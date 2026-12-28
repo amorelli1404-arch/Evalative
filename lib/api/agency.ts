@@ -75,7 +75,15 @@ const RecordStateSchema = z.object({
   data: z.record(z.string(), z.unknown()).nullable(),
 });
 
-const RecordPageSchema = z.object({ records: z.array(RecordStateSchema), next_after: z.number(), has_more: z.boolean() });
+const RecordPageSchema = z.object({
+  records: z.array(RecordStateSchema),
+  next_after: z.number(),
+  has_more: z.boolean(),
+  /** Which view of the agency these are from; the next request says it. A service from before there were views sends none. */
+  view: z.string().default(""),
+  /** What this person can see is no longer the same: everything read so far is to be let go, and read again. */
+  restart: z.boolean().default(false),
+});
 /** What was removed in the last 30 days, newest first, with the content it had. */
 const RemovedListSchema = z.object({
   records: z.array(
@@ -101,6 +109,7 @@ export type AgencyPerson = z.infer<typeof PersonSchema>;
 export type AgencyInvitation = z.infer<typeof InvitationSchema>;
 export type AgencyBilling = z.infer<typeof BillingSchema>;
 export type RecordState = z.infer<typeof RecordStateSchema>;
+export type RecordPage = z.infer<typeof RecordPageSchema>;
 /** A removed record as the server lists it. */
 export type RemovedListState = z.infer<typeof RemovedListSchema>;
 export type RemovedRecordState = RemovedListState["records"][number];
@@ -132,8 +141,10 @@ export function agencyApi(getToken: GetToken) {
     accept: (invitationId: string) => change(`/agency/invitations/${one(invitationId)}/accept`, "POST"),
     /** An owner removes somebody, or an agent leaves. */
     removePerson: (personId: string) => change(`/agency/members/${one(personId)}`, "DELETE"),
+    /** Owners only. The agency's only owner stays one. */
+    setRole: (personId: string, role: AgencyPerson["role"]) => change(`/agency/members/${one(personId)}`, "PATCH", { role }),
     // The agency on screen is named only so that a page left open is refused once the person works elsewhere.
-    listRecords: (agencyId: string, after: number) => request(getToken, `/agency/records?after=${after}&agency_id=${one(agencyId)}`, RecordPageSchema),
+    listRecords: (agencyId: string, after: number, view: string): Promise<RecordPage> => request<RecordPage>(getToken, `/agency/records?after=${after}&agency_id=${one(agencyId)}&view=${one(view)}`, RecordPageSchema),
     saveRecords: (agencyId: string, changes: readonly RecordChange[]) => request(getToken, "/agency/records", SaveResultSchema, send("POST", { changes, agency_id: agencyId })),
     /** Bringing one back is saving it again, with saveRecords and no base version. */
     listRemoved: (agencyId: string, kind: RecordKind): Promise<RemovedListState> => request(getToken, `/agency/records/removed?kind=${one(kind)}&agency_id=${one(agencyId)}`, RemovedListSchema),

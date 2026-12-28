@@ -7,6 +7,7 @@
  * stands above everything that reads stored work, and opens the workspace
  * only once it is known whose work to show: the agency's, or this browser's.
  * Joining or leaving an agency opens the workspace afresh on the other one.
+ * So does a change in what the person may see at the agency they work in.
  *
  * The samples never ask; without the account service everybody works in
  * their own browser, as before.
@@ -85,8 +86,9 @@ function brandingText({ agency, contact, team }: AgencyState): string {
 }
 
 type View =
-  | { phase: "checking" }
-  | { phase: "failed"; message: string }
+  /** `waiting` could not be replaced yet by a session of what the person can see now, and may hold changes nobody else has. */
+  | { phase: "checking"; waiting?: SharedSession | null }
+  | { phase: "failed"; message: string; waiting: SharedSession | null }
   | { phase: "open"; state: AgencyState | null; session: SharedSession | null; problem: string | null };
 
 const OWN: Extract<View, { phase: "open" }> = { phase: "open", state: null, session: null, problem: null };
@@ -106,24 +108,39 @@ function useAgencyView(accountId: string | null, api: AgencyApi | null) {
     const current = session.current;
     const agencyId = state.agency?.id ?? null;
     checkedAt.current = Date.now();
-    if (agencyId !== null && current !== null && sessionAgencyId.current === agencyId) {
+    const isSameAgency = agencyId !== null && current !== null && sessionAgencyId.current === agencyId;
+    if (isSameAgency && !current.getStatus().isOutdated) {
       current.setFixed(BRANDING_STORAGE_KEY, brandingText(state));
       setView({ phase: "open", state, session: current, problem: null });
       return;
     }
     const next = agencyId === null ? null : new SharedSession({ accountId, agencyId, api, browser: window.localStorage, onRemoteChange: announceStoredChange, isHidden: () => document.hidden });
-    if (next !== null) await next.open();
-    if (turn.current !== mine) return;
+    try {
+      if (next !== null) await next.open();
+    } catch (err) {
+      next?.close();
+      throw err;
+    }
+    if (turn.current !== mine || session.current !== current) {
+      next?.close();
+      // Another answer was quicker: what this one says still counts.
+      return turn.current === mine ? show(state, mine) : undefined;
+    }
     next?.setFixed(BRANDING_STORAGE_KEY, brandingText(state));
-    // Its last changes were sent before the person asked to leave it.
-    current?.leave();
+    if (isSameAgency) {
+      next?.takeOver(current);
+      current.close();
+    } else {
+      // Its last changes were sent before the person asked to leave it.
+      current?.leave();
+    }
     session.current = next;
     sessionAgencyId.current = agencyId;
     setSharedRecords(next);
     rememberMember(accountId, next !== null);
     setView({ phase: "open", state, session: next, problem: null });
-    // The homes on the account are the agency's now, or no longer.
-    if (next !== null || current !== null) void mutate(() => true);
+    // The homes on the account are the agency's now, or no longer, and what was fetched before may not be theirs to see.
+    if (next !== null || current !== null) void mutate(() => true, undefined, { revalidate: true });
   }, [accountId, api, mutate]);
 
   const check = useCallback(async (mine: number): Promise<void> => {
@@ -134,12 +151,15 @@ function useAgencyView(accountId: string | null, api: AgencyApi | null) {
       // Found out here that the person was removed: said so, rather than quietly showing something else.
       if (state.agency === null && session.current !== null) {
         rememberMember(accountId, false);
-        session.current.end();
+        const ended = session.current;
+        ended.end();
+        setView((now) => (now.phase === "open" ? now : { phase: "open", state, session: ended, problem: null }));
       } else await show(state, mine);
     } catch (err) {
-      if (turn.current !== mine || session.current !== null) return;
+      const waiting = session.current;
+      if (turn.current !== mine || (waiting !== null && !waiting.getStatus().isOutdated)) return;
       const message = describeRequestError(err);
-      if (wasMember(accountId)) setView({ phase: "failed", message });
+      if (waiting !== null || wasMember(accountId)) setView({ phase: "failed", message, waiting });
       else setView({ ...OWN, problem: err instanceof ApiError && err.status === NOT_FOUND ? null : message });
     }
   }, [accountId, api, show]);
@@ -173,24 +193,32 @@ function useAgencyView(accountId: string | null, api: AgencyApi | null) {
     try {
       // What is not saved yet still belongs to the agency being left.
       await session.current?.sync();
+      if (session.current?.getStatus().isOutdated) {
+        // Sending waits for a session of what the person can see now.
+        await check(mine);
+        if (session.current?.getStatus().isOutdated) return "Your agency's workspace could not be reached, so nothing was changed. Try again.";
+        await session.current?.sync();
+      }
       state = await action(api);
     } catch (err) {
       return describeRequestError(err);
     }
     try {
       if (turn.current === mine) await show(state, mine);
+      // It may have changed what the person can see.
+      void session.current?.sync();
     } catch (err) {
       // The change itself was made; only the workspace could not be fetched. Making it again would be refused.
       if (turn.current === mine) {
         if (accountId !== null) rememberMember(accountId, state.agency !== null);
-        setView({ phase: "failed", message: describeRequestError(err) });
+        setView({ phase: "failed", message: describeRequestError(err), waiting: session.current });
       }
     }
     return null;
-  }, [accountId, api, show]);
+  }, [accountId, api, check, show]);
 
   const retry = useCallback(() => {
-    setView((now) => (now.phase === "failed" ? { phase: "checking" } : now));
+    setView((now) => (now.phase === "failed" ? { phase: "checking", waiting: now.waiting } : now));
     void check(turn.current);
   }, [check]);
 
@@ -199,7 +227,9 @@ function useAgencyView(accountId: string | null, api: AgencyApi | null) {
     if (session.current !== null && Date.now() - checkedAt.current > REFRESH_AFTER_MS) void check(turn.current);
   }, [check]);
 
-  return { view, run, retry, refresh };
+  const startAgain = useCallback(() => { void check(turn.current); }, [check]);
+
+  return { view, run, retry, refresh, startAgain };
 }
 
 /** Fetches what is new when the person comes back, and asks before they leave with something unsaved. */
@@ -270,10 +300,13 @@ export default function AgencyAccountProvider({ children }: { children: ReactNod
   const latestToken = useRef(getToken);
   latestToken.current = getToken;
   const api = useMemo(() => (isOn ? agencyApi(() => latestToken.current()) : null), [isOn]);
-  const { view, run, retry, refresh } = useAgencyView(accountId, api);
+  const { view, run, retry, refresh, startAgain } = useAgencyView(accountId, api);
   const session = view.phase === "open" ? view.session : null;
-  const { isEnded } = useSyncStatus(session);
-  useComingAndGoing(session, refresh);
+  const { isEnded, isOutdated = false } = useSyncStatus(session);
+  useEffect(() => { if (isOutdated) startAgain(); }, [isOutdated, startAgain]);
+  const waiting = view.phase === "open" ? null : view.waiting ?? null;
+  const { unsaved: waitingChanges } = useSyncStatus(waiting);
+  useComingAndGoing(session ?? waiting, refresh);
   useRereadOnReturn(isOn && accountId !== null);
 
   const isSignInLate = useIsLate(isOn && !isLoaded);
@@ -285,11 +318,14 @@ export default function AgencyAccountProvider({ children }: { children: ReactNod
   if (view.phase === "failed") {
     return (
       <FullPage>
-        <ErrorState message="Your agency's workspace could not be opened." onRetry={retry}>{view.message} Nothing is lost: everything saved is still there.</ErrorState>
+        <ErrorState message="Your agency's workspace could not be opened." onRetry={retry}>{view.message} {waitingChanges > 0
+          ? `${waitingChanges === 1 ? "One change is" : `${waitingChanges} changes are`} not saved yet. Keep this page open and try again.`
+          : "Nothing is lost: everything saved is still there."}</ErrorState>
       </FullPage>
     );
   }
-  if (view.phase === "checking") return <FullPage><LoadingState label="Opening your workspace" /></FullPage>;
+  // The pages close, so nothing the person may no longer see stays on the screen.
+  if (view.phase === "checking" || isOutdated) return <FullPage><LoadingState label="Opening your workspace" /></FullPage>;
   if (isEnded) return <AccessEnded agencyName={view.state?.agency?.agency_name ?? null} />;
   return (
     <AgencyAccountContext.Provider value={value}>

@@ -10,6 +10,11 @@
  * One request at a time: first what changed elsewhere, then what changed
  * here. A change that could not be sent stays, is sent again, and is counted
  * in the status until it is saved.
+ *
+ * When the person can see something else than before, because they became an
+ * owner or their work went to a colleague, the server says to start again.
+ * This session then only waits: whoever opened it opens a new one, which
+ * takes over what was not sent yet.
  */
 
 import { ApiError, TIMEOUT_ERROR_NAME } from "../api/client";
@@ -30,6 +35,9 @@ const MAX_BATCH_CHARS = 2_000_000;
 const STATUS_UNAUTHORISED = 401;
 const STATUS_FORBIDDEN = 403;
 const SERVER_ERROR_MIN = 500;
+/** What the person can see may change once more while it is read. Not this often. */
+const MAX_READS = 3;
+const WITH_A_COLLEAGUE = "Something you changed is with a colleague now, so your last change to it was not saved.";
 /** One short drop is nothing to tell; this many failures in a row is. */
 const FAILURES_UNTIL_BEHIND = 3;
 
@@ -86,9 +94,11 @@ export interface SyncStatus {
   isEnded: boolean;
   /** Fetching has failed several times in a row, so what colleagues changed is not coming in. */
   isBehind?: boolean;
+  /** What the person can see has changed: these records are not to be shown any more, and a new session takes over. */
+  isOutdated?: boolean;
 }
 
-const ALL_SAVED: SyncStatus = { unsaved: 0, problem: null, refused: null, clash: null, isEnded: false, isBehind: false };
+const ALL_SAVED: SyncStatus = { unsaved: 0, problem: null, refused: null, clash: null, isEnded: false, isBehind: false, isOutdated: false };
 
 export interface SharedSessionOptions {
   accountId: string;
@@ -126,6 +136,7 @@ export class SharedSession {
   private readonly listeners = new Set<() => void>();
   private status: SyncStatus = ALL_SAVED;
   private after = 0;
+  private view = "";
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running: Promise<void> | null = null;
   private isClosed = false;
@@ -220,16 +231,32 @@ export class SharedSession {
   // ------------------------------------------------------------------ lifetime
   /** Reads everything there is. Rejects when it cannot: half a workspace is never shown. */
   async open(): Promise<void> {
-    const records: RecordState[] = [];
-    await this.readNew((page) => { records.push(...page); });
+    const records = await this.readEverything();
     records.sort((a, b) => a.created_at.localeCompare(b.created_at)).forEach((record) => this.adopt(record));
     this.texts.clear();
     if (!this.isClosed) this.schedule(POLL_MS);
   }
 
+  /** After open(): what the session before this one had not sent yet. A change to something the person no longer sees is let go, and said. */
+  takeOver(before: SharedSession): void {
+    const unsent = Array.from(before.entries.values()).filter(isDirty);
+    const isGone = (entry: Entry) => entry.saved !== null && !this.entries.has(entryId(entry));
+    unsent.filter((entry) => !isGone(entry)).forEach((entry) => {
+      const now = this.entries.get(entryId(entry));
+      if (now === undefined) this.put(entry, entry.data);
+      // Nobody changed it meanwhile, so there is nothing to put together.
+      else if (now.version === entry.version) this.entries.set(entryId(entry), { ...entry, refused: null });
+      else this.entries.set(entryId(entry), this.combine(entry, now));
+    });
+    if (unsent.some(isGone)) this.setStatus({ ...this.status, clash: WITH_A_COLLEAGUE });
+    this.texts.clear();
+    this.refreshStatus();
+    if (this.status.unsaved > 0) this.schedule(SAVE_DELAY_MS);
+  }
+
   /** Sends and fetches now. Resolves when that was tried; the status says how it went. */
   sync(): Promise<void> {
-    if (this.isClosed) return Promise.resolve();
+    if (this.isClosed || this.status.isOutdated) return Promise.resolve();
     // The one under way may have passed the point where the latest change would have been sent; what it leaves goes with the next.
     if (this.running === null) this.running = this.syncOnce();
     return this.running;
@@ -238,7 +265,11 @@ export class SharedSession {
   private async syncOnce(): Promise<void> {
     this.stopTimer();
     try {
-      await this.readNew((page) => this.announce(page.flatMap((record) => this.adopt(record))));
+      const isCurrent = await this.readNew((page) => this.announce(page.flatMap((record) => this.adopt(record))));
+      if (!isCurrent) {
+        this.setStatus({ ...this.status, isOutdated: true });
+        return;
+      }
       await this.sendChanges();
       this.failures = 0;
       this.setStatus({ ...this.status, problem: null, isBehind: false });
@@ -261,11 +292,14 @@ export class SharedSession {
       if (this.running !== null) await this.running;
       if (this.status.unsaved > 0) await this.sync();
     };
-    void last().finally(() => {
-      this.isClosed = true;
-      this.stopTimer();
-      this.listeners.clear();
-    });
+    void last().finally(() => this.close());
+  }
+
+  /** Another session is in its place. Nothing more is sent. */
+  close(): void {
+    this.isClosed = true;
+    this.stopTimer();
+    this.listeners.clear();
   }
 
   /** The person no longer works here. Nothing of the agency's stays behind. */
@@ -328,15 +362,32 @@ export class SharedSession {
   }
 
   // --------------------------------------------------------------- the server
-  /** A page at a time. The place is moved on only once a page was taken in, so one that failed is asked for again. */
-  private async readNew(take: (page: readonly RecordState[]) => void): Promise<void> {
+  /**
+   * A page at a time. The place is moved on only once a page was taken in, so
+   * one that failed is asked for again. False when the server says to start
+   * again, because the person can see something else now.
+   */
+  private async readNew(take: (page: readonly RecordState[]) => void): Promise<boolean> {
     for (let hasMore = true; hasMore && !this.isClosed;) {
-      const page = await this.options.api.listRecords(this.options.agencyId, this.after);
-      if (this.isClosed) return;
+      const page = await this.options.api.listRecords(this.options.agencyId, this.after, this.view);
+      if (this.isClosed) return true;
+      if (page.restart) return false;
       take(page.records);
       this.after = page.next_after;
+      this.view = page.view;
       hasMore = page.has_more;
     }
+    return true;
+  }
+
+  private async readEverything(): Promise<RecordState[]> {
+    for (let read = 0; read < MAX_READS; read += 1) {
+      const records: RecordState[] = [];
+      this.after = 0;
+      this.view = "";
+      if (await this.readNew((page) => { records.push(...page); })) return records;
+    }
+    throw new Error("What this person can see kept changing.");
   }
 
   private nextBatch(): Entry[] {
@@ -386,7 +437,7 @@ export class SharedSession {
     return canonical(next.data) === canonical(entry.data) ? [] : [storageKeyOf(record, this.options.accountId)];
   }
 
-  private combine(entry: Entry, remote: RecordState): Entry {
+  private combine(entry: Entry, remote: Pick<Entry, "data" | "version">): Entry {
     const taken: Entry = { ...entry, data: remote.data, saved: remote.data, version: remote.version, refused: null };
     if (!isDirty(entry)) return taken;
     const { noun, rule, clash } = spokenOf(entry);
@@ -439,7 +490,7 @@ export class SharedSession {
 
   private schedule(delay: number): void {
     this.stopTimer();
-    if (!this.isClosed && this.running === null) this.timer = setTimeout(() => { if (!this.isResting()) void this.sync(); }, delay);
+    if (!this.isClosed && !this.status.isOutdated && this.running === null) this.timer = setTimeout(() => { if (!this.isResting()) void this.sync(); }, delay);
   }
 
   /** Out of sight with nothing to send. The server's database can sleep meanwhile. */

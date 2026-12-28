@@ -3,8 +3,8 @@
 /**
  * components/dashboard/personal/agency/TeamPart.tsx
  *
- * Who works in the agency's workspace. An owner invites and removes people;
- * an agent sees the team and can leave. No email is sent from here, and the
+ * Who works in the agency's workspace. An owner invites and removes people and
+ * says who else is an owner; an agent sees the team and can leave. No email is sent from here, and the
  * screen says so: the owner tells the person, and the invitation waits for
  * the address it was made for.
  */
@@ -42,10 +42,40 @@ function mailTo(email: string, agencyName: string): string {
   return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Join ${agencyName} on Evalative`)}&body=${encodeURIComponent(text)}`;
 }
 
+const OWNER_WORK = "invite and remove people, change the agency's details and plan, see Agent profit, and ask for the agency to be deleted";
+
+/** Makes somebody an owner, or an agent again. */
+function RoleStep({ person, isBusy, onConfirm }: { person: AgencyPerson; isBusy: boolean; onConfirm: () => void }) {
+  const name = person.name ?? person.email;
+  const isOwner = person.role === "owner";
+  const words = person.is_you
+    ? { action: "Become an agent", question: "Become an agent?", confirm: "Become an agent", text: `You can then no longer ${OWNER_WORK}. Another owner can make you an owner again.` }
+    : isOwner
+      ? { action: "Make agent", question: `Make ${name} an agent?`, confirm: `Make ${name} an agent`, text: `${name} can then no longer ${OWNER_WORK}. Their clients and listings stay as they are.` }
+      : { action: "Make owner", question: `Make ${name} an owner?`, confirm: `Make ${name} an owner`, text: `${name} can then do all that you can: ${OWNER_WORK}. An owner can also remove other owners, you included.` };
+  return (
+    <ConfirmStep
+      trigger={(ask) => <TextAction onClick={ask}>{words.action}{!person.is_you && <span className="sr-only"> ({name})</span>}</TextAction>}
+      question={words.question}
+      confirm={words.confirm}
+      cancel="Cancel"
+      isBusy={isBusy}
+      onConfirm={onConfirm}
+    >
+      {words.text}
+    </ConfirmStep>
+  );
+}
+
 function PersonRow({ person, isOwner, isOnlyOwner, agencyName, onStatus }: { person: AgencyPerson; isOwner: boolean; isOnlyOwner: boolean; agencyName: string; onStatus: (text: string) => void }) {
   const { act, isBusy, problem } = useAgencyAction();
   const name = person.name ?? person.email;
-  const canGo = (isOwner || person.is_you) && !(isOnlyOwner && person.role === "owner");
+  const isLastOwner = isOnlyOwner && person.role === "owner";
+  const canGo = (isOwner || person.is_you) && !isLastOwner;
+  const changeRole = async () => {
+    const role = person.role === "owner" ? "agent" : "owner";
+    if (await act((api) => api.setRole(person.id, role))) onStatus(`${person.is_you ? "You are" : `${name} is`} now an ${role}.`);
+  };
   const go = async () => {
     if (await act((api) => api.removePerson(person.id))) onStatus(person.is_you ? `You left ${agencyName}.` : `${name} was removed.`);
   };
@@ -55,7 +85,9 @@ function PersonRow({ person, isOwner, isOnlyOwner, agencyName, onStatus }: { per
         <p className="break-words" style={NAME}>{name}{person.is_you ? " (you)" : ""}</p>
         <p className="break-words" style={BODY}>{person.role === "owner" ? "Owner" : "Agent"}{person.name ? ` · ${person.email}` : ""}</p>
       </div>
-      {canGo && (
+      {canGo && <div className="max-w-full flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* A new step after the change, so the question closes. */}
+        {isOwner && <RoleStep key={person.role} person={person} isBusy={isBusy} onConfirm={() => void changeRole()} />}
         <ConfirmStep
           trigger={(ask) => <TextAction onClick={ask}>{person.is_you ? "Leave the agency" : "Remove"}{!person.is_you && <span className="sr-only"> {name}</span>}</TextAction>}
           question={person.is_you ? `Leave ${agencyName}?` : `Remove ${name}?`}
@@ -68,7 +100,7 @@ function PersonRow({ person, isOwner, isOnlyOwner, agencyName, onStatus }: { per
             ? `You lose access to ${agencyName}'s clients, listings and reports right away, and what you added stays with the agency. To come back you need a new invitation.`
             : `${name} loses access right away. Their clients, listings, valuations and reports stay with the agency.`}
         </ConfirmStep>
-      )}
+      </div>}
       {problem && <p role="alert" className="basis-full" style={{ ...TYPE.body, color: COLORS.clay }}>{problem}</p>}
     </li>
   );
