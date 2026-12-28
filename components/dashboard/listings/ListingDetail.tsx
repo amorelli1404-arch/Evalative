@@ -199,7 +199,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
             </div>
           </Card>
           <ValuationCard listing={listing} onNavigate={onNavigate} />
-          <PriceReviewNote listing={listing} market={market} today={today} onPatch={onPatch} onEdit={() => setMode("edit")} />
+          <PriceReviewNote listing={listing} market={market} presented={presented} today={today} onPatch={onPatch} onEdit={() => setMode("edit")} />
           <PricingStrategy listing={listing} record={record} market={market} onPatch={onPatch} />
           <NetSheetPanel listing={listing} onPatch={onPatch} />
           <SellerAdvice listingId={listing.id} propertyId={listing.propertyId} record={record} onNavigate={onNavigate} />

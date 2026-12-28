@@ -15,6 +15,7 @@ import { clientsKey, parseClients } from "../clients";
 import { FOLLOW_UPS_KEY } from "../followUps";
 import { LOCAL_PORTFOLIO_KEY, readLocalProperties } from "../localPortfolio";
 import { DECISIONS_NAME, WATCHED_AREAS_NAME } from "../opportunityDecisions";
+import { SETTINGS_NAME } from "../opportunitySettings";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { SCENARIOS_STORAGE_KEY } from "../scenarioCompare";
 import { VALUATION_HISTORY_STORAGE_KEY } from "../valuationHistory";
@@ -155,7 +156,7 @@ function fingerprint(text: string): string {
 export const receiptOf = (record: NewRecord): string => `${recordId(record)}#${fingerprint(canonical(record.data))}`;
 
 const isMonthly = (record: NewRecord): boolean => record.key.startsWith(`${MONTHLY_REPORTS_KEY}~`);
-const isListedApart = ({ key }: NewRecord): boolean => [DECISIONS_NAME, WATCHED_AREAS_NAME].some((name) => key.startsWith(`${name}~`));
+const isListedApart = ({ key }: NewRecord): boolean => [DECISIONS_NAME, WATCHED_AREAS_NAME, SETTINGS_NAME].some((name) => key.startsWith(`${name}~`));
 const homesOf = (data: RecordData | null | undefined): RecordData[] => (Array.isArray(data?.homes) ? (data.homes as RecordData[]) : []);
 const missingHomes = (held: RecordData | null, mine: RecordData): RecordData[] => {
   const ids = new Set(homesOf(held).map((home) => home.id));

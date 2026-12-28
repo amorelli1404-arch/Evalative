@@ -200,6 +200,7 @@ export function sampleAgency(today: string): AgencyRecords {
   return {
     decisions: [],
     watchedAreas: [],
+    opportunitySettings: [],
     marketRecords: sampleMarket(day),
     clients: [
       client(1, { name: "Jordan Avery", goal: "sell", stage: "working", nextStep: "Review the three prices together", nextStepOn: day(0), propertyIds: [ANALYZABLE_SAMPLE_ID], notes: "Would like to close before the new school year." }),

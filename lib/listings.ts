@@ -13,8 +13,10 @@
  * damaged listing is left out without costing the rest.
  */
 
+import { localDay } from "./followUps";
 import { MAX_KEPT } from "./keptLimit";
 import { EMPTY_COSTS, MAX_COMMISSION_PERCENT, MAX_COST, type NetSheetCosts } from "./netSheet";
+import { parsePriceHistory, withPrice, type PricePoint } from "./priceHistory";
 
 export const MAX_LISTINGS = 2000;
 export const MAX_AGENT_LENGTH = 80;
@@ -84,6 +86,8 @@ export interface Listing extends ListingDetails {
   presentation: "none" | "draft" | "ready";
   /** The day it was started, YYYY-MM-DD; null when it was not, or before the day was kept. */
   presentationOn: string | null;
+  /** What it asked and since when; absent while no price was kept (lib/priceHistory.ts). */
+  priceHistory?: PricePoint[];
   addedAt: string;
   updatedAt: string;
 }
@@ -166,14 +170,23 @@ export function listingErrors(list: readonly Listing[], details: ListingDetails,
 /** The list with a listing added. Call listingErrors first. */
 export function addListing(list: readonly Listing[], details: ListingDetails, id: string, now: Date): Listing[] {
   const at = now.toISOString();
-  return [...list, { ...tidyDetails(details), id, prices: NO_PRICES, costs: EMPTY_COSTS, comparables: [], typicalDaysEntered: null, presentation: "none", presentationOn: null, addedAt: at, updatedAt: at }];
+  const tidied = tidyDetails(details);
+  const priceHistory = withPrice([], null, tidied.listPrice, localDay(now));
+  return [...list, { ...tidied, id, ...(priceHistory.length > 0 && { priceHistory }), prices: NO_PRICES, costs: EMPTY_COSTS, comparables: [], typicalDaysEntered: null, presentation: "none", presentationOn: null, addedAt: at, updatedAt: at }];
 }
 
-type ListingChange = Partial<Omit<Listing, "id" | "addedAt" | "updatedAt">>;
+type ListingChange = Partial<Omit<Listing, "id" | "addedAt" | "updatedAt" | "priceHistory">>;
+
+/** Every way to change a list price comes through here, so this is where it is remembered. Another property starts afresh. */
+function historyAfter(listing: Listing, change: ListingChange, today: string): PricePoint[] {
+  const next = change.listPrice === undefined ? listing.listPrice : price(change.listPrice);
+  const isMoved = change.propertyId !== undefined && change.propertyId !== listing.propertyId;
+  return isMoved ? withPrice([], null, next, today) : withPrice(listing.priceHistory ?? [], listing.listPrice, next, today);
+}
 
 /** The list with one listing changed. Everything is checked again on the way in. */
 export function updateListing(list: readonly Listing[], id: string, change: ListingChange, now: Date): Listing[] {
-  return list.map((listing) => (listing.id === id ? parseListing({ ...listing, ...change, updatedAt: now.toISOString() }) ?? listing : listing));
+  return list.map((listing) => (listing.id === id ? parseListing({ ...listing, ...change, priceHistory: historyAfter(listing, change, localDay(now)), updatedAt: now.toISOString() }) ?? listing : listing));
 }
 
 /** The costs and comparables that belong to one property, by name. */
@@ -249,7 +262,8 @@ export type PriceReview =
   | { status: "not_active" }
   | { status: "missing"; days: number | null; typical: TypicalDays | null; missing: string }
   | { status: "ok"; days: number; typical: TypicalDays }
-  | { status: "review"; days: number; typical: TypicalDays };
+  /** One review, whichever of the two it is for. `typical` is null when no local figure is known. */
+  | { status: "review"; days: number; typical: TypicalDays | null; isPastTypical: boolean; isStale: boolean };
 
 /** Whole days since the listing went on the market. Null without a start date, or with one still to come. */
 export function daysOnMarket(listing: Pick<Listing, "listedOn">, today: string): number | null {
@@ -257,13 +271,20 @@ export function daysOnMarket(listing: Pick<Listing, "listedOn">, today: string):
   return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${listing.listedOn}T00:00:00Z`)) / MS_PER_DAY);
 }
 
-/** Marks an active listing once its days on market pass the local typical figure. Either figure missing is said, not guessed. */
-export function priceReview(listing: Pick<Listing, "stage" | "listedOn">, typical: TypicalDays | null, today: string): PriceReview {
+/**
+ * Marks an active listing once its days on market pass the local typical
+ * figure, or reach the day the agency set (lib/opportunitySettings.ts). A
+ * figure that is missing is said, not guessed.
+ */
+export function priceReview(listing: Pick<Listing, "stage" | "listedOn">, typical: TypicalDays | null, today: string, staleAfterDays: number): PriceReview {
   if (listing.stage !== "active") return { status: "not_active" };
   const days = daysOnMarket(listing, today);
   if (days === null) return { status: "missing", days, typical, missing: "Enter the date it went on the market." };
+  const isPastTypical = typical !== null && days > typical.days;
+  const isStale = days >= staleAfterDays;
+  if (isPastTypical || isStale) return { status: "review", days, typical, isPastTypical, isStale };
   if (typical === null) return { status: "missing", days, typical, missing: "No typical days on market for this area yet. Import sold homes under Market, or enter the figure from your MLS." };
-  return { status: days > typical.days ? "review" : "ok", days, typical };
+  return { status: "ok", days, typical };
 }
 
 // ---------------------------------------------------------------------------
@@ -288,6 +309,7 @@ export function parseListing(raw: unknown): Listing | null {
   const time = (value: unknown) => (typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : new Date(0).toISOString());
   const prices = asRecord(r.prices);
   const costs = asRecord(r.costs);
+  const priceHistory = parsePriceHistory(r.priceHistory, isDay, price);
   return {
     ...tidyDetails({
       propertyId: r.propertyId,
@@ -316,6 +338,7 @@ export function parseListing(raw: unknown): Listing | null {
     typicalDaysEntered: amount(r.typicalDaysEntered, MAX_DAYS),
     presentation: r.presentation === "draft" || r.presentation === "ready" ? r.presentation : "none",
     presentationOn: day("presentationOn"),
+    ...(priceHistory.length > 0 && { priceHistory }),
     addedAt: time(r.addedAt),
     updatedAt: time(r.updatedAt),
   };

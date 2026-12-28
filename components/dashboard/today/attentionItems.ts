@@ -51,6 +51,8 @@ export interface AttentionInput {
   followUps: readonly FollowUp[];
   recordOf: (propertyId: string | null) => PropertyRecord | null;
   typicalOf: (listing: Listing) => TypicalDays | null;
+  /** The day on the market from which a listing is marked (lib/opportunitySettings.ts). */
+  staleAfterDays: number;
   today: string;
 }
 
@@ -96,15 +98,15 @@ export function dueItems({ rows, listings, clients, followUps, recordOf, today }
 }
 
 export function attentionList(input: AttentionInput): AttentionList {
-  const { clients, listings, valuations, recordOf, typicalOf, today } = input;
+  const { clients, listings, valuations, recordOf, typicalOf, staleAfterDays, today } = input;
   const titleOf = (listing: Listing) => recordOf(listing.propertyId)?.title ?? NO_PROPERTY;
   const clientOf = (listing: Listing) => clients.find((client) => client.id === listing.clientId)?.name ?? "No client linked";
-  const reviews = listings.map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today) }));
+  const reviews = listings.map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today, staleAfterDays) }));
 
   const toReview = reviews.flatMap(({ listing, review }): AttentionItem[] => (review.status !== "review" ? [] : [{
     kind: "listing", id: listing.id, label: "Listing to review", title: titleOf(listing),
-    details: [clientOf(listing), `On the market ${dayCount(review.days)}. Local typical: ${dayCount(review.typical.days)} (${review.typical.basis}).`],
-    flag: "Past the local typical", tone: "warning",
+    details: [clientOf(listing), `On the market ${dayCount(review.days)}. ${review.typical === null ? "The local typical is not known." : `Local typical: ${dayCount(review.typical.days)} (${review.typical.basis}).`}`],
+    flag: review.isPastTypical ? "Past the local typical" : `${dayCount(staleAfterDays)} or more`, tone: "warning",
   }]));
   // A valued property is presented from its valuation, so that says how far the presentation is.
   const reports = listings.filter(isOpenListing).flatMap((listing): AttentionItem[] => {

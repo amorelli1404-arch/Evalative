@@ -12,14 +12,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import KeptWhere from "../agency/KeptWhere";
-import { CLIENT_GOALS, addClient, assignProperty, clientRows, clientTotals, searchClients, updateClient, type ClientDetails, type ClientRow } from "../../../lib/clients";
+import { CLIENT_GOALS, addClient, allowContact, assignProperty, clientRows, clientTotals, markContacted, removeDeal, searchClients, updateClient, type ClientDetails, type ClientRow } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
 import { listingsOfClient } from "../../../lib/listings";
+import { addDeals, type NewDeal } from "../../../lib/pastDealImport";
+import type { PastDeal } from "../../../lib/pastDeals";
 import { isSampleId } from "../../../lib/sampleAgency";
 import type { SellerChoice } from "../../../lib/viewUrl";
 import { useAgency, type Removal } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
-import { Card, StatGrid, StatTile } from "../cards";
+import { Card, SecondaryButton, StatGrid, StatTile } from "../cards";
 import type { PanelProps, TabKey } from "../PremiumDashboard";
 import { TextField } from "../personal/fields";
 import RecentlyDeleted from "../removed/RecentlyDeleted";
@@ -32,6 +34,7 @@ import { useWorkspace } from "../workspace/WorkspaceProvider";
 import ClientDetail from "./ClientDetail";
 import ClientForm from "./ClientForm";
 import DueText from "./DueText";
+import PastDealImport from "./PastDealImport";
 
 const NOT_KEPT = "This browser refused to keep the change, so nothing was saved. Its storage may be full or blocked.";
 /** A shorter list is read at a glance. */
@@ -103,6 +106,24 @@ function useClientDesk() {
   };
   const save = (id: string, details: ClientDetails) => change((list) => updateClient(list, id, details), `${details.name.trim()} was saved.`);
   const assign = (propertyId: string, clientId: string | null, message: string) => change((list) => assignProperty(list, propertyId, clientId), message);
+  /** Worked out before it is stored: what cannot be added must not look like a full browser. */
+  const addPastDeals = (deals: readonly NewDeal[]): string | null => {
+    const now = new Date();
+    const newId = () => crypto.randomUUID();
+    const own = isSample ? [] : clients;
+    const result = addDeals(own, deals, now, newId);
+    if ("error" in result) return result.error;
+    const newCount = result.clients.length - own.length;
+    return change((list) => {
+      const added = addDeals(isSample ? [] : list, deals, now, newId);
+      return "error" in added ? [...list] : added.clients;
+    }, `${deals.length} past ${deals.length === 1 ? "deal was" : "deals were"} added${newCount === 0 ? "" : `, with ${newCount} new ${newCount === 1 ? "client" : "clients"}`}. Reasons to be in touch are under Opportunities.`);
+  };
+  const deskOf = (client: Pick<ClientRow["client"], "id" | "name">) => ({
+    onAllowContact: (isAllowed: boolean) => void change((list) => allowContact(list, client.id, isAllowed), isAllowed ? `Reminders about ${client.name} are on again.` : `${client.name} is marked "Do not contact".`),
+    onContacted: (day: string | null) => void change((list) => markContacted(list, client.id, day), day === null ? `The contact date of ${client.name} was cleared.` : `${client.name} was marked as contacted.`),
+    onRemoveDeal: (deal: PastDeal) => void change((list) => removeDeal(list, client.id, deal.id), `${deal.address} was removed from the past deals of ${client.name}.`),
+  });
   const remove = (row: ClientRow, isWithoutCopy: boolean): Removal => {
     const removal = removeRecord("client", row.client.id, isWithoutCopy);
     if (removal === "noRoom") return removal;
@@ -115,7 +136,7 @@ function useClientDesk() {
     setChosenId(null);
     return removal;
   };
-  return { clients, listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, setChosenListingId, requestListing, status, clearStatus: () => setStatus(""), add, save, assign, remove };
+  return { clients, listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, setChosenListingId, requestListing, status, clearStatus: () => setStatus(""), today, addPastDeals, deskOf, add, save, assign, remove };
 }
 
 /** The ways from a client to a tool, a property or a listing. */
@@ -155,10 +176,10 @@ function WaitingForAccount() {
   );
 }
 
-function FirstClient({ onAdd }: { onAdd: () => void }) {
+function FirstClient({ onAdd, onImport }: { onAdd: () => void; onImport: () => void }) {
   return (
     <Card>
-      <EmptyState title="Add your first client" action={<PrimaryButton onClick={onAdd}>Add a client</PrimaryButton>}>
+      <EmptyState title="Add your first client" action={<div className="flex flex-wrap items-center gap-3"><PrimaryButton onClick={onAdd}>Add a client</PrimaryButton><SecondaryButton size="md" onClick={onImport}>Import past deals</SecondaryButton></div>}>
         Enter their name and what they want to do. Then add their property or a listing, go through their options, and prepare a report with your agency&apos;s name and theirs on it.
       </EmptyState>
     </Card>
@@ -172,6 +193,7 @@ export default function ClientsView({ onNavigate }: PanelProps) {
   const shelf = useDraftShelf();
   // Open again where something was typed and not saved.
   const [isAdding, setIsAdding] = useState(() => shelf.find(newDraftKey("client", null)) !== null);
+  const [isImporting, setIsImporting] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -206,6 +228,10 @@ export default function ClientsView({ onNavigate }: PanelProps) {
     setIsAdding(false);
     window.requestAnimationFrame(() => pageRef.current?.querySelector<HTMLElement>("button.ws-primary")?.focus());
   };
+  const closeImport = () => {
+    setIsImporting(false);
+    window.requestAnimationFrame(() => statusRef.current?.focus());
+  };
   const addNew = (details: ClientDetails): string | null => {
     const problem = desk.add(details);
     if (problem === null) {
@@ -223,12 +249,13 @@ export default function ClientsView({ onNavigate }: PanelProps) {
         className=""
         title="Your clients"
         description="Each client with their properties and listings, what they want to do and your next step."
-        action={rows.length > 0 && !isAdding ? <PrimaryButton onClick={() => setIsAdding(true)}>Add a client</PrimaryButton> : undefined}
+        action={rows.length > 0 && !isAdding && !isImporting ? <div className="flex flex-wrap items-center gap-3"><SecondaryButton size="md" onClick={() => setIsImporting(true)}>Import past deals</SecondaryButton><PrimaryButton onClick={() => setIsAdding(true)}>Add a client</PrimaryButton></div> : undefined}
       />
       {isSample && <DemoNotice>These clients, properties and listings are made up. Your own first client or listing replaces them.</DemoNotice>}
       <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : ""} style={{ ...TYPE.body, color: COLORS.ink }}>{status}</p>
       {isAdding && <Card title="Add a client" titleId="add-client-title"><ClientForm clients={clients} client={null} onSave={addNew} onCancel={cancelAdding} /></Card>}
-      {rows.length === 0 && !isAdding && <FirstClient onAdd={() => setIsAdding(true)} />}
+      {isImporting && <Card title="Import past deals" titleId="import-deals-title"><PastDealImport clients={isSample ? [] : clients} today={desk.today} onAdd={desk.addPastDeals} onClose={closeImport} /></Card>}
+      {rows.length === 0 && !isAdding && !isImporting && <FirstClient onAdd={() => setIsAdding(true)} onImport={() => setIsImporting(true)} />}
       {rows.length > 0 && <Totals rows={rows} />}
       {shown && (
         <div className="grid gap-4 xl:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] items-start">
@@ -251,6 +278,8 @@ export default function ClientsView({ onNavigate }: PanelProps) {
                 return removal;
               }}
               onAssign={desk.assign}
+              today={desk.today}
+              {...desk.deskOf(shown.client)}
               onOpenHome={(propertyId, view, decision) => openHome(shown.client.id, propertyId, view, decision)}
               onOpenListing={(listingId) => openListing(shown.client.id, listingId)}
             />

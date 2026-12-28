@@ -10,6 +10,7 @@
  * main button starts a valuation.
  */
 
+import { settingsOf } from "../../../lib/opportunitySettings";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import KeptWhere from "../agency/KeptWhere";
 import dynamic from "next/dynamic";
@@ -83,7 +84,8 @@ function WaitingForAccount() {
 }
 
 function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps, "onNavigate">) {
-  const { clients, listings, valuations, marketRecords, isSample, marketChoice, setMarketChoice } = useAgency();
+  const { clients, listings, valuations, marketRecords, isSample, marketChoice, setMarketChoice, opportunitySettings } = useAgency();
+  const { staleAfterDays } = settingsOf(opportunitySettings);
   const { records, recordOf } = useAgencyProperties();
   const { typicalOf } = useTypicalDays(listings, records);
   const actions = useTodayActions(onNavigate);
@@ -106,7 +108,7 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
           <TopOpportunities opportunities={opportunities} myId={myId} onNavigate={onNavigate} />
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
             <LatestValuations valuations={valuations} leftOut={opportunities.valuationIds} clients={clients} today={today} isSample={isSample} actions={actions} />
-            <TodayList rows={clientRows(clients, records, today)} clients={clients} listings={listings} valuations={valuations} recordOf={recordOf} typicalOf={typicalOf} today={today} isSample={isSample} actions={actions} />
+            <TodayList rows={clientRows(clients, records, today)} clients={clients} listings={listings} valuations={valuations} recordOf={recordOf} typicalOf={typicalOf} staleAfterDays={staleAfterDays} today={today} isSample={isSample} actions={actions} />
           </div>
           <ListingPipeline listings={listings} isSample={isSample} onOpenListings={actions.openListings} />
           {isOwner && <MonthSummary listings={listings} valuations={valuations} today={today} isSample={isSample} />}

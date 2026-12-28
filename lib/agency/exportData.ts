@@ -102,11 +102,19 @@ const SALE_KINDS = { sold: "Sold", asking: "For sale", held: "Under contract or 
 function clientTable({ clients, propertyName }: Library): Table {
   return {
     name: "clients.csv",
-    headers: ["Client ID", "Name", "Email", "Phone", "Goal", "Stage", "Next step", "Next step due", "Properties", "Notes", "Added"],
+    headers: ["Client ID", "Name", "Email", "Phone", "Goal", "Stage", "Next step", "Next step due", "Properties", "Notes", "Added", "Do not contact", "Last contacted"],
     rows: clients.map((client) => [
       client.id, client.name, client.email, client.phone, CLIENT_GOALS[client.goal], CLIENT_STAGES[client.stage], client.nextStep, client.nextStepOn,
-      client.propertyIds.map((id) => propertyName(id) ?? id).join("; "), client.notes, client.addedAt,
+      client.propertyIds.map((id) => propertyName(id) ?? id).join("; "), client.notes, client.addedAt, client.doNotContact === true, client.contactedOn,
     ]),
+  };
+}
+
+function dealTable({ clients }: Library): Table {
+  return {
+    name: "past-deals.csv",
+    headers: ["Client ID", "Client", "Address", "City, state and ZIP", "Closed on", "Agent"],
+    rows: clients.flatMap(({ id, name, pastDeals = [] }) => pastDeals.map((deal) => [id, name, deal.address, deal.locality, deal.closedOn, deal.agent])),
   };
 }
 
@@ -122,6 +130,14 @@ function listingTable({ source, clientName, propertyName }: Library): Table {
       ...priceCells(listing.prices), ...LISTING_DATE_KEYS.map((key) => listing[key]),
       listing.nextTask, listing.nextTaskOn, ...costCells(listing.costs), listing.typicalDaysEntered, listing.notes, listing.addedAt, listing.updatedAt,
     ]),
+  };
+}
+
+function priceTable({ source, propertyName }: Library): Table {
+  return {
+    name: "price-history.csv",
+    headers: ["Listing ID", "Property", "List price", "Saved on"],
+    rows: parseListings(textOf(source.records, "listing")).flatMap(({ id, propertyId, priceHistory = [] }) => priceHistory.map(({ on, price }) => [id, propertyName(propertyId), price, on])),
   };
 }
 
@@ -171,7 +187,8 @@ function marketTable({ source }: Library): Table {
 function subjectOf(id: string, { source, clients, clientName, propertyName }: Library): { client: string | null; property: string | null } | null {
   if (id.startsWith("ended:")) return { client: null, property: null };
   if (id.startsWith("past:")) {
-    const client = clients.find((one) => id.startsWith(`past:${one.id}:`));
+    // Older ones were about one home of the client.
+    const client = clients.find((one) => id === `past:${one.id}` || id.startsWith(`past:${one.id}:`));
     return client === undefined ? null : { client: client.name, property: propertyName(id.slice(`past:${client.id}:`.length)) };
   }
   const listing = parseListings(textOf(source.records, "listing")).find((one) => one.id === id.slice(id.indexOf(":") + 1));
@@ -256,7 +273,7 @@ function teamTable({ source }: Library): Table {
   };
 }
 
-const TABLES = [clientTable, listingTable, valuationTable, comparableTable, marketTable, opportunityTable, areaTable, taskTable, propertyTable, decisionTable, teamTable] as const;
+const TABLES = [clientTable, dealTable, listingTable, priceTable, valuationTable, comparableTable, marketTable, opportunityTable, areaTable, taskTable, propertyTable, decisionTable, teamTable] as const;
 
 /** The complete file first, then a table for each kind there is anything of. */
 export function exportFiles(source: ExportSource): TextFile[] {

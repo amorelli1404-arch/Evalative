@@ -19,6 +19,7 @@ import { LOCAL_PORTFOLIO_KEY, readLocalProperties } from "../localPortfolio";
 import { parseListings } from "../listings";
 import { parseMarketRecords } from "../marketRecords";
 import { DECISIONS_NAME, WATCHED_AREAS_NAME, parseDecisions, parseWatchedAreas } from "../opportunityDecisions";
+import { SETTINGS_NAME, parseSettings } from "../opportunitySettings";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { SCENARIOS_STORAGE_KEY } from "../scenarioCompare";
 import { VALUATION_HISTORY_STORAGE_KEY } from "../valuationHistory";
@@ -82,6 +83,7 @@ export const LISTS: readonly ListValue[] = [
   { shape: "list", kind: "property", name: LOCAL_PORTFOLIO_KEY, isPerAccount: false, parse: (text) => readLocalProperties({ getItem: () => text, setItem: () => undefined }), idOf: ownId },
   { ...accountList("report", DECISIONS_NAME, parseDecisions), idOf: namedId(DECISIONS_NAME) },
   { ...accountList("report", WATCHED_AREAS_NAME, parseWatchedAreas), idOf: namedId(WATCHED_AREAS_NAME) },
+  { ...accountList("report", SETTINGS_NAME, parseSettings), idOf: namedId(SETTINGS_NAME) },
   // One entry per property and date, the same whoever's browser saw it.
   { shape: "list", kind: "property_work", name: VALUATION_HISTORY_STORAGE_KEY, isPerAccount: false, parse: parseObjects, idOf: (item) => `${VALUATION_HISTORY_STORAGE_KEY}~${encodeURIComponent(`${String(item.propertyId)}~${String(item.asOf)}`)}` },
   { shape: "list", kind: "report", name: MONTHLY_REPORTS_KEY, isPerAccount: false, parse: parseObjects, idOf: (item) => `${MONTHLY_REPORTS_KEY}~${encodeURIComponent(String(item.month))}` },

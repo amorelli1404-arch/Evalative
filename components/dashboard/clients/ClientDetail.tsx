@@ -20,6 +20,7 @@ import ClientForm from "./ClientForm";
 import ClientHomes, { type ClientHomesProps } from "./ClientHomes";
 import ClientListings, { type ClientListingsProps } from "./ClientListings";
 import DueText from "./DueText";
+import PastDeals, { ContactWishes, type PastDealsProps } from "./PastDeals";
 
 const MUTED = { ...TYPE.caption, color: COLORS.inkMuted } as const;
 const VALUE = { ...TYPE.body, color: COLORS.ink } as const;
@@ -44,13 +45,13 @@ function Contact({ client }: { client: Client }) {
   );
 }
 
-interface ClientDetailProps extends ClientHomesProps, ClientListingsProps {
+interface ClientDetailProps extends ClientHomesProps, ClientListingsProps, Omit<PastDealsProps, "onEmptied"> {
   headingRef: RefObject<HTMLHeadingElement>;
   onSave: (details: ClientDetails) => string | null;
   onRemove: (isWithoutCopy: boolean) => Removal;
 }
 
-export default function ClientDetail({ headingRef, onSave, onRemove, listings, recordOf, onOpenListing, ...homes }: ClientDetailProps) {
+export default function ClientDetail({ headingRef, onSave, onRemove, listings, recordOf, onOpenListing, today, onAllowContact, onContacted, onRemoveDeal, ...homes }: ClientDetailProps) {
   const { row, clients } = homes;
   const { client, due } = row;
   const shelf = useDraftShelf();
@@ -104,6 +105,8 @@ export default function ClientDetail({ headingRef, onSave, onRemove, listings, r
             <Fact label="Next step">{client.nextStep || <span style={{ color: COLORS.inkMuted }}>None</span>}{due && <DueText due={due} />}</Fact>
             {client.notes && <Fact label="Private notes"><span className="whitespace-pre-line">{client.notes}</span></Fact>}
           </dl>
+          <ContactWishes client={client} today={today} onAllowContact={onAllowContact} onContacted={onContacted} />
+          <PastDeals client={client} onRemoveDeal={onRemoveDeal} onEmptied={() => headingRef.current?.focus()} />
           <ClientHomes {...homes} />
           <ClientListings listings={listings} recordOf={recordOf} onOpenListing={onOpenListing} />
         </div>

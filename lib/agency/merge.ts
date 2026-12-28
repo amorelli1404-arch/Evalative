@@ -90,6 +90,13 @@ function mergeList(base: readonly unknown[], mine: readonly unknown[], theirs: r
   return merged && { ...merged, isClash: merged.isClash || isEmptied(mine) || isEmptied(theirs) || own.some((item) => isAdded(item) && homeOf(item) !== null && theirHomes.has(homeOf(item))) };
 }
 
+/** The same for a field that is not there while the list is empty. Null when any of them is no list. */
+function mergeLists(...sides: [base: unknown, mine: unknown, theirs: unknown]): ReturnType<typeof mergeList> {
+  if (!sides.some(Array.isArray)) return null;
+  const [base, mine, theirs] = sides.map((side): unknown => (side === undefined ? [] : side));
+  return Array.isArray(base) && Array.isArray(mine) && Array.isArray(theirs) ? mergeList(base, mine, theirs) : null;
+}
+
 /** Some records are one text holding JSON. Null when the texts cannot be combined. */
 function mergeText(base: unknown, mine: unknown, theirs: unknown, rule: MergeRule): { text: string; isClash: boolean } | null {
   if (typeof mine !== "string" || typeof theirs !== "string") return null;
@@ -122,8 +129,10 @@ export function mergeRecords(base: RecordData, mine: RecordData, theirs: RecordD
     if (theirText === baseText || theirText === myText) return pick(m);
     if (TIME_FIELDS.includes(key)) return pick(String(m) > String(t) ? m : t);
     const text = key === "text" ? mergeText(b, m, t, rule) : null;
-    const list = Array.isArray(b) && Array.isArray(m) && Array.isArray(t) ? mergeList(b, m, t) : null;
+    const list = mergeLists(b, m, t);
     isClash = isClash || ((text ?? list)?.isClash ?? true);
+    // Emptied by both, for a list that is not kept once it is empty.
+    if (list?.items.length === 0 && (m === undefined || t === undefined)) return [];
     return pick(text?.text ?? list?.items ?? m);
   });
   return { data: Object.fromEntries(kept), isClash };

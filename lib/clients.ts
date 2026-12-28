@@ -9,12 +9,16 @@
  * Homes are linked by id, so renaming a client or a home breaks nothing. A
  * home belongs to one client at a time.
  *
+ * A past client also has the homes they bought (lib/pastDeals.ts), the day they
+ * were last contacted, and whether they asked not to be.
+ *
  * Stored data is external data: every field is checked on the way in, and a
  * damaged entry is left out without costing the rest.
  */
 
 import { dueState, type DueState } from "./followUps";
 import { MAX_KEPT } from "./keptLimit";
+import { parsePastDeals, type PastDeal } from "./pastDeals";
 import type { PropertyRecord } from "./propertyRecords";
 import type { SellerChoice } from "./viewUrl";
 import type { WorkspaceViewKey } from "./workspaceNav";
@@ -54,6 +58,12 @@ export interface Client extends ClientDetails {
   propertyIds: string[];
   /** The user chose to leave their name off reports. */
   isUnnamed?: true;
+  /** What they bought with the agency; absent without any. */
+  pastDeals?: PastDeal[];
+  /** They asked not to be contacted: no reminder is ever shown about them. */
+  doNotContact?: true;
+  /** The day the agent last marked them as contacted, YYYY-MM-DD. */
+  contactedOn?: string;
   /** ISO time the client was added. */
   addedAt: string;
 }
@@ -65,6 +75,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const FEWEST_PHONE_DIGITS = 7;
 
 const tidy = (text: string, max: number): string => text.replace(/\s+/g, " ").trim().slice(0, max);
+export const EARLIEST_CLOSING = "1950-01-01";
 const isDay = (value: unknown): value is string => typeof value === "string" && DAY.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 const hasKey = <T extends object>(options: T, value: unknown): value is keyof T => typeof value === "string" && Object.prototype.hasOwnProperty.call(options, value);
 
@@ -124,6 +135,29 @@ export const nameInReports = (list: readonly Client[], id: string, isNamed: bool
     const { isUnnamed: _was, ...rest } = client;
     return isNamed ? rest : { ...rest, isUnnamed: true };
   });
+
+/** Whether reminders about them are shown at all. */
+export const allowContact = (list: readonly Client[], id: string, isAllowed: boolean): Client[] =>
+  list.map((client) => {
+    if (client.id !== id) return client;
+    const { doNotContact: _was, ...rest } = client;
+    return isAllowed ? rest : { ...rest, doNotContact: true };
+  });
+
+/** The day they were last contacted; null takes it away again. */
+export const markContacted = (list: readonly Client[], id: string, day: string | null): Client[] =>
+  list.map((client) => {
+    if (client.id !== id) return client;
+    const { contactedOn: _was, ...rest } = client;
+    return day === null ? rest : { ...rest, contactedOn: day };
+  });
+
+export const withDeals = (client: Client, deals: readonly PastDeal[]): Client => {
+  const { pastDeals: _was, ...rest } = client;
+  return deals.length === 0 ? rest : { ...rest, pastDeals: [...deals] };
+};
+export const removeDeal = (list: readonly Client[], id: string, dealId: string): Client[] =>
+  list.map((client) => (client.id === id ? withDeals(client, (client.pastDeals ?? []).filter((deal) => deal.id !== dealId)) : client));
 
 /** Their homes stay in the workspace; only the link goes. */
 export const removeClient = (list: readonly Client[], id: string): Client[] => list.filter((client) => client.id !== id);
@@ -203,7 +237,7 @@ export function clientTotals(rows: readonly ClientRow[]): ClientTotals {
 export function searchClients(rows: readonly ClientRow[], text: string): ClientRow[] {
   const wanted = text.trim().toLowerCase();
   if (wanted === "") return [...rows];
-  return rows.filter(({ client, homes }) => [client.name, client.email, client.phone, ...homes.flatMap((home) => [home.title, home.locality])].join(" ").toLowerCase().includes(wanted));
+  return rows.filter(({ client, homes }) => [client.name, client.email, client.phone, ...(client.pastDeals ?? []).map(({ address }) => address), ...homes.flatMap((home) => [home.title, home.locality])].join(" ").toLowerCase().includes(wanted));
 }
 
 /** The number a phone can dial, without an extension; null when there is none. */
@@ -211,6 +245,10 @@ export function dialNumber(phone: string): string | null {
   const digits = phone.split(/x|ext/i)[0].replace(/(?!^\s*\+)[^\d]/g, "").trim();
   return digits.replace(/\D/g, "").length < FEWEST_PHONE_DIGITS ? null : digits;
 }
+
+/** A message for the agent to look over in their own mail program, which is the only thing that can send it. */
+export const mailDraft = (email: string, subject: string, body: string): string =>
+  `${email === "" ? "mailto:" : mailLink(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\r?\n/g, "\r\n"))}`;
 
 /** Only an address: anything after a "?" would otherwise fill in the message too. */
 export const mailLink = (email: string): string => `mailto:${encodeURIComponent(email).replace("%40", "@")}`;
@@ -251,8 +289,9 @@ function parseClient(raw: unknown): Client | null {
   if (typeof r.id !== "string" || r.id === "" || details.name === "") return null;
   const propertyIds = Array.isArray(r.propertyIds) ? r.propertyIds.filter((id): id is string => typeof id === "string" && id !== "") : [];
   const addedAt = typeof r.addedAt === "string" && !Number.isNaN(Date.parse(r.addedAt)) ? r.addedAt : new Date(0).toISOString();
+  const pastDeals = parsePastDeals(r.pastDeals);
   // An address that is not one must never become a link.
-  return { ...details, email: EMAIL_SHAPE.test(details.email) ? details.email : "", id: r.id, propertyIds, ...(r.isUnnamed === true && { isUnnamed: true }), addedAt };
+  return { ...details, email: EMAIL_SHAPE.test(details.email) ? details.email : "", id: r.id, propertyIds, ...(r.isUnnamed === true && { isUnnamed: true }), ...(pastDeals.length > 0 && { pastDeals }), ...(r.doNotContact === true && { doNotContact: true }), ...(isDay(r.contactedOn) && { contactedOn: r.contactedOn }), addedAt };
 }
 
 /** The stored list. Damaged and repeated clients are dropped, and a home claimed twice stays with the first. */

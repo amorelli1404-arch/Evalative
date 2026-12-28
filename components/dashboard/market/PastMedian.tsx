@@ -22,6 +22,9 @@ import { DataTable, TextAction, formatCurrency, type DataTableColumn } from "../
 
 const MUTED = { ...TYPE.body, color: COLORS.inkMuted } as const;
 
+/** Here only the local median counts, not the number of days the agency set. */
+const NO_DAY_LIMIT = Number.POSITIVE_INFINITY;
+
 const COLUMNS: DataTableColumn<PastMedianHome>[] = [
   { key: "address", label: "Home", isRowHeader: true, minWidth: 180, cell: ({ record }) => record.address },
   { key: "area", label: "Area", cell: ({ record }) => record.area },
@@ -36,8 +39,8 @@ function OwnListings({ today, onOpen }: { today: string; onOpen: (listing: Listi
   const { listings } = useAgency();
   const { records, recordOf } = useAgencyProperties();
   const { typicalOf, isLoading, isUnread, retry } = useTypicalDays(listings, records);
-  const reviews = listings.filter(({ stage }) => stage === "active").map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today) }));
-  const past = reviews.flatMap(({ listing, review }) => (review.status === "review" ? [{ listing, review }] : []));
+  const reviews = listings.filter(({ stage }) => stage === "active").map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today, NO_DAY_LIMIT) }));
+  const past = reviews.flatMap(({ listing, review }) => (review.status === "review" && review.typical !== null ? [{ listing, days: review.days, typical: review.typical }] : []));
   const missing = reviews.filter(({ review }) => review.status === "missing");
   const compared = reviews.length - missing.length;
   const unknown = missing.filter(({ listing }) => !isUnread(listing));
@@ -48,11 +51,11 @@ function OwnListings({ today, onOpen }: { today: string; onOpen: (listing: Listi
     <>
     {past.length === 0 && compared > 0 && <p style={MUTED}>{compared === 1 ? "The active listing that could be compared is" : `The ${compared} active listings that could be compared are`} within the local median.</p>}
     {past.length > 0 && <ul>
-      {past.map(({ listing, review }) => (
+      {past.map(({ listing, days, typical }) => (
         <li key={listing.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
           <div className="min-w-0">
             <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{recordOf(listing.propertyId)?.title ?? "Property not found"}</p>
-            <p style={MUTED}><span style={{ color: COLORS.ochre, fontWeight: 600 }}>{daysText(review.days)} on market.</span> Local typical {daysText(review.typical.days)} ({review.typical.basis}).</p>
+            <p style={MUTED}><span style={{ color: COLORS.ochre, fontWeight: 600 }}>{daysText(days)} on market.</span> Local typical {daysText(typical.days)} ({typical.basis}).</p>
           </div>
           <TextAction className="min-h-[44px]" onClick={() => onOpen(listing)}>Open the listing<span className="sr-only">: {recordOf(listing.propertyId)?.title}</span></TextAction>
         </li>

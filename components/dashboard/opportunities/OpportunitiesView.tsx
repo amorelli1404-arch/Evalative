@@ -10,7 +10,9 @@
 
 import { useRef, useState } from "react";
 import { OPPORTUNITY_KINDS, OPPORTUNITY_RULES, type DecidedOpportunity } from "../../../lib/agencyOpportunities";
+import { markContacted } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
+import { settingsOf } from "../../../lib/opportunitySettings";
 import { isGivenTo, type DecisionChange } from "../../../lib/opportunityDecisions";
 import { useAgency } from "../agency/AgencyProvider";
 import KeptWhere from "../agency/KeptWhere";
@@ -22,7 +24,9 @@ import SlidingTabs from "../SlidingTabs";
 import { DemoNotice, EmptyState, LoadingState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { Disclosure, SectionHeader, SourceNote, TextAction } from "../ui";
+import { draftKey, useDraftShelf } from "../useKeptDraft";
 import OpportunityRow, { assigneeKey } from "./OpportunityRow";
+import SettingsFields from "./SettingsFields";
 import { useAssignees, useMyId, useOpenOpportunity, useOpportunities } from "./useOpportunities";
 
 const NOT_KEPT = "This browser refused to keep the change, so nothing was saved. Its storage may be full or blocked.";
@@ -58,9 +62,13 @@ function Rules() {
       <p className="mt-2 max-w-3xl" style={{ ...TYPE.body, color: COLORS.ink }}>
         They are listed in this order, and within each rule the one that has waited longest comes first. Nothing here says that an owner wants to sell. A home that is for sale or under contract in your files is left out, unless it is your own listing. A dismissed one comes back only when its evidence changes.
       </p>
+      <SettingsFields notKept={NOT_KEPT} />
     </Disclosure>
   );
 }
+
+/** Who or what an opportunity is called in the list. */
+const nameOf = ({ property, reminder }: DecidedOpportunity): string => reminder?.clientName ?? property;
 
 interface Said {
   text: string;
@@ -69,9 +77,10 @@ interface Said {
 }
 
 export default function OpportunitiesView({ onNavigate }: PanelProps) {
-  const { isReady, isSample } = useAgency();
+  const shelf = useDraftShelf();
+  const { isReady, isSample, clients, updateClients, opportunitySettings } = useAgency();
   const today = localDay(new Date());
-  const { items, forSaleElsewhere, uncheckedCount, isLoading, save } = useOpportunities(today);
+  const { items, forSaleElsewhere, uncheckedCount, restingCount, isLoading, isPastUnchecked, save } = useOpportunities(today);
   const assignees = useAssignees();
   const myId = useMyId();
   const open = useOpenOpportunity(onNavigate);
@@ -94,8 +103,17 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
     window.requestAnimationFrame(() => statusRef.current?.focus());
   };
 
+  /** The row is gone, and with it the form the message was typed in. What it returns brings the message back, before the row is. */
+  const putMessageAside = ({ reminder }: DecidedOpportunity): (() => void) => {
+    const key = reminder === undefined ? null : draftKey("message", reminder.clientId);
+    const held = key === null ? null : shelf.read(key);
+    if (key === null || held === null) return () => undefined;
+    shelf.forget(key);
+    return () => shelf.keep(key, held);
+  };
   const change = (item: DecidedOpportunity, next: DecisionChange) => {
     if (!save(item, next)) return setSaid({ text: NOT_KEPT, isError: true, undo: null });
+    const bringBackMessage = next.dismissedKey ? putMessageAside(item) : () => undefined;
     const { assignee = item.assignee, isSaved = item.isSaved, dismissedKey } = next;
     const after = { ...item, assignee, isSaved, isDismissed: dismissedKey === undefined ? item.isDismissed : dismissedKey !== null };
     if (isTheirs(after) && LISTS[list].has(after)) return setSaid(null);
@@ -104,8 +122,26 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
       ...(next.isSaved !== undefined && { isSaved: item.isSaved }),
       ...(dismissedKey !== undefined && { dismissedKey: item.isDismissed ? item.evidenceKey : null }),
     };
-    const undo = () => { if (save(item, before)) say("Undone."); };
-    return say(`${item.property}: ${doneText(next)}.`, undo);
+    const undo = () => {
+      bringBackMessage();
+      if (save(item, before)) say("Undone.");
+    };
+    return say(`${nameOf(item)}: ${doneText(next)}.`, undo);
+  };
+
+  const { contactEveryDays } = settingsOf(opportunitySettings);
+  const setContacted = (id: string, day: string | null): boolean => updateClients((all) => markContacted(all, id, day));
+  const contacted = (item: DecidedOpportunity) => {
+    const { reminder } = item;
+    if (reminder === undefined) return undefined;
+    const before = clients.find(({ id }) => id === reminder.clientId)?.contactedOn ?? null;
+    if (!setContacted(reminder.clientId, today)) return setSaid({ text: NOT_KEPT, isError: true, undo: null });
+    const bringBackMessage = putMessageAside(item);
+    const undo = () => {
+      bringBackMessage();
+      if (setContacted(reminder.clientId, before)) say("Undone.");
+    };
+    return say(`${reminder.clientName}: marked as contacted. No reminder for ${contactEveryDays === 1 ? "1 day" : `${contactEveryDays} days`}.`, undo);
   };
 
   const showOnly = (key: string) => {
@@ -139,9 +175,11 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
       {isLoading && <LoadingState label="Loading your properties" />}
       {shown.length === 0 && !isLoading
         ? <EmptyState title="Nothing here" action={person === "" ? undefined : <SecondaryButton size="md" onClick={() => showOnly("")}>Show everyone&apos;s</SecondaryButton>}>{person === "" ? LISTS[list].empty : emptyText(person, person === myKey)}</EmptyState>
-        : <ul className="flex flex-col gap-4">{shown.map((item) => <OpportunityRow key={item.id} item={item} assignees={assignees} onOpen={() => open(item.target)} onDecide={(next) => change(item, next)} />)}</ul>}
+        : <ul className="flex flex-col gap-4">{shown.map((item) => <OpportunityRow key={item.id} item={item} assignees={assignees} onOpen={() => open(item.target)} onDecide={(next) => change(item, next)} onContacted={() => contacted(item)} onOpenClient={(id) => open({ kind: "client", id })} />)}</ul>}
       {forSaleElsewhere.length > 0 && <SourceNote>Left out, because your files have a home with this address for sale or under contract: {forSaleElsewhere.join("; ")}. Check who has the listing before you contact the owner.</SourceNote>}
       {uncheckedCount > 0 && !isLoading && <SourceNote>{uncheckedCount === 1 ? "1 lead or appointment has" : `${uncheckedCount} leads or appointments have`} no property on file, so nothing could be checked. Add the property in the pipeline.</SourceNote>}
+      {restingCount > 0 && <SourceNote>{restingCount === 1 ? "1 past client was" : `${restingCount} past clients were`} contacted in the last {contactEveryDays === 1 ? "day" : `${contactEveryDays} days`}, so no reminder is shown for them.</SourceNote>}
+      {isPastUnchecked && !isLoading && <SourceNote>The properties in your account could not be loaded, so past clients could not be checked against your listings and are left out. Reload the page to try again.</SourceNote>}
       <Rules />
       <SourceNote><KeptWhere shared="What you assign, save or dismiss is kept with your agency, and shared with your team." here="What you assign, save or dismiss is kept in this browser only." /></SourceNote>
     </div>

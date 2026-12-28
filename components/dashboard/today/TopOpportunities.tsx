@@ -27,11 +27,11 @@ export default function TopOpportunities({ opportunities: { rows, total }, myId,
       action={<TextAction className="no-print" onClick={() => onNavigate("opportunities")}>{total > rows.length ? `All ${total} opportunities` : "All opportunities"}</TextAction>}
     >
       <ul>
-        {rows.map(({ label, item: { id, property, evidence, source, asOf, assignee, target } }) => (
+        {rows.map(({ label, item: { id, property, evidence, source, asOf, assignee, target, reminder } }) => (
           <li key={id} className="-mx-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-            <button type="button" onClick={() => open(target)} className="ws-row grid min-h-[44px] w-full gap-x-6 px-2 py-2.5 text-left md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <button type="button" onClick={() => (reminder === undefined ? open(target) : onNavigate("opportunities"))} className="ws-row grid min-h-[44px] w-full gap-x-6 px-2 py-2.5 text-left md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <span className="min-w-0">
-                <span className="block break-words" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{property}</span>
+                <span className="block break-words" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{reminder?.clientName ?? property}</span>
                 <span className="block" style={{ ...TYPE.body, color: COLORS.accent }}>{label}</span>
               </span>
               <span className="min-w-0">

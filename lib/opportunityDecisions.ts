@@ -20,7 +20,7 @@ export const WATCHED_AREAS_NAME = "evalative.areas.v1";
 const MAX_ID_LENGTH = 200;
 const MAX_NAME_LENGTH = 120;
 const MAX_TITLE_LENGTH = 200;
-const MAX_KEY_LENGTH = 300;
+const MAX_KEY_LENGTH = 20_000;
 
 export interface Assignee {
   /** Of the agency's team; null for a name that is only on the listings. */
