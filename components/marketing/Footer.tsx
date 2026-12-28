@@ -44,7 +44,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Help",
     links: [
-      { label: "Common questions", href: "/faq" },
+      { label: "Questions", href: "/faq" },
       { label: "Log in", href: "/sign-in" },
     ],
   },

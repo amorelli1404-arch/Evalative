@@ -15,7 +15,7 @@ import { useFold, usePinned, useSceneStep } from "./usePinnedScene";
 /**
  * components/marketing/method/MethodScene.tsx
  *
- * The opener of "Price a listing" and its three steps, each with what it gives
+ * The opener of "How it works" and its three steps, each with what it gives
  * on a sheet of glass: the sales, the adjusted sales, the value range.
  *
  * One markup, three layouts (method.css). With room and motion the scene stands

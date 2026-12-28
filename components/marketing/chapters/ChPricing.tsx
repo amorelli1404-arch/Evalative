@@ -2,7 +2,7 @@
 
 // components/marketing/chapters/ChPricing.tsx
 //
-// Chapter "One plan": a house on a lake at dusk, its windows lit.
+// Chapter "Pricing": a house on a lake at dusk, its windows lit.
 //
 //   ChapterFrame #pricing
 //     lake-house photo behind the whole chapter

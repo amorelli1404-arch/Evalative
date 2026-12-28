@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/build-dashboard-pictures.mjs
 //
-// Photographs the sample dashboard for "See the dashboard" on the homepage
+// Photographs the sample dashboard for "The dashboard" on the homepage
 // (components/marketing/dashboard/DashboardSample.tsx). The pictures are the
 // real pages with their real figures: nothing is drawn or typed in here.
 //
@@ -54,13 +54,21 @@ const listingsStart = (page, size) =>
 const presentationStart = (page) =>
   content(page).getByRole("article", { name: `Listing presentation, ${SAMPLE_HOME}` }).getByText("Listing presentation", { exact: true });
 
+/** The list of what is due on the dashboard's first page. */
+const todayStart = (page) => content(page).getByRole("heading", { level: 2, name: "Today", exact: true });
+
+/** The first of what one could act on. */
+const opportunitiesStart = (page) => content(page).getByText("Review the price", { exact: true });
+
 /**
  * Where each picture begins: a little above the element that shows the answer
  * (`above`, in pixels). Each distance is chosen so that no line of text is cut
  * at the top or the bottom. The homepage has its own heading over the picture.
  */
 const VIEWS = {
+  home: { start: todayStart, above: { wide: 30, middle: 36, phone: 22 } },
   valuations: { open: openRange, start: (page) => content(page).getByText("Lowest adjusted sale", { exact: true }), above: { wide: 37, middle: 24, phone: 20 } },
+  opportunities: { start: opportunitiesStart, above: { wide: 30, middle: 30, phone: 46 } },
   listings: { start: listingsStart, above: { wide: 18, middle: 19, phone: 6 } },
   presentation: { start: presentationStart, above: { wide: 18, middle: 2, phone: 2 } },
 };
@@ -117,11 +125,11 @@ async function photograph(context, view, size) {
 const { BROWSER_PATH, BROWSER_CHANNEL } = process.env;
 const program = BROWSER_PATH ? { executablePath: BROWSER_PATH } : { channel: BROWSER_CHANNEL ?? "msedge" };
 
-/** All views in one size, in a browser of its own. */
+/** All views in one size, in a browser of its own. The window is higher than any page, so that the bar at its foot on a phone is in no picture. */
 async function photographAll(size) {
   const browser = await chromium.launch(program);
   try {
-    const context = await browser.newContext({ viewport: { width: SIZES[size].window, height: 2600 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+    const context = await browser.newContext({ viewport: { width: SIZES[size].window, height: 5200 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
     for (const view of Object.keys(VIEWS)) await photograph(context, view, size);
   } finally {
     await browser.close();

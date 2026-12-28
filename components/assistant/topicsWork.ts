@@ -11,7 +11,7 @@ import { FIGURE_KIND_ORDER, FIGURE_KINDS } from "../../lib/figureKinds";
 import { LISTING_STAGES } from "../../lib/listings";
 import { MIN_SAMPLE } from "../../lib/marketRecords";
 import { ASSESSMENT_THRESHOLDS } from "../../lib/workspaceAnalytics";
-import type { Topic } from "./topicParts";
+import { faq, type Topic } from "./topicParts";
 
 const STAGES = Object.values(LISTING_STAGES).join(", ");
 
@@ -27,6 +27,22 @@ export const WORK: readonly Topic[] = [
     ],
     links: [{ label: "Open Clients", view: "clients" }, { label: "Open Listings", view: "listings" }],
     next: ["agency-workspace", "is-my-data-saved", "how-does-a-valuation-work"],
+  },
+  {
+    id: "what-is-due-today",
+    group: "work",
+    question: "How do I see what is due today?",
+    asks: ["today's list", "my tasks", "to do list", "what should i do today", "follow ups", "reminders", "next steps with clients", "overdue calls"],
+    answer: ["The first page of the dashboard lists it under Today: next steps with clients, tasks for your listings, listings to review and reports still in draft. Under Pipeline, Tasks shows all of them, and there you add your own follow-ups. The dashboard sends no reminders."],
+    links: [{ label: "Open Dashboard", view: "home" }, { label: "Open Tasks", view: "tasks" }],
+    next: ["what-are-opportunities", "clients-and-listings", "does-it-send-anything"],
+  },
+  {
+    ...faq("what-are-opportunities"),
+    group: "work",
+    asks: ["opportunities", "find new listings", "who should i call", "leads to contact", "expired listings", "withdrawn listings", "find sellers", "who wants to sell", "past clients"],
+    links: [{ label: "Open Opportunities", view: "opportunities" }],
+    next: ["what-is-due-today", "import-sales", "market-figures"],
   },
   {
     id: "can-i-track-more-than-one-home",
@@ -78,6 +94,15 @@ export const DEALS: readonly Topic[] = [
     ],
     links: [{ label: "Open your market records", view: "market_records" }],
     next: ["import-sales", "data-rights", "neighborhood-facts"],
+  },
+  {
+    id: "market-report",
+    group: "deals",
+    question: "Can I print a market report?",
+    asks: ["one page market report", "market update for clients", "print the medians", "print the market figures", "hand out market statistics"],
+    answer: ["Yes. Under Reports, open Market report. It puts one area on one page: the medians, what is new since the last file and the latest sales, with your agency's name and logo. Homes for sale are counted, never named, because they may be other brokers' listings."],
+    links: [{ label: "Open the market report", view: "market_report" }],
+    next: ["market-figures", "branding", "import-sales"],
   },
   {
     id: "neighborhood-facts",

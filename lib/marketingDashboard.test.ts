@@ -19,7 +19,9 @@ describe("the sample dashboard on the homepage", () => {
 
   it("names only figures that can be read in the pictures", () => {
     for (const { id, text } of DASHBOARD_VIEWS) {
-      expect(inPicture[id], id).not.toHaveLength(0);
+      expect(inPicture[id], id).toBeDefined();
+      // The list of today is the one page without an amount.
+      if (id !== "home") expect(inPicture[id], id).not.toHaveLength(0);
       for (const figure of text.match(/\$[\d,]*\d/g) ?? []) expect(inPicture[id], `${figure} on ${id}`).toContain(figure);
     }
   });
@@ -31,7 +33,13 @@ describe("the sample dashboard on the homepage", () => {
   });
 
   it("opens the page a picture shows, and the first page otherwise", () => {
-    expect(DASHBOARD_VIEWS.map(({ id }) => dashboardHref(id))).toEqual(["/sample-dashboard?view=valuations", "/sample-dashboard?view=listings", "/sample-dashboard?view=presentation"]);
+    expect(DASHBOARD_VIEWS.map(({ id }) => dashboardHref(id))).toEqual([
+      "/sample-dashboard?view=home",
+      "/sample-dashboard?view=valuations",
+      "/sample-dashboard?view=opportunities",
+      "/sample-dashboard?view=listings",
+      "/sample-dashboard?view=presentation",
+    ]);
     expect(dashboardHref()).toBe("/sample-dashboard");
   });
 });

@@ -2,12 +2,12 @@
 
 // components/marketing/chapters/ChDashboard.tsx
 //
-// Chapter "See the dashboard": the product itself.
+// Chapter "The dashboard": the product itself.
 //
 //   ChapterFrame #dashboard
 //     a dining room above Malibu at dusk, behind the whole chapter
 //     opener: the name on the photo, and beside it (from 1024px) the promise
-//     DashboardSample: one large sheet of glass over the photo, with three
+//     DashboardSample: one large sheet of glass over the photo, with five
 //       pages of the sample dashboard and the way into it at its foot
 //
 // Look and veils: ../dashboard/dashboard.css.

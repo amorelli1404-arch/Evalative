@@ -1,5 +1,6 @@
 import { PLAN_PRICE } from "../lib/plan";
 import { expect, isMobileProject, test } from "./fixtures";
+import { DASHBOARD_VIEWS } from "../components/marketing/dashboard/views";
 
 // Small things that broke once: the skip link, where links stop, the phone menu, the tabs of the dashboard and print.
 
@@ -57,7 +58,7 @@ test("the phone menu closes on a press elsewhere and when the keyboard leaves it
   await expect(menu).toBeVisible();
 });
 
-test("the dashboard's three tabs stand side by side on the smallest phones", async ({ page }, info) => {
+test("the dashboard's tabs all stand in sight on the smallest phones, with the line under the open one", async ({ page }, info) => {
   test.skip(!isMobileProject(info), "phones only");
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 660 });
@@ -67,9 +68,23 @@ test("the dashboard's three tabs stand side by side on the smallest phones", asy
       const tabs = Array.from(el.querySelectorAll('[role="tab"]'), (tab) => tab.getBoundingClientRect());
       return { tops: tabs.map((r) => Math.round(r.top)), over: Math.max(...tabs.map((r) => r.right)) - sheet.right };
     });
-    expect(tops).toHaveLength(3);
-    expect(new Set(tops).size, `at ${width}px`).toBe(1);
+    expect(tops).toHaveLength(DASHBOARD_VIEWS.length);
+    expect(new Set(tops).size, `rows at ${width}px`).toBeLessThanOrEqual(2);
     expect(over, `at ${width}px`).toBeLessThan(0);
+    // In either row the gold line lies right under the open tab.
+    for (const i of [0, DASHBOARD_VIEWS.length - 1]) {
+      const tab = page.locator("#dashboard").getByRole("tab").nth(i);
+      await tab.click();
+      await expect
+        .poll(() =>
+          tab.evaluate((el) => {
+            const line = el.closest(".quiet-tabs")!.querySelector(".quiet-tabs__line")!.getBoundingClientRect();
+            const at = el.getBoundingClientRect();
+            return Math.max(Math.abs(line.left - at.left), Math.abs(line.right - at.right), Math.abs(line.bottom - at.bottom)) <= 2;
+          }),
+        )
+        .toBe(true);
+    }
   }
 });
 
@@ -87,5 +102,5 @@ test("print shows the figures and the answers themselves", async ({ page }) => {
 test("a damaged link to the FAQ still opens the page", async ({ page }) => {
   await page.goto("/faq#100%", { waitUntil: "load" });
   await page.waitForTimeout(600);
-  await expect(page.locator("h1")).toContainText("Common questions");
+  await expect(page.locator("h1")).toContainText("Questions");
 });

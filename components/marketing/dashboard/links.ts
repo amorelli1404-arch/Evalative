@@ -9,7 +9,7 @@ import { SEE_SAMPLE } from "../../../lib/plan";
 export const SAMPLE_DASHBOARD = SEE_SAMPLE.href;
 
 /** The pages of it that the homepage shows a picture of. */
-export type DashboardViewId = "valuations" | "listings" | "presentation";
+export type DashboardViewId = "home" | "valuations" | "opportunities" | "listings" | "presentation";
 
 /** One page of the sample dashboard; without a view, its home page. */
-export const dashboardHref = (view?: DashboardViewId | "clients" | "market_records" | "investor"): string => (view === undefined ? SAMPLE_DASHBOARD : `${SAMPLE_DASHBOARD}?view=${view}`);
+export const dashboardHref = (view?: DashboardViewId | "market_records" | "overview"): string => (view === undefined ? SAMPLE_DASHBOARD : `${SAMPLE_DASHBOARD}?view=${view}`);

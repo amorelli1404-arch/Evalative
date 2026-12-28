@@ -19,7 +19,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/#how-it-works", label: "How it works", chapter: "how-it-works" },
   { href: "/#dashboard", label: "Dashboard", chapter: "dashboard" },
   { href: "/#pricing", label: "Pricing", chapter: "pricing", page: "/pricing" },
-  { href: "/faq", label: "FAQ", chapter: "faq", page: "/faq" },
+  { href: "/faq", label: "Questions", chapter: "faq", page: "/faq" },
   { href: "/about", label: "About", page: "/about" },
 ];
 

@@ -1,7 +1,7 @@
 // components/marketing/dashboard/views.ts
 //
-// The three pages of the sample dashboard that the homepage shows (links.ts has
-// the addresses that open them). The pictures are photographs of those very pages
+// The five pages of the sample dashboard that the homepage shows, in the order of
+// the dashboard's own menu (links.ts has the addresses that open them). The pictures are photographs of those very pages
 // (scripts/build-dashboard-pictures.mjs). The figures beside them are the sample
 // valuation's own (lib/marketingValuation.ts), and are never typed in.
 
@@ -10,7 +10,7 @@ import type { DashboardViewId } from "./links";
 
 export interface DashboardView {
   id: DashboardViewId;
-  /** The tab: one word, so the three stand side by side on a phone. */
+  /** The tab: one word, so that five fit in two rows on a phone. */
   tab: string;
   /** The question this page answers. */
   title: string;
@@ -21,10 +21,22 @@ const { address, saleCount, range, midpoint } = SAMPLE_VALUATION;
 
 export const DASHBOARD_VIEWS: readonly DashboardView[] = [
   {
+    id: "home",
+    tab: "Today",
+    title: "What needs you today?",
+    text: "Calls that are due, listings to review and reports still in draft, on the first page you open. Above the list stand your market\u2019s figures and your latest valuations.",
+  },
+  {
     id: "valuations",
     tab: "Valuation",
     title: "What is the home worth, and why?",
     text: `${saleCount} adjusted sales put ${address} at ${range}, with a midpoint of ${midpoint}. You see each sale behind the range and how strong the evidence is.`,
+  },
+  {
+    id: "opportunities",
+    tab: "Opportunities",
+    title: "What could you act on next?",
+    text: "A listing that has been on the market too long, a lead without a valuation, a listing nearby that ended without a sale. Each one shows its evidence and a next step, and you can assign it to an agent.",
   },
   {
     id: "listings",

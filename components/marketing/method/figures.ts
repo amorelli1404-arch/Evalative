@@ -3,7 +3,7 @@ import { SAMPLE_PRICES, SAMPLE_RANGE, SAMPLE_SALES, SAMPLE_VALUATION } from "../
 /**
  * components/marketing/method/figures.ts
  *
- * What the sheet of "Price a listing" shows for each step: the sales, the
+ * What the sheet of "How it works" shows for each step: the sales, the
  * same sales adjusted, and the range with the three prices. Nothing is typed
  * in here: every figure is the sample valuation's own (lib/marketingValuation.ts).
  */

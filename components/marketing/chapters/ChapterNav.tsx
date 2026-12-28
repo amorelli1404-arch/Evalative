@@ -4,7 +4,7 @@
  * components/marketing/chapters/ChapterNav.tsx (homepage, below 1280px)
  *
  * Where one is, and the quick way to another place on the page. In the middle
- * of the bar stands the chapter's label ("02/05 See the dashboard") with a
+ * of the bar stands the chapter's label ("02/05 The dashboard") with a
  * small chevron. It opens a list of its own: Previous and Next for one chapter
  * at a time, then all the chapters with the current one marked. The whole
  * menu stays with the menu button beside it.
@@ -60,7 +60,7 @@ export function ChapterLabel({ buttonRef, active, visible, expanded, onPress }: 
             {chapterNumber(id)}
             <span>/{CHAPTER_COUNT_LABEL}</span>
           </span>
-          {/* textContent reads "02/05 · See the dashboard"; the gap does the visual spacing. */}
+          {/* textContent reads "02/05 · The dashboard"; the gap does the visual spacing. */}
           <span className="sr-only">{" · "}</span>
           {/* One line: below 480px the logo drops its wordmark to make room (ellipsis only as a last resort). */}
           <span className="header-label__name">{getChapter(id).name}</span>

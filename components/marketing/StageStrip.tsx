@@ -13,7 +13,6 @@ import { PLAN_LINE } from "../../lib/plan";
 
 /** In reading order. */
 const ITEMS: readonly { k: string; v: string }[] = [
-  { k: "For", v: "Real estate agencies" },
   { k: "Plan", v: PLAN_LINE },
   { k: "Shown here", v: "Sample valuation, made up" },
   { k: "Photo", v: "Los Angeles" },
@@ -31,7 +30,7 @@ export default function StageStrip() {
         ))}
       </dl>
       <span>Not an appraisal</span>
-      <a href="#faq">Common questions</a>
+      <a href="#faq">Questions</a>
     </div>
   );
 }

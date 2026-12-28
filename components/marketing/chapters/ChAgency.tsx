@@ -7,7 +7,7 @@
 //   ChapterFrame #agency (ink, mk-focus-dark)
 //     the opening screen: Long Beach at dusk (DuskPhoto), low on it the
 //       chapter's name, its promise and two facts about Evalative
-//     on the ground below it (.weighs): what the agency shares, in four rows
+//     on the ground below it (.weighs): what the agency shares, in five rows
 //
 // Look: ../independence.css, named after the photo's first chapter.
 
@@ -21,20 +21,24 @@ import "../independence.css";
 
 const PARTS = [
   {
-    title: "One pipeline",
-    text: "Every client and every listing in one place, with the next task and the days on market. Each agent has a login, and all of you see the same records.",
+    title: "One shared pipeline",
+    text: "Every client and every listing in one place, from the first call to closing, with the next task and the days on market. Each agent has a login, and all of you see the same records.",
   },
   {
     title: "Your own market figures",
-    text: "Import the sales from your MLS export and get the median price, price per square foot and days on market. Each figure names its source and its dates.",
-  },
-  {
-    title: "Buyers who invest",
-    text: "The Deal Analyzer works out the cap rate and the cash flow and compares scenarios. Your client gets an investor report.",
+    text: "Import the sales from your MLS export to see the median price, price per square foot and days on market. Each figure names its source and dates. Print them as a one-page market report.",
   },
   {
     title: "Reports in your name",
     text: "Your agency\u2019s name and logo, set once and printed on the presentations and reports you give your clients. Each agent can add their own contact details.",
+  },
+  {
+    title: "Advice for investors",
+    text: "The Deal Analyzer works out the cap rate and the cash flow of a rental property and compares scenarios. Your client gets an investor report.",
+  },
+  {
+    title: "Your month at a glance",
+    text: "As the owner, you see how many valuations were approved, presentations created and listings won this month, and how many the month before.",
   },
 ];
 

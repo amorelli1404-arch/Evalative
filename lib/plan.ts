@@ -20,9 +20,9 @@ export const PLAN_FEATURES: readonly string[] = [
   "Listing presentations with your agency's name and logo",
   "Seller net sheets: what your client keeps at each price",
   "Every client and listing in one shared pipeline",
+  "Opportunities to act on, each with its evidence",
   "Market medians from the sales your agency imports",
   "Deal Analyzer and investor reports for rental buyers",
-  `Accounts for up to ${PLAN_MAX_AGENTS} agents`,
 ];
 
 export interface SiteAction {

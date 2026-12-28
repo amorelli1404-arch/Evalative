@@ -17,7 +17,7 @@
  * - Name: from 1560px the active name is always shown, wrapping inside the
  *   left gutter so it never reaches the content column. Any item shows its
  *   name on a chip on hover or focus. The link's accessible name is always
- *   "02 See the dashboard" (WCAG 2.5.3).
+ *   "02 The dashboard" (WCAG 2.5.3).
  * - Theme follows what is painted under the rail (sampled at its top,
  *   middle and bottom): dark on ink, light on ivory/white. Where it
  *   straddles two backgrounds or sits on a photo, it gets an 88% ink backing:

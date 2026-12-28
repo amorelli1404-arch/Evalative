@@ -9,7 +9,8 @@
 }
 .quiet-tabs__list {
   display: flex;
-  gap: 34px;
+  flex-wrap: wrap; /* all of them in sight, in two rows where one is too narrow */
+  gap: 0 34px;
 }
 .quiet-tabs button {
   min-height: 52px;
@@ -40,19 +41,18 @@
     color: var(--light, #fffaf0);
   }
 }
-/* Small phones: the tabs share the width. */
-@media (max-width: 519px) {
+/* Phones: two rows, each as high as a finger. */
+@media (max-width: 639px) {
   .quiet-tabs__list {
-    justify-content: space-between;
-    gap: 12px;
+    gap: 0 28px;
+  }
+  .quiet-tabs button {
+    min-height: 46px;
   }
 }
 @media (max-width: 359px) {
   .quiet-tabs__list {
-    gap: 6px;
-  }
-  .quiet-tabs button {
-    font-size: 15px;
+    gap: 0 20px;
   }
 }
 @media (forced-colors: active) {

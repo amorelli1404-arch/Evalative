@@ -64,6 +64,24 @@ export const GROUPS: Group[] = [
     ],
   },
   {
+    id: "the-dashboard",
+    label: "The dashboard",
+    questions: [
+      {
+        id: "what-else-is-in-the-dashboard",
+        question: "What can I do besides price a listing?",
+        answer:
+          "Keep your clients, listings and tasks in one pipeline, and see what is due today. See what you could act on next, and the market figures from the sales you import. For a client who buys to rent out, the Deal Analyzer works out the cap rate and the cash flow.",
+      },
+      {
+        id: "what-are-opportunities",
+        question: "What are Opportunities?",
+        answer:
+          "A list of what you could act on, made by simple rules from your own records and the files you import. An active listing that has been on the market longer than the local median, for example, or a listing that expired. Each one shows its evidence. Evalative doesn't predict who wants to sell.",
+      },
+    ],
+  },
+  {
     id: "the-data",
     label: "Data and privacy",
     questions: [

@@ -42,7 +42,7 @@ export default function HomeFaq({ className = "" }: { className?: string }) {
         ))}
       </ul>
       <Link href="/faq" className="text-link qa__more">
-        More questions
+        All questions
       </Link>
     </div>
   );

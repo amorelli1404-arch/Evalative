@@ -2,7 +2,7 @@
 
 // components/marketing/dashboard/Tabs.tsx
 //
-// Quiet words on a hairline, used by the sheet of "See the dashboard".
+// Quiet words on a hairline, used by the sheet of "The dashboard".
 // A thin gold line slides to the open one. Arrow keys, Home
 // and End as in every tab list (cards/cards.css).
 
@@ -30,14 +30,14 @@ export default function Tabs<Id extends string>({ label, items, active, onSelect
   const listRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLSpanElement>(null);
 
-  // The line lies under the open tab, also after the letters have arrived or the window has changed.
+  // The line lies under the open tab, in whichever row it stands, also after the letters have arrived or the window has changed.
   useEffect(() => {
     const list = listRef.current;
     const line = lineRef.current;
     if (!list || !line) return;
     const place = () => {
       const tab = list.querySelector<HTMLElement>('[aria-selected="true"]');
-      if (tab) line.style.transform = `translateX(${tab.offsetLeft}px) scaleX(${tab.offsetWidth})`;
+      if (tab) line.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop + tab.offsetHeight - list.offsetHeight}px) scaleX(${tab.offsetWidth})`;
     };
     place();
     if (!("ResizeObserver" in window)) return;

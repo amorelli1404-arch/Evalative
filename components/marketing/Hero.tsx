@@ -31,7 +31,8 @@ import "./cover/cover.css";
  */
 
 const HEADLINE = ["Win the listing with", "a price you can defend."];
-const SUPPORT = "Turn comparable sales into a value range, three list prices and a presentation your client can follow.";
+/** Says first what Evalative is, for anybody who has never heard of it. */
+const SUPPORT = "Software for real estate agencies. It turns nearby sales into a value range, three list prices and a presentation for your client.";
 
 const REST_SCRIPT = "document.documentElement.style.setProperty('--cover-rest',Math.min(0,innerHeight-document.getElementById('top').offsetHeight)+'px')";
 

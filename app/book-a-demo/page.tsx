@@ -22,6 +22,7 @@ const THE_DEMO_SHOWS = [
   "How to price a listing, from the sales behind it to three list prices",
   "The listing presentation your client gets, with your agency's name and logo",
   "One pipeline of clients and listings that all your agents share",
+  "What is due today, and what you could act on next",
 ];
 
 export default function BookADemoPage() {

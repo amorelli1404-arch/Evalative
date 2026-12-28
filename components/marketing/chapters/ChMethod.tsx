@@ -2,7 +2,7 @@
 
 // components/marketing/chapters/ChMethod.tsx
 //
-// Chapter "Price a listing". Night, over the lights of Los Angeles.
+// Chapter "How it works". Night, over the lights of Los Angeles.
 //
 //   ChapterFrame #how-it-works
 //     the city behind the whole chapter; it pulls back from a few streets

@@ -1,4 +1,4 @@
-/* Chapter "See the dashboard" (chapters/ChDashboard.tsx): the name on the
+/* Chapter "The dashboard" (chapters/ChDashboard.tsx): the name on the
    photo, and right under it one large sheet of glass with a page of the sample
    dashboard on it. The tabs are in cards/cards.css. */
 
@@ -109,7 +109,7 @@
   display: inline-block;
   text-wrap: pretty;
 }
-/* The smallest phones: the three tabs need the room (cards/cards.css). */
+/* The smallest phones: the tabs need the room (cards/cards.css). */
 @media (max-width: 359px) {
   .board-sheet {
     padding-inline: 14px;
@@ -182,7 +182,7 @@
   }
 }
 
-/* The tabs need JS; without it, and on paper, the three pages follow one another. */
+/* The tabs need JS; without it, and on paper, the pages follow one another. */
 @media print {
   .board-page[hidden] {
     display: block;

@@ -12,6 +12,7 @@ import FigureRules from "../../components/marketing/page/about/FigureRules";
 import Seen from "../../components/marketing/page/about/Seen";
 import { StatusTag, buttonProps } from "../../components/marketing/ui";
 import { SAMPLE_PRICES, SAMPLE_VALUATION } from "../../lib/marketingValuation";
+import { HELP_STEPS } from "../../lib/helpGuide";
 import { BOOK_DEMO, PLAN_LINE, PLAN_MAX_AGENTS, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
 import { pageMetadata } from "../../lib/site";
 import "../../components/marketing/independence.css"; // .dusk, the photo behind the statement of how we earn
@@ -26,7 +27,7 @@ import "../../components/marketing/page/about.css";
  * about people, history or numbers of customers.
  *
  *   a house at dusk   the promise
- *   dark ground       what it is, what one does with it, how a price is built, how figures are treated
+ *   dark ground       what it is, the parts of the dashboard, from client to listing, the words of the trade, how figures are treated
  *   Long Beach        how Evalative earns money
  *   dark ground       what it is not
  *   the farmhouse     the demo and the sample dashboard
@@ -35,16 +36,19 @@ import "../../components/marketing/page/about.css";
 export const metadata: Metadata = pageMetadata({
   title: "About",
   description:
-    "Evalative is a dashboard for real estate agencies. Price a listing from comparable sales and show your client every step. We earn from one plan, with no share of your commission.",
+    "Evalative is software for real estate agencies. See what is in the dashboard, how a price is worked out from comparable sales, what the words mean and how we earn money.",
   path: "/about",
 });
 
-const USES: { title: string; body: string; href: string; link: string }[] = [
-  { title: "Price a listing", body: "From comparable sales to a value range and three list prices.", href: dashboardHref("valuations"), link: "Open Valuations" },
-  { title: "Present it to your client", body: "A listing presentation with your agency's name and logo and your contact details.", href: dashboardHref("presentation"), link: "Open a presentation" },
-  { title: "Keep every listing moving", body: "Each listing has its stage, its next task and its days on market.", href: dashboardHref("listings"), link: "Open Listings" },
-  { title: "Know your market", body: "Medians from the sales your agency imports, with their source and dates.", href: dashboardHref("market_records"), link: "Open Market" },
-  { title: "Advise a rental buyer", body: "Cap rate, cash flow and scenarios, with a report for the investor.", href: dashboardHref("investor"), link: "Open an investor report" },
+/** The parts of the dashboard, called and ordered as in its own menu (lib/workspaceNav.ts). */
+const PARTS: { title: string; body: string; href: string; link: string }[] = [
+  { title: "Dashboard", body: "The first page you open: what is due today, your latest valuations and the figures of your market.", href: dashboardHref(), link: "Open Dashboard" },
+  { title: "Valuations", body: "From homes that sold nearby to a value range and three list prices, with what your client keeps at each one.", href: dashboardHref("valuations"), link: "Open Valuations" },
+  { title: "Opportunities", body: "What you could act on next: a listing that has been on the market too long, a lead without a valuation, sales near a past client.", href: dashboardHref("opportunities"), link: "Open Opportunities" },
+  { title: "Market", body: "The median price, the price per square foot and the days on market in your area, from the sales your agency imports.", href: dashboardHref("market_records"), link: "Open Market" },
+  { title: "Pipeline", body: "Every client, listing and task, from the first call to closing.", href: dashboardHref("listings"), link: "Open Pipeline" },
+  { title: "Reports", body: "What you hand your client: a listing presentation, a market report, an investor report and more, with your agency's name and logo.", href: dashboardHref("presentation"), link: "Open Reports" },
+  { title: "Deal Analyzer", body: "For a client who buys to rent out: the cap rate, the cash flow and what changes with the price, the rent or the mortgage rate.", href: dashboardHref("overview"), link: "Open Deal Analyzer" },
 ];
 
 interface SampleFigure {
@@ -52,21 +56,19 @@ interface SampleFigure {
   v: string;
 }
 
-const STEPS: { title: string; body: string; figures?: readonly SampleFigure[] }[] = [
-  { title: "Choose the sales", body: "Type in homes that sold nearby, or import them from a CSV file. You decide which ones count." },
-  {
-    title: "Adjust for the differences",
-    body: "Say what each difference is worth, and why. The adjusted sales give you the value range.",
-    figures: [
-      { k: "Value range", v: SAMPLE_VALUATION.range },
-      { k: "Sales used", v: String(SAMPLE_VALUATION.saleCount) },
-    ],
-  },
-  {
-    title: "Set the list prices",
-    body: "Enter three prices and see what your client keeps at each one. Then approve the valuation and print the presentation.",
-    figures: SAMPLE_PRICES.map(({ label, price }) => ({ k: label, v: price })),
-  },
+/** What the sample valuation gives, under the step it is worked out in. */
+const SAMPLE_FIGURES: readonly SampleFigure[] = [{ k: "Value range", v: SAMPLE_VALUATION.range }, ...SAMPLE_PRICES.map(({ label, price }) => ({ k: label, v: price }))];
+
+/** The words of the trade that stand on these pages and in the dashboard, for a reader who is new to them. */
+const WORDS: readonly { term: string; meaning: string }[] = [
+  { term: "Comparable sale", meaning: "A home like your client's that sold nearby, not long ago. These sales are the evidence behind a price." },
+  { term: "Adjustment", meaning: "An amount added to a sale or taken off it, because that home differs from your client's. An extra bathroom, for example." },
+  { term: "Value range", meaning: "From the lowest to the highest of the sales after the adjustments. It is an estimate of what the home is worth." },
+  { term: "List price", meaning: "The price a home is offered at. You compare three of them and recommend one." },
+  { term: "Seller net sheet", meaning: "What your client keeps from the sale, after the costs you enter." },
+  { term: "Days on market", meaning: "How long a home has been for sale. When it is longer than is typical nearby, it is time to review the price." },
+  { term: "Median", meaning: "The middle one: half of the sales are above it and half below." },
+  { term: "MLS", meaning: "The multiple listing service, where agents share their homes for sale. You export sales from it as a file and bring them to Evalative." },
 ];
 
 /** A heading appears together with the text under it, which is there from the start. */
@@ -94,23 +96,23 @@ function Opener() {
       <div className="page-open">
         <div className="page-open__in">
           <h1 id="page-title" tabIndex={-1} data-page-title="" className="title">
-            <LineReveal text="A listing price you can defend, line by line" start="top bottom" />
+            <LineReveal text="Software that helps your agency price and win listings" start="top bottom" />
           </h1>
-          <p className="lede page-open__lede">Evalative is the dashboard where your agency prices listings, presents them and keeps them moving.</p>
+          <p className="lede page-open__lede">It shows where a price comes from, sale by sale, so your client can follow it.</p>
         </div>
       </div>
     </EveningSection>
   );
 }
 
-function Uses() {
+function Parts() {
   return (
-    <section aria-labelledby="uses-title" className="wrap about-questions">
-      <h2 id="uses-title" className="title">
-        <LineReveal text="What you do with it" start={IN_VIEW} />
+    <section aria-labelledby="parts-title" className="wrap about-questions">
+      <h2 id="parts-title" className="title">
+        <LineReveal text="What is in the dashboard" start={IN_VIEW} />
       </h2>
       <StaggerRise as="ul" role="list">
-        {USES.map(({ title, body, href, link }) => (
+        {PARTS.map(({ title, body, href, link }) => (
           <li key={title} data-rise="">
             <h3>{title}</h3>
             <p>{body}</p>
@@ -132,18 +134,19 @@ function Steps() {
     <section aria-labelledby="steps-title" className="wrap about-steps">
       <div className="about-steps__text">
         <h2 id="steps-title" className="title">
-          <LineReveal text="How a price is built" start={IN_VIEW} />
+          <LineReveal text="From client to listing" start={IN_VIEW} />
         </h2>
         <StaggerRise as="ol" role="list">
-          {STEPS.map((step, i) => (
+          {/* The dashboard's own Help page shows the same way. */}
+          {HELP_STEPS.map((step, i) => (
             <li key={step.title} data-rise="">
               <span aria-hidden="true" className="figure">
                 {i + 1}
               </span>
               <div>
                 <h3 className="title title--sm">{step.title}</h3>
-                <p>{step.body}</p>
-                {step.figures ? <SampleFigures figures={step.figures} /> : null}
+                <p>{step.detail}</p>
+                {step.opens === "valuations" ? <SampleFigures figures={SAMPLE_FIGURES} /> : null}
               </div>
             </li>
           ))}
@@ -157,6 +160,24 @@ function Steps() {
           <figcaption>Illustrative photo, not the sample property</figcaption>
         </figure>
       </Seen>
+    </section>
+  );
+}
+
+function Words() {
+  return (
+    <section aria-labelledby="words-title" className="wrap about-words">
+      <h2 id="words-title" className="title">
+        <LineReveal text="Words you will see" start={IN_VIEW} />
+      </h2>
+      <dl>
+        {WORDS.map(({ term, meaning }) => (
+          <div key={term}>
+            <dt>{term}</dt>
+            <dd>{meaning}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -228,13 +249,15 @@ export default function AboutPage() {
       <Opener />
       <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark about-ground">
         <StaggerRise className="wrap about-lead">
-          <p data-rise="">Your client will ask where your price comes from. With Evalative you show them: the sales, each adjustment and the reason for it.</p>
+          <p data-rise="">Owners who want to sell ask their agent two things: what is my home worth, and why? Evalative helps your agents answer both, with figures the owner can check.</p>
           <div data-rise="">
+            <p>It is made for real estate agencies in the United States.</p>
             <p>Up to {PLAN_MAX_AGENTS} agents work from the same clients, listings and valuations, each with their own login.</p>
           </div>
         </StaggerRise>
-        <Uses />
+        <Parts />
         <Steps />
+        <Words />
         <FigureRules />
       </div>
       <HowWeEarn />

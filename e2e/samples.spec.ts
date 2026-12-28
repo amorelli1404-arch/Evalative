@@ -89,7 +89,8 @@ test("the pages on the homepage's pictures still show the figures in the picture
   await page.setViewportSize({ width: 1240, height: 900 });
   const content = page.locator("#workspace-content");
   for (const [view, figures] of Object.entries(PICTURES)) {
-    expect(figures.length, view).toBeGreaterThanOrEqual(3);
+    // Today's list names no amount, and an opportunity the one of its listing.
+    expect(figures.length, view).toBeGreaterThanOrEqual(view === "home" ? 0 : view === "opportunities" ? 1 : 3);
     await page.goto(dashboardHref(view as DashboardViewId), { waitUntil: "load" });
     if (view === "valuations") {
       await content.getByRole("button", { name: SAMPLE_VALUATION.address, exact: true }).locator("visible=true").first().click();

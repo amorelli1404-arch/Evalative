@@ -11,7 +11,7 @@ import "./method.css";
 /**
  * components/marketing/Methodology.tsx
  *
- * Chapter "Price a listing": how a price is built. The wrapper
+ * Chapter "How it works": how a price is built. The wrapper
  * (chapters/ChMethod.tsx) supplies the section and the photo of the city.
  *
  *   MethodScene   the opener and the three steps

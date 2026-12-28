@@ -4,7 +4,7 @@
 //
 // The opener text block every chapter uses:
 //
-//   2 See the dashboard    h2 id="{id}-title" tabIndex={-1}: the number small and
+//   2 The dashboard        h2 id="{id}-title" tabIndex={-1}: the number small and
 //                            gold beside the name (aria-hidden), sr-only "Chapter 2: "
 //   Valuations, listings …  promise line
 //

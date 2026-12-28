@@ -12,7 +12,7 @@ const list = (page: Page) => page.locator("#chapter-list");
 test("the chapter label opens the five chapters, with the current one marked", async ({ page }) => {
   await page.goto("/");
   await scrollIntoChapter(page, "dashboard", 300);
-  await expect(label(page)).toHaveText(/02\/05\s*·\s*See the dashboard/);
+  await expect(label(page)).toHaveText(/02\/05\s*·\s*The dashboard/);
   await expect(label(page)).toHaveAttribute("aria-expanded", "false");
   expect((await label(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await label(page).click();
@@ -40,7 +40,7 @@ test("Previous and Next move one chapter at a time, and each end of the page has
   await scrollIntoChapter(page, "dashboard", 300);
   const step = (way: "previous" | "next") => list(page).locator(`[data-chapter-step="${way}"]`);
   await label(page).click();
-  await expect(step("previous")).toHaveAccessibleName(/^Previous\s*: Price a listing$/);
+  await expect(step("previous")).toHaveAccessibleName(/^Previous\s*: How it works$/);
   await expect(step("next")).toHaveAccessibleName(/^Next\s*: For your whole agency$/);
   await step("next").click();
   await expect(list(page)).toHaveCount(0);
@@ -81,7 +81,7 @@ test("the chapter list closes on Escape, on a press outside, and when the menu o
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.locator("#mobile-menu")).toBeVisible();
   await expect(list(page)).toHaveCount(0);
-  await expect(page.locator("#mobile-menu .menu-row")).toHaveText(["How it works", "Dashboard", "Pricing", "FAQ", "About"]);
+  await expect(page.locator("#mobile-menu .menu-row")).toHaveText(["How it works", "Dashboard", "Pricing", "Questions", "About"]);
   await label(page).click();
   await expect(list(page)).toBeVisible();
   await expect(page.locator("#mobile-menu")).toHaveCount(0);

@@ -21,7 +21,7 @@ export default function PlanQuestions({ questions }: { questions: readonly Quest
         <p>
           Looking for something else?{" "}
           <Link href="/faq" className="text-link">
-            Read all the questions
+            All questions
           </Link>
         </p>
       </div>

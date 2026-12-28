@@ -2,13 +2,13 @@
 
 // components/marketing/dashboard/DashboardSample.tsx
 //
-// The sheet of the chapter "See the dashboard" (chapters/ChDashboard.tsx has the
-// photo and the opener): three pages of the real sample dashboard, one at a
+// The sheet of the chapter "The dashboard" (chapters/ChDashboard.tsx has the
+// photo and the opener): five pages of the real sample dashboard, one at a
 // time, each with the question it answers.
 //
-// - Three tabs. All three pictures are in the page. The first one loads when one
-//   gets near; the other two follow it, so no tab opens on an empty frame.
-//   Without JS the three pages follow one another.
+// - Five tabs, in the order of the dashboard's own menu. All pictures are in the page. The first one loads when one
+//   gets near; the others follow it, so no tab opens on an empty frame.
+//   Without JS the pages follow one another.
 // - The picture and the button open that very page of the dashboard.
 // - One entrance (dashboard.css): the sheet rises. Reduced motion or no JS: there.
 
@@ -69,7 +69,7 @@ export default function DashboardSample() {
   const onReady = useCallback(() => setReady(true), []);
   const sheetRef = useRef<HTMLDivElement>(null);
   useSeen(sheetRef, 0.05); // it rises as soon as its edge is in view
-  useMeasuredAgain(sheetRef); // the three texts are not equally long
+  useMeasuredAgain(sheetRef); // the texts are not equally long
   const second = buttonProps("outlineDark"); // the gold one is "Book a demo", in the header
 
   return (

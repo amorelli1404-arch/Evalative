@@ -4,7 +4,7 @@ import { dashboardHref } from "../components/marketing/dashboard/links";
 import { DASHBOARD_VIEWS } from "../components/marketing/dashboard/views";
 import { SEE_SAMPLE } from "../lib/plan";
 
-// The parts one can press: the steps of "Price a listing", the pages of the dashboard and the questions.
+// The parts one can press: the steps of "How it works", the pages of the dashboard and the questions.
 
 test("dashboard: each tab shows its own page of the dashboard, also after quick presses, and opens that page", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });

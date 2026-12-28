@@ -2,7 +2,8 @@
 //
 // THE single source for the homepage chapters: for real estate agencies, how a
 // price is built first, then the dashboard, the whole agency, the plan and the
-// questions. The chapter number ("01"), the count ("of 05"), the rail labels, the
+// questions. The names are the menu's own (site-header/navItems.ts), so that a
+// link and the place it leads to are called the same. The chapter number ("01"), the count ("of 05"), the rail labels, the
 // header chapter label, the mobile menu list and every opener's text all
 // read from this array. Numbers come from ARRAY ORDER: to move a chapter,
 // move its entry (and swap the wrapper in HomePageContent).
@@ -41,16 +42,16 @@ export interface ChapterDef {
 export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "how-it-works",
-    name: "Price a listing",
-    promise: "Start with homes that sold nearby. End with a price you can explain line by line.",
+    name: "How it works",
+    promise: "Price a listing in three steps. Start with homes that sold nearby, and end with a price you can explain line by line.",
     theme: "ink",
     hour: "deep",
     layout: "split",
   },
   {
     id: "dashboard",
-    name: "See the dashboard",
-    promise: "Valuations, listings and presentations, side by side. These are pages of the sample dashboard you can open now.",
+    name: "The dashboard",
+    promise: "Your agents work on these pages. They come from the sample dashboard, which you can open now without an account.",
     theme: "ink",
     hour: "blue",
     layout: "split",
@@ -65,7 +66,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   },
   {
     id: "pricing",
-    name: "One plan",
+    name: "Pricing",
     promise: `${PLAN_LINE}. Everything is included.`,
     theme: "ink",
     hour: "late",
@@ -106,7 +107,7 @@ export function chapterSrPrefix(id: ChapterId): string {
   return `Chapter ${chapterIndex(id) + 1}: `;
 }
 
-/** Header/rail label, "02/05 · See the dashboard". */
+/** Header/rail label, "02/05 · The dashboard". */
 export function chapterLabel(id: ChapterId): string {
   return `${chapterNumber(id)}/${CHAPTER_COUNT_LABEL} · ${getChapter(id).name}`;
 }

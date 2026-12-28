@@ -5,8 +5,8 @@ import { expect, isMobileProject, scrollThrough, test } from "./fixtures";
 // every screen, is readable without scripts, passes axe and keeps its labels.
 const PAGES = [
   { path: "/pricing", title: /One plan for your whole agency\./i },
-  { path: "/about", title: /A listing price you can defend, line by line/i },
-  { path: "/faq", title: /Common questions/i },
+  { path: "/about", title: /Software that helps your agency price and win listings/i },
+  { path: "/faq", title: /^Questions$/i },
   { path: "/book-a-demo", title: /Book a demo/i },
   { path: "/privacy", title: /Privacy/i },
   { path: "/terms", title: /Terms/i },

@@ -3,8 +3,9 @@
    .about-open      a house at dusk, the page's name on its drive
    .about-ground    dark ground: the text between the photos
      .about-lead        what Evalative is
-     .about-questions   what one does with it, each a line between hairlines
-     .about-steps       how a price is built, beside one tall photo
+     .about-questions   the parts of the dashboard, each a line between hairlines
+     .about-steps       from client to listing, beside one tall photo
+     .about-words       the words of the trade, in two columns
      .about-proof       how figures are treated, three rules side by side
      .about-means       what Evalative is not
    .about-stand     Long Beach at dusk: how Evalative earns money
@@ -65,7 +66,7 @@
   color: var(--soft);
 }
 
-/* ---- What one does with it ------------------------------------------------------- */
+/* ---- The parts of the dashboard ------------------------------------------------------- */
 .about-questions {
   padding-top: clamp(96px, 11vw, 168px);
 }
@@ -91,7 +92,7 @@
   text-wrap: balance;
 }
 .about-questions p {
-  max-width: 40ch;
+  max-width: 44ch;
   margin-top: 12px;
   font-size: 16px;
   font-weight: 500;
@@ -188,6 +189,34 @@ html.motion-ok .about-steps__photo[data-seen] figure > div {
 html.motion-ok .about-steps__photo[data-seen] img {
   transform: none;
   transition: transform 1.5s var(--ease-enter);
+}
+
+/* ---- The words of the trade -------------------------------------------------------------- */
+.about-words {
+  padding-bottom: clamp(88px, 10vw, 152px);
+}
+.about-words dl {
+  display: grid;
+  margin-top: clamp(32px, 4vw, 56px);
+  border-bottom: 1px solid var(--line);
+}
+.about-words dl > div {
+  padding-block: 22px 24px;
+  border-top: 1px solid var(--line);
+}
+.about-words dt {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.about-words dd {
+  max-width: 34em;
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
 }
 
 /* ---- How Evalative earns ------------------------------------------------------------ */
@@ -331,6 +360,10 @@ html.motion-ok .about-steps__photo[data-seen] img {
   }
 }
 @media (min-width: 900px) {
+  .about-words dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(48px, 6vw, 96px);
+  }
   .about-proof__cases {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -354,7 +387,7 @@ html.motion-ok .about-steps__photo[data-seen] img {
     grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
   }
   .about-questions li {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 330px) max-content;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px) max-content;
     align-items: center;
     column-gap: 40px;
     padding-block: 34px;

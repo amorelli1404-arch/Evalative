@@ -7,7 +7,7 @@ import LineReveal from "./motion/LineReveal";
  * components/marketing/PlanHighlights.tsx
  *
  * What the plan holds, on /pricing below the sheet (page/pricing-page.css):
- * the heading on one photo, then five groups in the order an agent works.
+ * the heading on one photo, then six groups in the order an agent works.
  * Every line is something the dashboard does today; most can be seen in the
  * sample dashboard, the shared workspace only with an account.
  */
@@ -42,11 +42,22 @@ const PLAN_GROUPS: readonly PlanGroup[] = [
     ],
   },
   {
+    id: "know-what-to-do-next",
+    title: "Know what to do next",
+    lines: [
+      { title: "Today's list", body: "The first page shows the calls that are due, the listings to review and the reports still in draft." },
+      { title: "Opportunities", body: "What you could act on, from your own records and the files you import. For example a lead without a valuation, or a listing that ended without a sale." },
+      { title: "Evidence and a next step", body: "Each opportunity says why it is there. You can assign it to an agent, save it or dismiss it." },
+    ],
+  },
+  {
     id: "know-your-market",
     title: "Know your market",
     lines: [
       { title: "Market medians", body: "Worked out from the sales your agency imports." },
       { title: "Sources and dates", body: "Each figure shows the sales it comes from and their dates." },
+      { title: "What has changed", body: "After each import you see the new sales, new listings and price changes since the file before." },
+      { title: "Market report", body: "One page about an area, with your agency's name and logo, to print or save as a PDF." },
     ],
   },
   {
@@ -64,6 +75,7 @@ const PLAN_GROUPS: readonly PlanGroup[] = [
     lines: [
       { title: `Up to ${PLAN_MAX_AGENTS} agents`, body: "The owner counts as one of them. Each agent has their own login, and everyone sees the same clients, listings and valuations." },
       { title: "Your branding", body: "Set your agency's name and logo once. They are printed on your listing presentations, property reports, investor reports, market reports and client updates. Each agent can add their own contact details." },
+      { title: "Monthly summary", body: "An owner sees the valuations approved, presentations created and listings won this month and the month before." },
       { title: "Download your data", body: "An owner can download the agency's records in Settings." },
       { title: "Restore", body: "Bring back a client, listing or valuation for 30 days after you remove it." },
     ],

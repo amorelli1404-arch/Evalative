@@ -81,7 +81,7 @@ interface HeaderProps {
  * of the page is on the screen: never two filled buttons at once.
  *
  * Below 1280px (xl), where the ProgressRail is not shown, the bar carries a
- * centred chapter label on the homepage ("02/05 See the dashboard", after the
+ * centred chapter label on the homepage ("02/05 The dashboard", after the
  * cover) that opens a short list of the chapters (chapters/ChapterNav.tsx), and
  * a thin progress bar sits on its lower edge. The menu and that list are never
  * open together. The progress bar is a sibling of the <header>, not a child, so
