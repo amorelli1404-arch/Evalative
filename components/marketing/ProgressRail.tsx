@@ -44,8 +44,12 @@ const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 /* Shared helpers (also used by Header.tsx and Hero.tsx)               */
 /* ------------------------------------------------------------------ */
 
-/** Move focus to `target` once the page has stopped scrolling (scrollend, else a short idle; 700ms if nothing scrolls). */
+/**
+ * Move focus to `target` once the page has stopped scrolling (700ms if nothing scrolls). Only a browser without
+ * scrollend goes by a short idle: Safari can leave more than that between two scroll events of one jump.
+ */
 function focusAfterScroll(target: HTMLElement) {
+  const saysWhenItEnds = "onscrollend" in window;
   let done = false;
   let idle = 0;
   const finish = () => {
@@ -60,7 +64,7 @@ function focusAfterScroll(target: HTMLElement) {
   };
   const onScroll = () => {
     window.clearTimeout(idle);
-    idle = window.setTimeout(finish, 150);
+    if (!saysWhenItEnds) idle = window.setTimeout(finish, 150);
   };
   idle = window.setTimeout(finish, 700);
   const cap = window.setTimeout(finish, 5000);
