@@ -46,6 +46,7 @@ import {
   usePropertyMarketData,
   useValuationReport,
 } from "../../lib/api/hooks";
+import { isNotSwitchedOn } from "../../lib/accountAccess";
 import { isSampleComp } from "../../lib/sampleData";
 import { buildDemoAlerts, buildDemoDecisionJournal } from "../../lib/demo/demoAlerts";
 import { buildDemoInvestmentMetrics } from "../../lib/demo/demoInvestmentMetrics";
@@ -121,6 +122,9 @@ function pickList<T>(source: DataSource, real: RealResult<T>, demo: T | undefine
 }
 
 /** The connected property's id and sync state, plus the source every per-property section shares. */
+/** A service that is not switched on makes no request, so it did not fail. */
+const didFail = (error: unknown): boolean => error !== undefined && error !== null && !isNotSwitchedOn(error);
+
 function usePropertyScope() {
   const { assumptions, comps, connectedProperty } = useAssumptions();
   const propertyId = connectedProperty.propertyId;
@@ -210,12 +214,14 @@ function useAccountLists() {
     hasRealData: hasPortfolio,
     isLoading: isFirstLoad(portfolio) || isFirstLoad(properties),
     relatedListHasRealData: hasProperties,
+    hasFailed: didFail(portfolio.error),
   });
   const propertiesSource = resolveAccountListSource({
     propertyId,
     hasRealData: hasProperties,
     isLoading: isFirstLoad(portfolio) || isFirstLoad(properties),
     relatedListHasRealData: hasPortfolio,
+    hasFailed: didFail(properties.error),
   });
   const needsDemo = portfolioSource === "demo" || propertiesSource === "demo";
   const demo = useMemo(() => (needsDemo ? buildDemoPortfolio(assumptions, comps) : undefined), [needsDemo, assumptions, comps]);
@@ -270,6 +276,7 @@ export function useAlertsSource(): AlertsSource {
     propertyId: connectedProperty.propertyId,
     hasRealData: alerts.alerts !== undefined,
     isLoading: isFirstLoad(alerts),
+    hasFailed: didFail(alerts.error),
   });
   const demo = useMemo(() => (source === "demo" ? buildDemoAlerts(assumptions) : undefined), [source, assumptions]);
   const real = { data: alerts.alerts, isLoading: alerts.isLoading, error: alerts.error, refresh: alerts.refresh };
@@ -298,6 +305,7 @@ export function useDecisionJournalSource(propertyId?: string | null): SourcedLis
     propertyId: isRealProperty ? realId : connectedProperty.propertyId,
     hasRealData: journal.entries !== undefined,
     isLoading: isFirstLoad(journal),
+    hasFailed: didFail(journal.error),
   });
   const showDemo = source === "demo" && (requestedId === null || requestedId === undefined || isDemoId(requestedId));
   const demo = useMemo(() => (showDemo ? buildDemoDecisionJournal(assumptions) : undefined), [showDemo, assumptions]);
@@ -306,7 +314,8 @@ export function useDecisionJournalSource(propertyId?: string | null): SourcedLis
 }
 
 /**
- * The signed-in user's notifications (the backend's daily alert check).
+ * The signed-in user's notifications (the backend's daily alert check and
+ * what happens in their agency).
  * There is no demo version: a made-up "your value rose 4%" would be a fake
  * result. So the source is "live" once real data has arrived and "none"
  * otherwise, and when nobody is signed in no request is made at all.

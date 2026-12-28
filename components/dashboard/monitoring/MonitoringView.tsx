@@ -3,11 +3,11 @@
 /**
  * components/dashboard/monitoring/MonitoringView.tsx
  *
- * What has changed on the clients' properties: the updates first, then how
- * each property's figures moved and how old they are. Nothing here runs by
- * itself: a synced property's valuation is compared when it syncs or the
- * workspace is opened, and a property kept in this browser follows the
- * prices the agent saves. The copy says so.
+ * What has changed on the clients' properties: how each property's figures
+ * moved and how old they are. A synced property's valuation is compared when
+ * it syncs or the workspace is opened, and a property kept in this browser
+ * follows the prices the agent saves. The copy says so. What the server
+ * noticed is listed under the bell (UpdatesPanel.tsx).
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -19,7 +19,6 @@ import type { PanelProps, TabKey } from "../PremiumDashboard";
 import { EmptyState, Skeleton, SkeletonShape } from "../states";
 import { COLORS, SPACE, TYPE } from "../theme";
 import { INPUT_STYLE, PrimaryButton, SectionHeader } from "../ui";
-import UpdatesPanel from "../UpdatesPanel";
 import { useProfile } from "../workspace/ProfileProvider";
 import { useOpenProperty } from "../workspace/useOpenProperty";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
@@ -75,7 +74,7 @@ function AlertsNote({ onNavigate }: Pick<PanelProps, "onNavigate">) {
       titleId="alerts-note-title"
       title="Alerts"
       description={canConnect
-        ? "Alerts on value, rent or mortgage rates belong to your account. They are not checked while the server cannot be reached, and no emails or push notifications are sent."
+        ? "Alerts on value, rent or mortgage rates belong to your account. They are checked once a day, and the bell at the top lists what was found."
         : "Alerts on value, rent or mortgage rates belong to an account, so the ones shown here are examples."}
       action={<SecondaryButton onClick={() => onNavigate("alerts")}>Go to alerts</SecondaryButton>}
     />
@@ -83,17 +82,15 @@ function AlertsNote({ onNavigate }: Pick<PanelProps, "onNavigate">) {
 }
 
 export default function MonitoringView({ onNavigate, onAnalyze }: PanelProps) {
-  const { records, openRecord } = useWorkspace();
+  const { openRecord } = useWorkspace();
   const { homes, now, toggle } = useMonitoringData();
   const { ordered, shown, pick } = useShownHome(homes);
   const homeRef = useRef<HTMLElement>(null);
 
-  const openAt = (id: string | null, view: TabKey) => {
-    // A null id (a mortgage-rate alert) keeps whichever property is open.
-    if (id !== null && !records.some((record) => record.id === id && record.isActive)) openRecord(id);
+  const openView = (home: HomeMonitor, view: TabKey) => {
+    if (!home.record.isActive) openRecord(home.id);
     onNavigate(view);
   };
-  const openView = (home: HomeMonitor, view: TabKey) => openAt(home.id, view);
   const pickFromTable = (id: string) => {
     pick(id);
     homeRef.current?.focus({ preventScroll: true });
@@ -108,9 +105,8 @@ export default function MonitoringView({ onNavigate, onAnalyze }: PanelProps) {
         className=""
         eyebrow="Deal Analyzer"
         title="What has changed"
-        description="Changes on your clients' properties. Valuations are compared when a property updates or you open the workspace. Properties with typed-in figures follow the prices you save. Nothing is checked in the background."
+        description="Changes on your clients' properties. Valuations are compared when a property updates or you open the workspace. Properties with typed-in figures follow the prices you save."
       />
-      <UpdatesPanel onOpen={openAt} />
       {shown === undefined ? (
         <NoHomes onNavigate={onNavigate} onAnalyze={onAnalyze} />
       ) : now === null ? (

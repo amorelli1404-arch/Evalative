@@ -127,6 +127,9 @@ export interface PropertyAddress {
 
 const whereaboutsOf = (property: PropertyAddress): Whereabouts => ({ zip: zipIn(localityOf(property)), place: placeOf(localityOf(property)) });
 
+/** Two ZIP codes or two cities that are both known and differ. */
+export const isInAnotherPlace = (a: PropertyAddress, b: PropertyAddress): boolean => isElsewhere(whereaboutsOf(a), whereaboutsOf(b));
+
 /** Whether a record can be of this property. Where one has a ZIP code and the other a town, the street address decides. */
 export const mayBeHome = (property: PropertyAddress, record: Pick<MarketRecord, "address" | "area">): boolean =>
   addressKey(property.title) === addressKey(record.address)

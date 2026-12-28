@@ -4,14 +4,16 @@
  * components/dashboard/ComparisonBoard.tsx
  *
  * The comparison itself, given rows: which property leads on which measure,
- * a ranking on one chosen measure, and the full side-by-side table. Pure
- * presentation -- PropertyComparison owns the loading and the saved data.
+ * a ranking on one chosen measure, and the full side-by-side table.
+ * PropertyComparison owns the loading and the saved data; only the lookup
+ * dates are read here.
  * Leading and ranking come from lib/propertyComparison.ts, where a missing
  * figure is never read as zero.
  */
 
 import { useState } from "react";
 import { HIGHER_IS_BETTER, RANK_METRICS, leadCounts, metricLeaders, rankProperties, type ComparisonRow, type RankMetric } from "../../lib/propertyComparison";
+import { AccountSourceLine, LookupDate, useLookupDates, type LookupDates } from "./AccountLookups";
 import { Card } from "./cards";
 import SlidingTabs from "./SlidingTabs";
 import { COLORS, TYPE } from "./theme";
@@ -139,12 +141,12 @@ interface ComparisonTableProps {
   onOpen?: (id: string) => void;
 }
 
-function tableColumns({ rows, activeId, onOpen }: ComparisonTableProps): DataTableColumn<ComparisonRow>[] {
+function tableColumns({ rows, activeId, onOpen }: ComparisonTableProps, dateOf: LookupDates["dateOf"]): DataTableColumn<ComparisonRow>[] {
   const leaders = metricLeaders(rows);
   return [
     {
       key: "address", label: "Property", isRowHeader: true, minWidth: 190,
-      cell: (row) => <>{row.address}{row.status !== "synced" && <span className="ml-2" style={{ ...TYPE.source, color: COLORS.ochre }}>{capitalise(row.status)}</span>}</>,
+      cell: (row) => <>{row.address}{row.status !== "synced" && <span className="ml-2" style={{ ...TYPE.source, color: COLORS.ochre }}>{capitalise(row.status)}</span>}{onOpen && row.status === "synced" && <LookupDate date={dateOf(row.id)} />}</>,
     },
     { key: "rooms", label: "Beds · baths", isNumeric: true, cell: (row) => <>{row.bedrooms ?? "—"} · {row.bathrooms ?? "—"}</> },
     { key: "size", label: "Size", isNumeric: true, cell: (row) => (row.sqft === null ? "—" : row.sqft.toLocaleString("en-US")) },
@@ -157,6 +159,7 @@ function tableColumns({ rows, activeId, onOpen }: ComparisonTableProps): DataTab
 }
 
 export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTableProps) {
+  const { dateOf, oldest } = useLookupDates();
   return (
     <div className="flex flex-col gap-4">
       <Leaders rows={rows} />
@@ -165,14 +168,15 @@ export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTa
         <div className={printTable.fitsPaper}>
           <DataTable
             caption="Properties side by side"
-            columns={tableColumns({ rows, activeId, onOpen })}
+            columns={tableColumns({ rows, activeId, onOpen }, dateOf)}
             rows={rows}
             rowKey={(row) => row.id}
             minWidth={TABLE_MIN_WIDTH_PX}
             isRowEmphasised={(row) => row.id === activeId}
           />
         </div>
-        <div className="mt-4 max-w-4xl">
+        <div className="mt-4 max-w-4xl flex flex-col gap-2">
+          {onOpen && <AccountSourceLine oldest={oldest} />}
           <SourceNote>
             A small square marks the best figure in its column (for price per square foot, the lowest).{" "}
             {onOpen ? "Values are each property's RentCast computer estimate; rent is its RentCast rent estimate." : "These properties are invented examples."} Cash flow applies

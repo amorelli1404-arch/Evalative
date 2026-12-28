@@ -12,7 +12,7 @@ import type { LegalSection } from "../marketing/page/LegalDocument";
  */
 
 /** The day the policy changed. Set the first one to the day the service is switched on. */
-export const PRIVACY_UPDATED = whenServiceIsOn("December 27, 2026", "December 23, 2026");
+export const PRIVACY_UPDATED = whenServiceIsOn("December 28, 2026", "December 23, 2026");
 
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {
@@ -70,6 +70,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       whenServiceIsOn(
         "We use standard infrastructure providers for hosting, our database and sign-in, and will use a payment processor once the paid plan opens. These providers process data on our behalf under their own security and confidentiality obligations, and none of them receive your information for their own marketing use.",
         "We use standard infrastructure providers for hosting and sign-in, and will use a payment processor once the paid plan opens. These providers process data on our behalf under their own security and confidentiality obligations, and none of them receive your information for their own marketing use.",
+      ),
+      ...whenServiceIsOn(
+        ["If you choose email notifications, we send your email address to Resend, which delivers them. If you turn on browser notifications, your browser's maker delivers them, without any content."],
+        [] as string[],
       ),
       whenServiceIsOn(
         "The dashboards load a photo from Unsplash and map tiles from OpenStreetMap. Both see your IP address when you open those views, and OpenStreetMap sees the area the map shows, which is the one around the home you have open.",

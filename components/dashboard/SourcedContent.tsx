@@ -21,12 +21,16 @@ import { COLORS, TYPE } from "./theme";
 import { TextAction } from "./ui";
 import type { SourcedData, SourcedList } from "./usePropertyData";
 import type { PanelProps } from "./PremiumDashboard";
+import { noEstimateStep } from "./useValuationEvidence";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 interface SourcedContentProps<T> {
   sourced: SourcedData<T> | SourcedList<T>;
   /** What is being shown, as it reads mid-sentence: "market data", "the cost index". */
   subject: string;
+  /** National figures and a calculator: an example of them is of use beside a home typed in by hand. */
+  isForAnyHome?: boolean;
   lines?: number;
   /** A placeholder in the shape of the content, when bars of text are not. */
   skeleton?: ReactNode;
@@ -74,8 +78,11 @@ function DemoIntro({ subject, isStandIn, onConnect, onRetry }: DemoIntroProps) {
   );
 }
 
-export default function SourcedContent<T>({ sourced, subject, lines, skeleton, onNavigate, children }: SourcedContentProps<T>) {
+export default function SourcedContent<T>({ sourced, subject, isForAnyHome = false, lines, skeleton, onNavigate, children }: SourcedContentProps<T>) {
   const { syncFailed } = useConnectedProperty();
+  const { canConnect } = useWorkspace();
+  const isTypedHome = useOpenProperty().ownRecord !== null;
+  const isAccountList = "liveError" in sourced;
   const isStandIn = "liveError" in sourced && Boolean(sourced.liveError);
   const failure = <ErrorState message={`Could not load ${subject} right now.`} actions={<RetryButton onRetry={sourced.refresh} />} />;
 
@@ -100,6 +107,10 @@ export default function SourcedContent<T>({ sourced, subject, lines, skeleton, o
           : `This property is still loading. ${capitalise(subject)} will appear here when it finishes.`}
       </Muted>
     );
+  }
+  // Sample figures about the sample property would read as this home's own.
+  if (sourced.isDemo && isTypedHome && !isAccountList && !isForAnyHome) {
+    return <Muted>No address has been looked up for this home, so {subject} cannot be shown. {noEstimateStep(canConnect)}</Muted>;
   }
   if (sourced.isDemo && sourced.data === undefined) {
     return <Muted>There are no demo figures to show: include at least one comparable, and put some cash into the purchase.</Muted>;

@@ -3,7 +3,8 @@
  *
  * Where a tooltip goes so that it stays on screen: centered under the word
  * it explains, pulled in from either edge of the viewport, and flipped
- * above the word when there is no room below. Pure arithmetic in viewport
+ * above the word when there is no room below. A bar fixed to the top or the
+ * bottom of the viewport is no room. Pure arithmetic in viewport
  * pixels, for a tooltip that is positioned with `position: fixed`.
  */
 
@@ -17,6 +18,9 @@ export interface TooltipAnchor {
 export interface TooltipViewport {
   width: number;
   height: number;
+  /** How much of the top and of the bottom a bar covers. */
+  topBar?: number;
+  bottomBar?: number;
 }
 
 export interface TooltipPlacement {
@@ -50,11 +54,12 @@ export function placeTooltip(anchor: TooltipAnchor, tooltipHeight: number, viewp
   const left = clamp(centered, TOOLTIP_MARGIN, viewport.width - TOOLTIP_MARGIN - width);
 
   const anchorBottom = anchor.top + anchor.height;
-  const roomBelow = viewport.height - anchorBottom;
-  const roomAbove = anchor.top;
+  const topEdge = viewport.topBar ?? 0;
+  const roomBelow = viewport.height - (viewport.bottomBar ?? 0) - anchorBottom;
+  const roomAbove = anchor.top - topEdge;
   const needed = tooltipHeight + TOOLTIP_GAP + TOOLTIP_MARGIN;
   const side = roomBelow < needed && roomAbove > roomBelow ? "above" : "below";
-  const top = side === "below" ? anchorBottom + TOOLTIP_GAP : Math.max(TOOLTIP_MARGIN, anchor.top - TOOLTIP_GAP - tooltipHeight);
+  const top = side === "below" ? anchorBottom + TOOLTIP_GAP : Math.max(topEdge + TOOLTIP_MARGIN, anchor.top - TOOLTIP_GAP - tooltipHeight);
 
   return { left, top, width, side };
 }

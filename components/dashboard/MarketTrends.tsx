@@ -58,6 +58,7 @@ export function PriceTrendPanel({ trend, isDemo = false, finding = null }: Price
     <Card
       titleId="state-prices-title"
       title={`House prices across ${isDemo ? "the state" : trend.state}`}
+      tag={isDemo ? "Sample data" : undefined}
       description="A state-wide index, quarter by quarter. It is not a figure for this area."
       action={<ScopeTag>Whole state</ScopeTag>}
     >

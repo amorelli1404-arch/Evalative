@@ -16,7 +16,7 @@
 
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { glossaryEntry, type GlossaryTerm } from "../../lib/glossary";
-import { TOOLTIP_GAP, placeTooltip, tooltipWidth, type TooltipPlacement } from "../../lib/tooltipPlacement";
+import { TOOLTIP_GAP, placeTooltip, tooltipWidth, type TooltipPlacement, type TooltipViewport } from "../../lib/tooltipPlacement";
 import type { FieldTerm } from "../../lib/fieldTerms";
 import styles from "./term.module.css";
 import { COLORS, SHADOW, TYPE } from "./theme";
@@ -55,6 +55,19 @@ const BUBBLE_STYLE: CSSProperties = {
   boxShadow: SHADOW.popover,
 };
 
+/** The window, and what the workspace's bars cover of it. Neither bar is there on every page and at every width. */
+function readViewport(): TooltipViewport {
+  const height = window.innerHeight;
+  const top = document.querySelector(".ws-bar")?.getBoundingClientRect();
+  const bottom = document.querySelector(".ws-bottom-bar")?.getBoundingClientRect();
+  return {
+    width: document.documentElement.clientWidth,
+    height,
+    topBar: Math.max(0, top?.bottom ?? 0),
+    bottomBar: bottom && bottom.height > 0 ? Math.max(0, height - bottom.top) : 0,
+  };
+}
+
 /** Whether the tooltip is open and where, and what opens and closes it. */
 function useTooltip() {
   const [placement, setPlacement] = useState<TooltipPlacement | null>(null);
@@ -67,7 +80,7 @@ function useTooltip() {
     const button = buttonRef.current;
     const bubble = bubbleRef.current;
     if (!button || !bubble) return;
-    const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
+    const viewport = readViewport();
     // The hidden tooltip is laid out at the width it will have, so its height is already the real one.
     bubble.style.width = `${tooltipWidth(viewport.width)}px`;
     const rect = button.getBoundingClientRect();

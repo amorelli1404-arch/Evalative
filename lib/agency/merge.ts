@@ -7,6 +7,8 @@
  * texts, and two saved reports, are both kept.
  */
 
+import { addressKey } from "../valuations";
+
 export type RecordData = Record<string, unknown>;
 
 export interface Merged {
@@ -58,6 +60,36 @@ function renumber(base: readonly unknown[], mine: readonly unknown[], theirs: re
   return { items, isClash: moved.length > 0 };
 }
 
+/** Two lists of things with an id, put together one thing at a time. Null when a list holds anything else. */
+function mergeItems(base: readonly unknown[], mine: readonly unknown[], theirs: readonly unknown[]): { items: unknown[]; isClash: boolean } | null {
+  const [baseItems, myItems, theirItems] = [byId(base), byId(mine), byId(theirs)];
+  if (baseItems === null || myItems === null || theirItems === null) return null;
+  const merged = mergeRecords(baseItems, myItems, theirItems);
+  return { items: Object.values(merged.data), isClash: merged.isClash };
+}
+
+const idOf = (item: unknown): unknown => (isObject(item) ? item.id : undefined);
+const withoutId = (item: unknown): string => canonical({ ...(item as RecordData), id: undefined });
+const homeOf = (item: unknown): string | null => (isObject(item) && typeof item.address === "string" && item.address.trim() !== "" ? addressKey(item.address) : null);
+
+/**
+ * A list inside a record, such as a valuation's comparables. The same thing
+ * added by both is kept once. The person is told when both added the same home
+ * with other figures, or when one side let go of everything that was there:
+ * the record may be about another home now.
+ */
+function mergeList(base: readonly unknown[], mine: readonly unknown[], theirs: readonly unknown[]): { items: unknown[]; isClash: boolean } | null {
+  const known = new Set(base.map(idOf));
+  const isAdded = (item: unknown): boolean => !known.has(idOf(item));
+  const theirNew = theirs.filter(isAdded);
+  const sameAsTheirs = new Set(theirNew.map(withoutId));
+  const own = mine.filter((item) => !isAdded(item) || !sameAsTheirs.has(withoutId(item)));
+  const theirHomes = new Set(theirNew.map(homeOf));
+  const isEmptied = (side: readonly unknown[]): boolean => base.length > 0 && !side.some((item) => known.has(idOf(item)));
+  const merged = mergeItems(base, own, theirs);
+  return merged && { ...merged, isClash: merged.isClash || isEmptied(mine) || isEmptied(theirs) || own.some((item) => isAdded(item) && homeOf(item) !== null && theirHomes.has(homeOf(item))) };
+}
+
 /** Some records are one text holding JSON. Null when the texts cannot be combined. */
 function mergeText(base: unknown, mine: unknown, theirs: unknown, rule: MergeRule): { text: string; isClash: boolean } | null {
   if (typeof mine !== "string" || typeof theirs !== "string") return null;
@@ -71,10 +103,8 @@ function mergeText(base: unknown, mine: unknown, theirs: unknown, rule: MergeRul
     if (!Array.isArray(m) || !Array.isArray(t)) return null;
     const baseList: readonly unknown[] = Array.isArray(b) ? b : [];
     const own = rule === "versions" ? renumber(baseList, m, t) : { items: m, isClash: false };
-    const [baseItems, myItems, theirItems] = [byId(baseList), byId(own.items), byId(t)];
-    if (baseItems === null || myItems === null || theirItems === null) return null;
-    const merged = mergeRecords(baseItems, myItems, theirItems);
-    return { text: JSON.stringify(Object.values(merged.data)), isClash: merged.isClash || own.isClash };
+    const merged = mergeItems(baseList, own.items, t);
+    return merged && { text: JSON.stringify(merged.items), isClash: merged.isClash || own.isClash };
   } catch {
     return null;
   }
@@ -92,8 +122,9 @@ export function mergeRecords(base: RecordData, mine: RecordData, theirs: RecordD
     if (theirText === baseText || theirText === myText) return pick(m);
     if (TIME_FIELDS.includes(key)) return pick(String(m) > String(t) ? m : t);
     const text = key === "text" ? mergeText(b, m, t, rule) : null;
-    isClash = isClash || (text?.isClash ?? true);
-    return pick(text === null ? m : text.text);
+    const list = Array.isArray(b) && Array.isArray(m) && Array.isArray(t) ? mergeList(b, m, t) : null;
+    isClash = isClash || ((text ?? list)?.isClash ?? true);
+    return pick(text?.text ?? list?.items ?? m);
   });
   return { data: Object.fromEntries(kept), isClash };
 }

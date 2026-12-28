@@ -11,6 +11,8 @@
 import { useId, useRef, useState } from "react";
 import { MAX_FOLLOW_UPS, toggleFollowUp, type FollowUp } from "../../../lib/followUps";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
+import NotChecked from "../agency/NotChecked";
+import { useTypicalDays } from "../agency/useListingMarket";
 import { Card, TONE } from "../cards";
 import FollowUps, { FollowUpCheck } from "../home/FollowUps";
 import { useFollowUps } from "../home/useFollowUps";
@@ -79,6 +81,9 @@ export default function Attention({ ownRecords, isSample, isLoadingTypical, acti
   const statusRef = useRef<HTMLParagraphElement>(null);
   const listId = useId();
   const { items, unchecked } = attentionList({ ...input, followUps: followUps.items });
+  // The same request as the page's own, so nothing is loaded twice.
+  const { isUnread, retry } = useTypicalDays(input.listings, ownRecords);
+  const unread = input.listings.filter(isUnread).flatMap((listing) => input.recordOf(listing.propertyId)?.title ?? []);
   const shown = isShowingAll ? items : items.slice(0, SHOWN);
   const dueIds = items.flatMap((item) => (item.kind === "followUp" ? [item.id] : []));
 
@@ -95,7 +100,7 @@ export default function Attention({ ownRecords, isSample, isLoadingTypical, acti
 
   return (
     <Card headingLevel={2} titleId="attention-title" title="What needs attention" tag={isSample ? "Sample data" : undefined}>
-      {items.length === 0 && !isLoadingTypical && <p style={{ ...TYPE.body, color: COLORS.ink }}>Nothing needs your attention today.</p>}
+      {items.length === 0 && !isLoadingTypical && <p style={{ ...TYPE.body, color: COLORS.ink }}>{unread.length > 0 ? "Nothing else needs your attention today." : "Nothing needs your attention today."}</p>}
       {items.length > 0 && (
         <ul id={listId}>
           {shown.map((item) => (
@@ -110,7 +115,8 @@ export default function Attention({ ownRecords, isSample, isLoadingTypical, acti
           {isShowingAll ? "Show fewer" : `Show all ${items.length}`}
         </button>
       )}
-      <Unchecked titles={unchecked} isLoading={isLoadingTypical} onOpen={() => actions.openListings("active")} />
+      <NotChecked className="mt-3" titles={unread} onRetry={retry} />
+      <Unchecked titles={unchecked.filter((title) => !unread.includes(title))} isLoading={isLoadingTypical} onOpen={() => actions.openListings("active")} />
       <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : "mt-3"} style={{ ...TYPE.caption, color: COLORS.ink }}>{status}</p>
       <FollowUps
         items={followUps.items.filter((item) => !dueIds.includes(item.id))}

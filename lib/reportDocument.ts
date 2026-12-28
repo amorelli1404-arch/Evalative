@@ -114,6 +114,12 @@ export const REPORT_OWN_BANNER =
   "ENTERED FIGURES: price, rent and loan were entered by hand. The comparables and estimated value are sample data, so the verdict is not a valuation of this property.";
 export const REPORT_OWN_STARTING_BANNER =
   "INCOMPLETE: the price or size below is a starting figure that nobody entered. The comparables and estimated value are sample data. Enter the real figures before relying on this report.";
+/** A home typed in by hand and not looked up: it has no comparables and no estimate. */
+export const REPORT_ENTERED_BANNER =
+  "ENTERED FIGURES: price, rent and loan were entered by hand. The address has not been looked up, so there is no estimated value and there are no comparables.";
+export const REPORT_ENTERED_STARTING_BANNER =
+  "INCOMPLETE: the price or size below is a starting figure that nobody entered, and there is no estimated value. Enter the real figures before relying on this report.";
+export const REPORT_ENTERED_TAG = "Entered figures";
 /** The two notes beside a price that nobody entered. */
 export const STARTING_PRICE_NOTE = "Starting figure, not entered";
 export const PRICE_FROM_VALUATION_NOTE = "Computer estimate; list price not entered";
@@ -135,6 +141,7 @@ export const isWording = (printed: string | undefined, wording: string): boolean
 
 /** Why a price nobody entered gets no verdict. */
 export const NO_VERDICT_REASON = "The price is still a starting figure, so a verdict would not be about this property.";
+/** Still printed by saved versions from when typed-in homes stood among sample comparables. */
 export const REPORT_OWN_TAG = "Entered figures, sample comparables";
 /** What the paper calls a figure typed in: its reader is the client, not the person who typed it. */
 const ENTERED_LABEL = "Entered by hand";
@@ -298,7 +305,7 @@ export interface ReportInput {
   generatedOn: Date;
   /** True when no property is connected and the figures are demonstration data. */
   isDemo: boolean;
-  /** With isDemo: a property kept in this browser, whose entered figures stand among sample comparables. */
+  /** A home typed in by hand and not looked up. With isDemo its figures stand among sample comparables; without, there are none. */
   ownProperty?: { title: string; locality: string } | null;
   /** True when a real property's price or size is still the untouched starting figure. */
   hasStartingFigures?: boolean;
@@ -403,9 +410,11 @@ function section(id: ReportSectionId, isDemo: boolean, body: SectionBody): Repor
   };
 }
 
+const ownTagOf = (input: ReportInput) => (input.isDemo ? REPORT_OWN_TAG : REPORT_ENTERED_TAG);
+
 function overviewSection(input: ReportInput, generatedOn: string): ReportSection {
   const property = input.property;
-  const own = input.isDemo ? input.ownProperty : null;
+  const own = input.ownProperty;
   const address = own ? own.title : input.isDemo ? SAMPLE_PROPERTY_NAME : property.addressLine ?? UNNAMED_PROPERTY;
   return section("overview", input.isDemo, {
     rows: [
@@ -416,7 +425,7 @@ function overviewSection(input: ReportInput, generatedOn: string): ReportSection
       { label: "Bathrooms", value: count(property.bathrooms) },
       { label: "Living area", value: property.livingAreaSqft === null ? NO_FIGURE : `${count(property.livingAreaSqft)} sq ft` },
       { label: "Year built", value: property.yearBuilt === null ? NO_FIGURE : String(property.yearBuilt) },
-      { label: "Data status", value: own ? REPORT_OWN_TAG : input.isDemo ? "Sample data" : property.dataStatus ?? NO_FIGURE },
+      { label: "Data status", value: own ? ownTagOf(input) : input.isDemo ? "Sample data" : property.dataStatus ?? NO_FIGURE },
       { label: "Report prepared", value: generatedOn },
     ],
     notes: [`${NO_FIGURE} means no value was reported. It is not a guess.`],
@@ -739,6 +748,7 @@ function verdictSection(input: ReportInput): ReportSection {
 function reportBanner({ ownProperty, isDemo, hasStartingFigures, hasStartingRent }: ReportInput): string | null {
   if (isDemo && ownProperty) return hasStartingFigures ? REPORT_OWN_STARTING_BANNER : REPORT_OWN_BANNER;
   if (isDemo) return REPORT_DEMO_BANNER;
+  if (ownProperty) return hasStartingFigures ? REPORT_ENTERED_STARTING_BANNER : REPORT_ENTERED_BANNER;
   if (!hasStartingRent) return hasStartingFigures ? REPORT_STARTING_FIGURES_BANNER : null;
   return hasStartingFigures ? `${REPORT_STARTING_FIGURES_BANNER} ${REPORT_STARTING_RENT_TOO}` : REPORT_STARTING_RENT_BANNER;
 }
@@ -746,7 +756,7 @@ function reportBanner({ ownProperty, isDemo, hasStartingFigures, hasStartingRent
 /** The whole report, fourteen parts in order, ready for a print component to render. */
 export function buildReportDocument(input: ReportInput): ReportDocument {
   const generatedOn = formatGeneratedOn(input.generatedOn);
-  const own = input.isDemo ? input.ownProperty ?? null : null;
+  const own = input.ownProperty ?? null;
   const addressLine = own ? own.title : input.property.addressLine;
   const isSampleProperty = input.isDemo && !own;
   const sections = [
@@ -772,6 +782,6 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
     isDemo: input.isDemo,
     banner: reportBanner(input),
     disclaimer: REPORT_DISCLAIMER,
-    sections: own ? sections.map((part) => ({ ...part, demoTag: REPORT_OWN_TAG })) : sections,
+    sections: own ? sections.map((part) => ({ ...part, demoTag: ownTagOf(input) })) : sections,
   };
 }

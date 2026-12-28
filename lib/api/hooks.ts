@@ -13,7 +13,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import useSWR, { type Key, type SWRConfiguration, type SWRResponse } from "swr";
+import useSWR, { useSWRConfig, type Key, type SWRConfiguration, type SWRResponse } from "swr";
 import {
   ApiError,
   SYNC_POLL_MAX_MS,
@@ -48,12 +48,15 @@ import {
   updatePortfolioGroup,
 } from "./client";
 import { NOT_SWITCHED_ON, useAccountService } from "./accountService";
+import { getNotificationSettings, updateNotificationSetting, type NotificationChannel, type NotificationSettings } from "./notificationSettings";
 import { withAllNotificationsRead, withNotificationRead } from "../notifications";
 
 /** Cache keys of the account-wide lists, for re-reading them after a change made elsewhere. */
 export const PROPERTIES_KEY = "properties:list";
 export const PROPERTY_DETAIL_KEY = "properties:detail";
 export const PORTFOLIO_KEY = "portfolio:summary";
+const NOTIFICATIONS_KEY = "notifications:list";
+const NOTIFICATION_SETTINGS_KEY = "notifications:settings";
 
 /** A failed request is asked again this many times, then the error stands until the user retries. */
 const ERROR_RETRY_COUNT = 2;
@@ -70,7 +73,8 @@ const SYNC_POLL_DEDUPING_MS = 2000;
  * The one request policy for the workspace, given to <SWRConfig> in
  * PremiumDashboard: bounded retries, none for errors that cannot fix
  * themselves, and no refetch every time the tab regains focus (this data
- * changes daily at most). Coming back online still revalidates.
+ * changes daily at most; what colleagues change is read again by
+ * useRereadOnReturn below). Coming back online still revalidates.
  *
  * keepPreviousData is deliberately left off: it would keep showing one
  * property's figures under another property's key, and after disconnecting.
@@ -94,6 +98,31 @@ function useAccountRequest<T>(key: Key, load: (getToken: GetToken) => Promise<T>
   const { isOn, getToken } = useAccountService();
   const request = useSWR<T>(isOn ? key : null, () => load(getToken), options);
   return isOn || key === null ? request : { ...NOT_ASKED, mutate: request.mutate };
+}
+
+/** What a colleague can have changed since the person last looked: the looked-up homes, and what the bell lists. */
+const REREAD_KEYS: readonly unknown[] = [PROPERTIES_KEY, PROPERTY_DETAIL_KEY, PORTFOLIO_KEY, NOTIFICATIONS_KEY];
+const REREAD_AFTER_MS = 60_000;
+
+/** Reads those again when the person comes back to the tab, at most once a minute. */
+export function useRereadOnReturn(isOn: boolean): void {
+  const { mutate } = useSWRConfig();
+  const readAt = useRef(0);
+  useEffect(() => {
+    if (!isOn) return undefined;
+    readAt.current = Date.now();
+    const onReturn = () => {
+      if (document.hidden || Date.now() - readAt.current < REREAD_AFTER_MS) return;
+      readAt.current = Date.now();
+      void mutate((key) => REREAD_KEYS.includes(Array.isArray(key) ? key[0] : key));
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [isOn, mutate]);
 }
 
 export function useProperties() {
@@ -226,9 +255,10 @@ export function useAlerts() {
 }
 
 /**
- * How often an open dashboard re-reads notifications. The backend writes them
- * once a day, and its database sleeps when nobody asks: reading more often
- * would only keep it awake, and use up its free hours.
+ * How often an open dashboard re-reads notifications by itself. They are also
+ * read when the person comes back to the tab or opens the list. The backend's
+ * database sleeps when nobody asks: reading more often would only keep it
+ * awake, and use up its free hours.
  */
 const NOTIFICATIONS_REFRESH_MS = 60 * 60 * 1000;
 
@@ -243,7 +273,7 @@ export function useNotifications(options: { limit?: number } = {}) {
   const { getToken } = useAccountService();
   const limit = options.limit;
   const { data, error, isLoading, mutate } = useAccountRequest<NotificationList>(
-    isSignedIn ? ["notifications:list", limit ?? null] : null,
+    isSignedIn ? [NOTIFICATIONS_KEY, limit ?? null] : null,
     (getToken) => getNotifications(getToken, { limit }),
     { refreshInterval: NOTIFICATIONS_REFRESH_MS },
   );
@@ -282,6 +312,20 @@ export function useNotifications(options: { limit?: number } = {}) {
   }, [getToken, mutate]);
 
   return { notifications: data, error, isLoading, isEnabled: Boolean(isSignedIn), refresh: mutate, markRead, markAllRead };
+}
+
+/** How the signed-in user is told about each kind of news. A change resolves once the server has taken it. */
+export function useNotificationSettings() {
+  const { isSignedIn } = useAuth();
+  const { getToken } = useAccountService();
+  const { data, error, mutate } = useAccountRequest<NotificationSettings>(isSignedIn ? NOTIFICATION_SETTINGS_KEY : null, getNotificationSettings);
+  const change = useCallback(
+    async (kind: string, channel: NotificationChannel, isOn: boolean) => {
+      await mutate(await updateNotificationSetting(getToken, kind, channel, isOn), { revalidate: false });
+    },
+    [getToken, mutate],
+  );
+  return { settings: data, error, refresh: mutate, change };
 }
 
 export function useDecisionJournal(propertyId: string | undefined) {

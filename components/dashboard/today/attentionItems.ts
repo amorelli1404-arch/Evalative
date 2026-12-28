@@ -65,8 +65,8 @@ export const isDue = (due: DueState | null): due is DueState => due !== null && 
 const dayCount = (days: number): string => `${days.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${days === 1 ? "day" : "days"}`;
 const present = (parts: readonly (string | null | undefined)[]): string[] => parts.filter((part): part is string => Boolean(part));
 
-/** Clients' next steps, the listings' tasks and the agent's own follow-ups together, the one due longest first. */
-function dueItems({ rows, listings, clients, followUps, recordOf, today }: AttentionInput): AttentionItem[] {
+/** Clients' next steps, the listings' tasks and the agent's own follow-ups together, the one due longest first: all that has a date. */
+export function dueItems({ rows, listings, clients, followUps, recordOf, today }: AttentionInput): AttentionItem[] {
   const steps = rows.flatMap(({ client, homes, due }) => {
     if (!isDue(due)) return [];
     const item: OpenableItem = {

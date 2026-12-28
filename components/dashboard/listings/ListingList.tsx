@@ -11,6 +11,7 @@ import type { Client } from "../../../lib/clients";
 import { dueState } from "../../../lib/followUps";
 import { LISTING_STAGES, LISTING_STAGE_KEYS, daysOnMarket, pipeline, priceReview, sortListings, type Listing, type StageFilter } from "../../../lib/listings";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
+import NotChecked from "../agency/NotChecked";
 import { useTypicalDays } from "../agency/useListingMarket";
 import DueText from "../clients/DueText";
 import { COLORS, TYPE, alpha } from "../theme";
@@ -124,7 +125,7 @@ function clientName(listing: Listing, clients: readonly Client[]): string {
 }
 
 export default function ListingList({ listings, clients, records, isLoading, isAccountUnavailable, today, filter, onFilter, onOpen }: ListingListProps) {
-  const { typicalOf } = useTypicalDays(listings, records);
+  const { typicalOf, isUnread, retry } = useTypicalDays(listings, records);
   const rows = sortListings(listings)
     .filter((listing) => filter === "all" || listing.stage === filter)
     .map<Row>((listing) => {
@@ -149,6 +150,7 @@ export default function ListingList({ listings, clients, records, isLoading, isA
           <div className="min-w-0 overflow-x-auto"><DataTable caption="Listings" mobile="stack" columns={columnsFor(onOpen)} rows={rows} rowKey={(row) => row.listing.id} /></div>
         )}
       </div>
+      <NotChecked titles={rows.filter((row) => isUnread(row.listing)).map((row) => row.title)} onRetry={retry} />
       {rows.some((row) => row.needsReview) && <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>&quot;Review price&quot; marks an active listing that has been on the market longer than is typical for its area.</p>}
     </div>
   );

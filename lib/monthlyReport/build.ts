@@ -137,9 +137,9 @@ function missingFigureStep(record: PropertyRecord, starting: readonly StartingFi
   return `Enter this property's ${starting[0]}. It is still the model's starting figure, so the update leaves it out.`;
 }
 
-/** A browser-kept property: only its own arithmetic counts, because the comparables around it are samples. */
+/** A home typed in by hand: only its own arithmetic counts, because it has no comparables. */
 function ownAdvice(record: PropertyRecord, assumptions: PropertyAssumptions, starting: readonly StartingFigure[], store: MonthlyStore): AdviceSnapshot {
-  const basis = { estimatedValue: null, confidence: null, isSampleData: true };
+  const basis = { estimatedValue: null, confidence: null, isSampleData: false };
   const { assessment, baseCase } = assessProperty(assumptions, basis);
   const { monthlyCashFlow } = baseCase;
   const nextStep = missingFigureStep(record, starting)

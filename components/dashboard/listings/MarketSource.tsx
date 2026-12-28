@@ -34,6 +34,7 @@ export function MarketSource({ market }: { market: ListingMarket }) {
 /** Why there is nothing to compare with, and what the agent can do about it. */
 export function missingComparables(record: PropertyRecord | null): string {
   if (record?.status === "synced") return "The lookup found no comparable listings near this property. Add them from your MLS below.";
+  if (record?.status === "failed") return "The lookup of this property did not finish, so there are no comparables. Try it again under All properties, or add them from your MLS below.";
   if (record !== null && record.status !== "own") return "The property has not been looked up yet, so there are no comparables. Add them from your MLS below.";
   return "Comparables are looked up for a property added by its address. For this one, add them from your MLS below.";
 }

@@ -15,18 +15,17 @@ import type { MortgageRateSnapshot, Property, ValuationReport } from "../../lib/
 import { useOpenProperty } from "./workspace/useOpenProperty";
 import { usePropertyFacts } from "./usePropertyFacts";
 import { PRICE_FROM_VALUATION_NOTE, STARTING_PRICE_NOTE, buildReportDocument, type ReportDocument, type ReportPropertyInput } from "../../lib/reportDocument";
-import { reportComparables, reportMarket, reportRental, reportScenarios, reportSources } from "../../lib/reportInput";
+import { comparablesSourceNote, reportComparables, reportMarket, reportRental, reportScenarios, reportSources } from "../../lib/reportInput";
 import { DEFAULT_ASSUMPTIONS, toInvestmentScenarioInputs } from "../../lib/premiumTypes";
 import { rentToCheckAgainst } from "../../lib/rentEstimate";
 import { RISK_GRADE_LABEL, gradeRisk } from "../../lib/riskGrade";
 import { buildRiskScenarios, projectHorizons } from "../../lib/riskScenarios";
 import { classifyAssumptions, type NamedScenario } from "../../lib/scenarioCompare";
 import { VERDICT_SCOPE, VERDICT_SCOPE_NOTE, capReasonOf } from "../../lib/verdictCopy";
-import type { VerdictChange } from "../../lib/verdictSensitivity";
+import type { MissingInformationItem, VerdictChange } from "../../lib/verdictSensitivity";
 import { buildValuationSpectrum, roundEstimate } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { LEVER_COPY, RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
-import { OWN_RELIABILITY_DETAIL } from "./verdict/copy";
 import {
   useInvestmentMetricsSource,
   useMarketDataSource,
@@ -51,6 +50,13 @@ const rounded = (value: number | null) => (value === null ? null : roundEstimate
 function changeText(change: VerdictChange): string {
   const copy = LEVER_COPY[change.lever];
   return `${copy.label} of ${copy.format(change.thresholdValue)} ${copy.bound[change.direction]} would read as ${RATING_COPY[change.resultingRating].label}.`;
+}
+
+const NOT_LOOKED_UP = "No address looked up. There are no comparables, so the price has not been checked against homes nearby.";
+
+/** The list's own words for a home without an address speak of samples, and a typed-in home is given none. */
+function limitationText(item: MissingInformationItem, isOwn: boolean): string {
+  return isOwn && item.key === "no_property" ? NOT_LOOKED_UP : `${item.label}. ${item.whyItMatters}`;
 }
 
 function describeProperty(property: Property | undefined, livingAreaSqft: number, beds: number | null, baths: number | null, status: AnalysisStatus): ReportPropertyInput {
@@ -101,6 +107,7 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
   const isDemo = evidence.isSampleData;
   const ownRecord = useOpenProperty().ownRecord;
   const { facts } = usePropertyFacts(ownRecord?.id ?? null);
+  const lookedUpOn = property?.last_synced_at ?? null;
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
@@ -141,17 +148,17 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
     },
     confidence: {
       reliabilityLabel: reliability.label,
-      reliabilityDetail: ownRecord ? OWN_RELIABILITY_DETAIL : reliability.detail,
+      reliabilityDetail: reliability.detail,
       confidence: evidence.confidence,
       isCapped: assessment.isCapped,
       capReason: capReasonOf(assessment, ownRecord !== null),
-      limitations: metrics.missingInformation.map((item) => `${item.label}. ${item.whyItMatters}`),
+      limitations: metrics.missingInformation.map((item) => limitationText(item, ownRecord !== null)),
     },
     comparables: {
-      rows: reportComparables(market.data?.comparables ?? [], comps, isDemo, relevance),
+      rows: reportComparables(ownRecord ? [] : market.data?.comparables ?? [], comps, isDemo, relevance),
       impliedLow: rounded(evidence.compRange?.low ?? null),
       impliedHigh: rounded(evidence.compRange?.high ?? null),
-      sourceNote: isDemo ? "Source: Evalative example set." : "Source: RentCast.",
+      sourceNote: comparablesSourceNote(isDemo, lookedUpOn),
     },
     financials: { monthlyRent: assumptions.monthlyRent, acquisition: metrics.acquisition, financing: metrics.financing, yields: metrics.yields },
     rental,
@@ -159,6 +166,7 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
     sources: reportSources({
       valuation: marketData ? { value: marketData.current_avm_value, asOf: marketData.current_avm_as_of } : null,
       comparableCount: liveListings.length,
+      comparablesAsOf: lookedUpOn,
       mortgageRate: mortgageRateFacts(marketData?.mortgage_rate, liveValuationReport?.mortgage_rates),
       rentEstimate: rental.rentEstimate,
       market: liveValuationReport?.market_conditions

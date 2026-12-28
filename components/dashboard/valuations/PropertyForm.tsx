@@ -8,16 +8,19 @@
  * In a valuation that exists, what is typed is saved as each field is left.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { clientOfProperty, type Client } from "../../../lib/clients";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
+import { isSameHome } from "../../../lib/sameHome";
 import { FIRST_YEAR_BUILT, MAX_ADDRESS_LENGTH, MAX_AGENT_LENGTH, MAX_LOCALITY_LENGTH, MAX_ROOMS, type ValuationDetails, type ValuationProperty } from "../../../lib/valuations";
 import ReturnedNote from "../clients/ReturnedNote";
 import { SQFT_RULE, amountText, readRuled, type AmountRule } from "../listings/fields";
 import { SelectField, TextField, type SelectOption } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";
-import { useKeptDraft } from "../useKeptDraft";
+import { useKeptDraft, type Held } from "../useKeptDraft";
+import HomeQuestion, { PUT_BACK } from "./HomeQuestion";
+import { asNewHome, asOldHome, isFilledIn, lostFigures, withReadable } from "./homeChange";
 
 export const ROOMS_RULE: AmountRule = { min: 0, max: MAX_ROOMS, message: "Enter a number, such as 3 or 2.5." };
 const THIS_YEAR = new Date().getFullYear();
@@ -50,6 +53,8 @@ function check(draft: Draft): { details: ValuationDetails; errors: DraftErrors }
 const withChosen = (options: readonly SelectOption[], value: string, label: string): readonly SelectOption[] =>
   value === "" || options.some((option) => option.value === value) ? options : [{ value, label }, ...options];
 
+const homeOf = ({ address, locality }: Pick<ValuationProperty, "address" | "locality">) => ({ title: address, locality });
+
 interface PropertyFormProps {
   start: ValuationDetails;
   records: readonly PropertyRecord[];
@@ -62,8 +67,12 @@ interface PropertyFormProps {
   onCancel: () => void;
   /** Keeps what can be read whenever a field is left. */
   onAutosave?: (details: ValuationDetails) => string | null;
+  /** What is entered for the home in `start`, by name. With another home, the agent is asked about it before anything is saved. */
+  figures?: readonly string[];
+  /** Saves another home, without those figures or with them. */
+  onChangeHome?: (details: ValuationDetails, isCleared: boolean) => string | null;
   isFocusedOnOpen?: boolean;
-  /** For a form that does not save as it goes: what is typed is kept under this name until it is saved (useKeptDraft). */
+  /** What is typed and not saved is kept under this name (useKeptDraft). */
   draftName?: string;
 }
 
@@ -76,36 +85,78 @@ export function withRecord(details: ValuationDetails, record: PropertyRecord | n
   return record === null ? details : check({ ...draftOf({ ...details, propertyId: record.id }), ...fromRecord(record) }).details;
 }
 
-export default function PropertyForm({ start, records, clients, submitLabel, cancelLabel, onSave, onSaved, onCancel, onAutosave, isFocusedOnOpen, draftName }: PropertyFormProps) {
-  const { draft, setDraft, isReturned, isFresh, forget } = useKeptDraft<Draft>(draftName ?? null, () => draftOf(start));
+/** What was typed stays. Every other field is as it is saved now. */
+function onTopOf(now: Draft, { opened, draft }: Held<Draft>): Held<Draft> {
+  const typed = Object.entries(draft).filter(([key, value]) => value !== opened[key as keyof Draft]);
+  return { opened: now, draft: { ...now, ...Object.fromEntries(typed) } };
+}
+
+export default function PropertyForm({ start, records, clients, submitLabel, cancelLabel, onSave, onSaved, onCancel, onAutosave, figures = [], onChangeHome, isFocusedOnOpen, draftName }: PropertyFormProps) {
+  /** With figures entered, the address is another home's than the one they were entered for. */
+  const isAnother = ({ address, locality }: Draft): boolean => figures.length > 0 && address.trim() !== "" && !isSameHome(homeOf(start.property), homeOf({ address, locality }));
+  const { draft, setDraft, isReturned, isFresh, forget } = useKeptDraft<Draft>(draftName ?? null, () => draftOf(start), (typed) => !onAutosave || isAnother(typed), (held) => (onAutosave ? onTopOf(draftOf(start), held) : held));
   const [hasTried, setHasTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The address was left as another home's. Not while it is being typed: every change of one starts as a wrong address. */
+  const [isAsking, setIsAsking] = useState(isReturned);
+  const [answer, setAnswer] = useState("");
+  const answerRef = useRef<HTMLParagraphElement>(null);
   const { details, errors: found } = check(draft);
+  const isMoving = isAnother(draft);
+  const unread = Object.keys(found) as (FigureKey | "address")[];
   // A valuation that exists says at once what it could not keep.
-  const errors = hasTried || onAutosave ? found : {};
+  const errors: DraftErrors = { ...(isAsking && isMoving && { address: "Not saved yet. Answer the question below first." }), ...(hasTried || onAutosave ? found : {}) };
   const isValid = Object.keys(found).length === 0;
   /** Every field that can be read is kept; one that cannot leaves the figure as it was. */
   const autosave = () => {
     if (!onAutosave) return;
-    const unread = (Object.keys(found) as (FigureKey | "address")[]).reduce<Partial<ValuationProperty>>((all, key) => ({ ...all, [key]: start.property[key] }), {});
-    setProblem(onAutosave({ ...details, property: { ...details.property, ...unread } }));
+    setIsAsking(isMoving);
+    if (isMoving) return;
+    const kept = withReadable(details, start, unread);
+    // The old address is back after a question: what another saved property filled in must not stay.
+    const old = isAsking ? asOldHome(kept, start) : kept;
+    if (old !== kept) setDraft(draftOf(old));
+    setProblem(onAutosave(old));
   };
   const set = (key: keyof Draft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
-  const chooseProperty = (id: string) =>
+  const chooseProperty = (id: string) => {
+    const record = records.find((entry) => entry.id === id);
+    setIsAsking(record ? isAnother({ ...draft, ...fromRecord(record) }) : isMoving);
     setDraft((current) => {
-      const record = records.find((entry) => entry.id === id);
       const owner = clientOfProperty(clients, id)?.id;
       return { ...current, ...(record && fromRecord(record)), propertyId: id, clientId: owner ?? current.clientId };
     });
+  };
+  const showAnswer = (text: string) => {
+    setIsAsking(false);
+    setAnswer(text);
+    // The button that was pressed is gone.
+    window.requestAnimationFrame(() => answerRef.current?.focus());
+  };
+  const changeHome = (isCleared: boolean) => {
+    const next = isCleared ? asNewHome(details, start) : withReadable(details, start, unread);
+    const wrong = onChangeHome?.(next, isCleared) ?? null;
+    setProblem(wrong);
+    if (wrong !== null) return;
+    if (isCleared) setDraft(draftOf(next));
+    showAnswer(isCleared ? `Saved. What was entered for ${start.property.address} was removed.${isFilledIn(details, start) ? "" : " Enter the size and rooms of the new home."}` : "Saved. The figures were kept.");
+  };
+  const putBack = () => {
+    setDraft(draftOf(start));
+    setProblem(null);
+    showAnswer(`Nothing was changed. This is still the valuation of ${start.property.address}.`);
+  };
   const save = (): boolean => {
     setHasTried(true);
-    const wrong = isValid ? onSave(details) : FIX_FIELDS;
+    setIsAsking(isMoving);
+    const wrong = isValid && !isMoving ? onSave(details) : FIX_FIELDS;
     setProblem(wrong);
     if (wrong === null) forget();
     return wrong === null;
   };
   const cancel = () => {
-    forget();
+    // A form that saves as it goes is only left, so what waits for an answer stays.
+    if (!onAutosave) forget();
     onCancel();
   };
 
@@ -114,13 +165,15 @@ export default function PropertyForm({ start, records, clients, submitLabel, can
   return (
     <div onBlur={autosave}>
       <StepForm submitLabel={submitLabel} skipLabel={cancelLabel} onSubmit={save} onSaved={onSaved} onNext={cancel} onBack={null} problem={problem} isFocusedOnOpen={isFocusedOnOpen && isFresh}>
-        <ReturnedNote isShown={isReturned} cancelLabel={cancelLabel} />
+        <ReturnedNote isShown={isReturned && (!onAutosave || isMoving)} cancelLabel={onAutosave ? PUT_BACK : cancelLabel} />
         <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
           {propertyOptions.length > 0 && <SelectField label="Saved property (optional)" value={draft.propertyId} onChange={chooseProperty} options={propertyOptions} emptyLabel="None, type it in" hint="Fills in what you saved about it. Check the figures." />}
           <SelectField label="Client (optional)" value={draft.clientId} onChange={set("clientId")} options={clientOptions} emptyLabel="No client" hint={clientOptions.length === 0 ? "Add clients under Pipeline, then choose one here." : "Named on the listing presentation."} />
           <TextField label="Street address" value={draft.address} onChange={set("address")} error={errors.address} maxLength={MAX_ADDRESS_LENGTH} />
           <TextField label="City and state (optional)" value={draft.locality} onChange={set("locality")} maxLength={MAX_LOCALITY_LENGTH} />
         </div>
+        {isAsking && isMoving && <HomeQuestion oldAddress={start.property.address} figures={lostFigures(figures, details, start)} onAnswer={changeHome} onPutBack={putBack} />}
+        <p ref={answerRef} role="status" tabIndex={-1} className={answer === "" || isMoving ? "sr-only" : ""} style={{ ...TYPE.body, color: COLORS.ink }}>{isMoving ? "" : answer}</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5">
           <TextField label="Living area (sq ft)" value={draft.sqft} onChange={set("sqft")} error={errors.sqft} inputMode="decimal" />
           <TextField label="Bedrooms" value={draft.bedrooms} onChange={set("bedrooms")} error={errors.bedrooms} inputMode="decimal" />

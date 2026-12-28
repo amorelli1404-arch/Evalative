@@ -18,7 +18,6 @@ import { buildValuationPresentation } from "../../../lib/valuationPresentation";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
-import { LOOKUP_SOURCE } from "../agency/useListingMarket";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { missingIdentity, useAreaFigures } from "./usePresentation";
 
@@ -44,13 +43,13 @@ export function useValuationPresentation({ content, status }: PresentedValuation
   const record = recordOf(content.propertyId);
   const area = useAreaFigures(record);
   const [generatedOn, setGeneratedOn] = useState(() => new Date());
-  const { market } = area;
+  const { market, source: lookupSource } = area;
   const clientId = content.clientId ?? listing?.clientId ?? null;
   const agent = content.agent || (listing?.agent ?? "");
   const client = clients.find(({ id }) => id === clientId) ?? null;
   const report = useMemo(
-    () => buildValuationPresentation({ content: { ...content, agent }, status, client, branding, marketRecords, lookedUp: market, lookupSource: LOOKUP_SOURCE, today: localDay(generatedOn), generatedOn, isSample }),
-    [content, agent, status, client, branding, marketRecords, market, generatedOn, isSample],
+    () => buildValuationPresentation({ content: { ...content, agent }, status, client, branding, marketRecords, lookedUp: market, lookupSource, today: localDay(generatedOn), generatedOn, isSample }),
+    [content, agent, status, client, branding, marketRecords, market, lookupSource, generatedOn, isSample],
   );
   return {
     report,

@@ -10,60 +10,78 @@
  * Clerk's own, and nothing here changes how signing in works.
  */
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { SignedIn, SignedOut, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { dropSomebodyElsesPush } from "../../lib/browserPush";
 import { BOOK_DEMO } from "../../lib/plan";
 import BrandWordmark from "../BrandWordmark";
 import { Icon } from "./workspace/icons";
 import { COLORS, TYPE } from "./theme";
-import { UPDATES_ANCHOR } from "./UpdatesPanel";
-import { useNotificationsSource } from "./usePropertyData";
+import { useNotificationsSource, type NotificationsSource } from "./usePropertyData";
+
+const NotificationsDialog = dynamic(() => import("./NotificationsDialog"), { ssr: false });
 
 const LOG_IN_STYLE: CSSProperties = { ...TYPE.body, color: COLORS.inkMuted };
 const DEMO_STYLE: CSSProperties = { ...TYPE.body, color: COLORS.ink, fontWeight: 600 };
 
-/** Two seconds or so, for a page that is still loading. */
-const UPDATES_WAIT_FRAMES = 120;
+/** How a link from outside the dashboard, and a browser notification (public/notify-sw.js), ask for the list. */
+const LIST_HASH = "#notifications";
+const OPEN_LIST = "evalative:open-notifications";
 
-/**
- * Opens What has changed at its updates list. On a workspace page it
- * switches view in place (the shell follows the address on popstate);
- * anywhere else it loads the dashboard.
- */
-function openUpdates() {
-  const onWorkspace = document.getElementById("workspace-content") !== null;
-  if (!onWorkspace) {
-    window.location.assign(`/dashboard?view=monitoring#${UPDATES_ANCHOR}`);
-    return;
-  }
-  const url = new URL(window.location.href);
-  url.searchParams.set("view", "monitoring");
-  url.hash = UPDATES_ANCHOR;
-  window.history.pushState(null, "", url);
-  window.dispatchEvent(new PopStateEvent("popstate"));
-  let tries = 0;
-  const scroll = () => {
-    const target = document.getElementById(UPDATES_ANCHOR);
-    if (target) {
-      target.scrollIntoView({ block: "start" });
-      target.focus({ preventScroll: true });
-    }
-    else if (tries++ < UPDATES_WAIT_FRAMES) window.requestAnimationFrame(scroll);
-  };
-  window.requestAnimationFrame(scroll);
+/** Opens the list on arrival at its address, and when a browser notification is pressed while the page is open. */
+function useAskedFromOutside(open: () => void) {
+  useEffect(() => {
+    const openFromAddress = () => {
+      if (window.location.hash !== LIST_HASH) return;
+      // Taken out of the address, or closing the list and loading the page again would bring it back.
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+      open();
+    };
+    const openFromBrowser = (event: MessageEvent) => { if (event.data === OPEN_LIST) open(); };
+    openFromAddress();
+    window.addEventListener("hashchange", openFromAddress);
+    navigator.serviceWorker?.addEventListener("message", openFromBrowser);
+    return () => {
+      window.removeEventListener("hashchange", openFromAddress);
+      navigator.serviceWorker?.removeEventListener("message", openFromBrowser);
+    };
+  }, [open]);
 }
 
-/** A bell with the unread count. Hidden when the updates cannot be read, so it never promises a list that is not there. */
-function UpdatesBell() {
+/** The bell and the list it opens. */
+function Notifications() {
   const updates = useNotificationsSource({ limit: 20 });
-  if (updates.source !== "live") return null;
+  const { refresh } = updates;
+  const [isOpen, setIsOpen] = useState(false);
+  const open = useCallback(() => {
+    setIsOpen(true);
+    void refresh();
+  }, [refresh]);
+  useAskedFromOutside(open);
+  const { userId } = useAuth();
+  useEffect(() => {
+    // Tried again the next time the dashboard opens.
+    if (userId) dropSomebodyElsesPush(userId).catch(() => undefined);
+  }, [userId]);
+  return (
+    <>
+      <Bell updates={updates} onOpen={open} />
+      {isOpen && <NotificationsDialog onClose={() => setIsOpen(false)} />}
+    </>
+  );
+}
+
+/** A bell with the unread count. Without the server's notifications it still opens the list, which says so and keeps what this browser knows. */
+function Bell({ updates, onOpen }: { updates: NotificationsSource; onOpen: () => void }) {
   const unread = updates.data?.unread_count ?? 0;
   return (
     <button
       type="button"
-      onClick={openUpdates}
-      aria-label={unread > 0 ? `Updates, ${unread} new` : "Updates, none new"}
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      aria-label={updates.source !== "live" ? "Notifications" : unread > 0 ? `Notifications, ${unread} new` : "Notifications, none new"}
       className="ws-icon-button relative"
       style={{ width: 44, height: 44, color: unread > 0 ? COLORS.ink : undefined }}
     >
@@ -135,7 +153,7 @@ export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceCo
               </SignInButton>
             </SignedOut>
             <SignedIn>
-              <UpdatesBell />
+              {workspace && <Notifications />}
               <UserButton afterSignOutUrl="/" />
             </SignedIn>
           </nav>

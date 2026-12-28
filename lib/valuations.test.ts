@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { checkRows, guessMapping, readTable, type CsvTable } from "./csvImport";
 import { netSheet } from "./netSheet";
+import { isSameHome } from "./sameHome";
 import { approvalGaps, evidenceOf, valueRange } from "./valuationRange";
-import { addValuation, approveValuation, parseValuations, updateValuation, withComparables, type NewComparable, type Valuation } from "./valuations";
+import { addValuation, approveValuation, homeFigures, parseValuations, updateValuation, withoutHomeFigures, withComparables, type NewComparable, type Valuation } from "./valuations";
 
 const NOW = new Date("2026-12-27T12:00:00Z");
 const TODAY = "2026-12-27";
@@ -28,6 +29,23 @@ describe("value range", () => {
     expect(evidenceOf(withSales(...five.slice(0, 3)), TODAY)?.level).toBe("moderate");
     expect(evidenceOf(withSales(...five.slice(0, 4), sale("5 Oak St", 405_000, { soldOn: null })), TODAY)?.level).toBe("limited");
   });
+});
+
+test("a valuation that turns to another home loses the old figures, not the commission or what was approved", () => {
+  const [approved] = approveValuation([{ ...withSales(sale("1 A St", 400_000)), prices: { low: null, middle: 420_000, high: null }, recommended: "middle", costs: { mortgagePayoff: 210_000, commissionPercent: 5, closingCosts: null, otherCosts: null } }], "v1", TODAY, NOW);
+  expect(homeFigures(approved)).toEqual(["list prices", "mortgage payoff", "1 comparable"]);
+
+  const [moved] = updateValuation([approved], "v1", (current) => ({ ...withoutHomeFigures(current), property: { ...current.property, address: "9 Elm St" } }), NOW);
+  expect(homeFigures(moved)).toEqual([]);
+  expect(moved).toMatchObject({ hasDataRights: false, recommended: null, approvedOn: null, costs: { mortgagePayoff: null, commissionPercent: 5 }, nextSteps: approved.nextSteps });
+  expect(moved.approval?.content.property.address).toBe("18 Test Lane");
+});
+
+test("an address written another way is the same home; another number, unit, city or ZIP code is not", () => {
+  const home = (title: string, locality = "") => ({ title, locality });
+  const old = home("18 Test Lane", "Austin, TX 78701");
+  expect([home("18 test ln"), home("18 Test Ln", "Austin"), home("18 Test Lane, Austin")].map((other) => isSameHome(old, other))).toEqual([true, true, true]);
+  expect([home("19 Test Lane"), home("18 Test Lane Unit 2"), home("18 Test Lane, Lot 5"), home("18 Test Lane", "Dallas, TX"), home("18 Test Lane", "Austin, TX 78702")].map((other) => isSameHome(old, other))).toEqual([false, false, false, false, false]);
 });
 
 test("an approval is taken back by a change to the content, and what was approved is kept", () => {

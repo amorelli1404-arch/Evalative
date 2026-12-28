@@ -9,13 +9,15 @@
 
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
+import { isNotSwitchedOn } from "../../../lib/accountAccess";
 import type { MarketConditions } from "../../../lib/api/client";
 import { formatSignedPercent } from "../../../lib/chartScale";
 import { HISTORY_RANGES, formatMonthLabel, hasEnoughPoints, lastMonths, metricSeries, periodChangePercent, type HistoryMetric } from "../../../lib/marketHistory";
+import { RetryButton } from "../AccountNotice";
 import { Collapse } from "../motion";
 import { METRIC_COPY } from "../marketMetrics";
 import type { PanelProps } from "../PremiumDashboard";
-import { Skeleton, SkeletonShape, SourceLine, UnavailableState } from "../states";
+import { ErrorState, Skeleton, SkeletonShape, SourceLine, UnavailableState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { SectionHeader, TextAction } from "../ui";
 import { useValuationReportSource } from "../usePropertyData";
@@ -117,9 +119,13 @@ export default function LocalMarket({ onNavigate, isSynced }: { onNavigate: Pane
         <Skeleton label="Loading local market figures" variant="rows" rows={3} />
       ) : market ? (
         <MarketRows key={market.zip_code} market={market} />
+      ) : report.error && !isNotSwitchedOn(report.error) ? (
+        <ErrorState message="Could not load the local market figures right now." actions={<RetryButton onRetry={report.refresh} />} />
       ) : (
         <UnavailableState what="Local market figures">
-          {isSynced
+          {report.error
+            ? "Live property data is not switched on."
+            : isSynced
             ? "No listing figures were returned for this property's ZIP code. Nothing is shown in their place."
             : "These come from listing data for the ZIP code of a loaded property. With none open, nothing is shown rather than national figures that say little about one street."}
         </UnavailableState>

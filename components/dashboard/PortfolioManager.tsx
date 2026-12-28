@@ -22,6 +22,7 @@ import SourcedContent from "./SourcedContent";
 import { focusAddressForm } from "./ConnectPropertyCard";
 import { describeRequestError } from "../../lib/api/client";
 import { useDecisionJournalSource, usePortfolioSource } from "./usePropertyData";
+import { AccountSourceLine, LookupDate, useLookupDates, type LookupDates } from "./AccountLookups";
 import { Card, StatGrid, StatTile, signTone } from "./cards";
 import { EmptyState, Skeleton, SkeletonShape } from "./states";
 import { COLORS, TYPE } from "./theme";
@@ -79,7 +80,8 @@ function EvaluationCount({ propertyId }: { propertyId: string }) {
   return <>{isLoading ? "…" : `${entries?.length ?? 0} evaluation${entries?.length === 1 ? "" : "s"}`}</>;
 }
 
-function PropertyName({ property }: { property: PortfolioProperty }) {
+/** `date` is left out for sample data, which was never looked up. */
+function PropertyName({ property, date }: { property: PortfolioProperty; date?: string | null }) {
   return (
     <>
       {property.address_line1}, {property.city}, {property.state}
@@ -88,6 +90,7 @@ function PropertyName({ property }: { property: PortfolioProperty }) {
           {property.data_sync_status === "pending" ? "Loading" : "Update failed"}
         </span>
       )}
+      {date !== undefined && property.data_sync_status === "synced" && <LookupDate date={date} />}
     </>
   );
 }
@@ -101,9 +104,9 @@ function CashFlow({ value }: { value: number | null }) {
 const money = (value: number | null) => (value !== null ? formatCurrency(value) : "—");
 const estimate = (value: number | null) => (value !== null ? formatEstimate(value) : "—");
 
-function portfolioColumns(onGroupChange?: GroupChangeHandler): DataTableColumn<PortfolioProperty>[] {
+function portfolioColumns(onGroupChange?: GroupChangeHandler, dateOf?: LookupDates["dateOf"]): DataTableColumn<PortfolioProperty>[] {
   return [
-    { key: "property", label: "Property", isRowHeader: true, minWidth: 220, cell: (p) => <PropertyName property={p} /> },
+    { key: "property", label: "Property", isRowHeader: true, minWidth: 220, cell: (p) => <PropertyName property={p} date={dateOf?.(p.property_id)} /> },
     { key: "group", label: "Group", minWidth: 130, color: COLORS.inkMuted, cell: (p) => (onGroupChange ? <GroupField property={p} onGroupChange={onGroupChange} /> : p.portfolio_group ?? "Ungrouped") },
     { key: "value", label: "Current value", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.current_value) },
     { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.estimated_equity) },
@@ -131,11 +134,11 @@ export default function PortfolioManager() {
   return (
     <Card titleId="portfolio-title" title="Portfolio" description="Every property saved to your account: total value, equity, rental income and cash flow.">
       <SourcedContent sourced={sourced} subject="your portfolio" skeleton={LOADING} onNavigate={focusAddressForm}>
-        {(portfolio) =>
+        {(portfolio, isDemo) =>
           portfolio.properties.length === 0 ? (
             <EmptyState title="No properties saved to your account yet">Analyze an address in the form above and it appears here.</EmptyState>
           ) : (
-            <PortfolioSummaryView portfolio={portfolio} onGroupChange={sourced.canWrite ? sourced.setPortfolioGroup : undefined} />
+            <PortfolioSummaryView portfolio={portfolio} isDemo={isDemo} onGroupChange={sourced.canWrite ? sourced.setPortfolioGroup : undefined} />
           )
         }
       </SourcedContent>
@@ -167,22 +170,25 @@ function PortfolioTotals({ portfolio }: { portfolio: PortfolioSummary }) {
 
 interface PortfolioSummaryViewProps {
   portfolio: PortfolioSummary;
+  isDemo: boolean;
   /** Left out for sample data, where nothing can be saved. */
   onGroupChange?: GroupChangeHandler;
 }
 
-function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryViewProps) {
+function PortfolioSummaryView({ portfolio, isDemo, onGroupChange }: PortfolioSummaryViewProps) {
+  const { dateOf, oldest } = useLookupDates();
   return (
     <div className="flex flex-col gap-6">
       <PortfolioTotals portfolio={portfolio} />
       <div className={printTable.fitsPaper}>
         <DataTable
           caption="Saved properties"
-          columns={portfolioColumns(onGroupChange)}
+          columns={portfolioColumns(onGroupChange, isDemo ? undefined : dateOf)}
           rows={portfolio.properties}
           rowKey={(p) => p.property_id}
           minWidth={PORTFOLIO_TABLE_MIN_WIDTH_PX}
         />
+        {!isDemo && <AccountSourceLine className="mt-3" oldest={oldest} />}
         {onGroupChange && (
           <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
             Click a property&apos;s group field to label it (e.g. &quot;Rentals&quot;). It is saved as soon as you click away.

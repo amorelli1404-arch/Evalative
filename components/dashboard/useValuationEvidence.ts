@@ -9,7 +9,9 @@
  *   - a connected, synced property with a real AVM -> the AVM value, its
  *     confidence and its low/high range (RentCast);
  *   - otherwise -> the estimate implied by the included comparables (real
- *     RentCast comps once connected, the labelled sample set before).
+ *     RentCast comps once connected, the labelled sample set before);
+ *   - a home typed in by hand -> no comparables and no estimate, until its
+ *     address is looked up.
  * Comparable-implied range is reported in both cases.
  *
  * Confidence scale: the backend sends the AVM confidence as a fraction from
@@ -26,7 +28,7 @@
 
 import { toConfidenceFraction, toConfidencePercent } from "../../lib/confidenceScale";
 import { isFigureEntered } from "../../lib/enteredFigures";
-import { DEFAULT_ASSUMPTIONS, recalculateEstimateFromComps } from "../../lib/premiumTypes";
+import { DEFAULT_ASSUMPTIONS, recalculateEstimateFromComps, type CompProperty } from "../../lib/premiumTypes";
 import { calculateCompImpliedRange, type CompImpliedRange } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { useOpenProperty } from "./workspace/useOpenProperty";
@@ -47,6 +49,7 @@ export interface ValuationEvidence {
   compRange: CompImpliedRange | null;
   compEstimate: number | null;
   usingRealAvm: boolean;
+  /** The sample property itself. A home typed in by hand is not one: its figures are the reader's. */
   isSampleData: boolean;
   /** A real property is open but its price is still the untouched starting figure, so no verdict on it means anything. */
   isStartingPrice: boolean;
@@ -60,11 +63,19 @@ export interface ValuationEvidence {
   sourceLabel: string;
 }
 
+const NO_COMPS: CompProperty[] = [];
+
+/** What a typed-in home needs before it can have an estimate. */
+export function noEstimateStep(canConnect: boolean): string {
+  return canConnect ? "Look the address up, or start a valuation." : "Start a valuation with comparables you choose.";
+}
+
 export function useValuationEvidence(): ValuationEvidence {
-  const { assumptions, comps, connectedProperty } = useAssumptions();
+  const { assumptions, comps: workspaceComps, connectedProperty } = useAssumptions();
   const { propertyId, property, marketData, syncFailed, rentEstimate } = connectedProperty;
   const { ownRecord } = useOpenProperty();
   const isOwn = ownRecord !== null;
+  const comps = isOwn ? NO_COMPS : workspaceComps;
   const { canConnect } = useWorkspace();
 
   const isSynced = property?.data_sync_status === "synced";
@@ -82,6 +93,8 @@ export function useValuationEvidence(): ValuationEvidence {
   const scaledTo = isStartingArea ? ", scaled to a starting size because the living area is not known" : "";
   const sourceLabel = usingRealAvm
     ? "Computer estimate from RentCast for this address."
+    : isOwn
+      ? `No estimate yet. ${noEstimateStep(canConnect)}`
     : compEstimate === null
       ? propertyId
         ? "No comparables available or included for this address, so no estimate is shown."
@@ -109,7 +122,7 @@ export function useValuationEvidence(): ValuationEvidence {
     compRange,
     compEstimate,
     usingRealAvm,
-    isSampleData: !propertyId,
+    isSampleData: !propertyId && !isOwn,
     isStartingPrice: isUntouchedOwn || (Boolean(propertyId) && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && avmValue === null),
     isStartingRent: isUntouchedRent && (isOwn || (isSynced && rentEstimate === null)),
     isStartingArea,

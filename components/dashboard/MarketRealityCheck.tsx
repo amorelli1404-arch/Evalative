@@ -8,17 +8,20 @@
  */
 
 import type { ReactNode } from "react";
-import type { ValuationReport } from "../../lib/api/client";
+import { isNotSwitchedOn } from "../../lib/accountAccess";
+import type { TrendSeries, ValuationReport } from "../../lib/api/client";
 import { checkAppreciation, checkInterestRate, type AppreciationCheck, type RateCheck } from "../../lib/marketRealityCheck";
+import { endSentence } from "../../lib/sentence";
 import { formatAsOf } from "../../lib/sourceMeta";
+import { RetryButton } from "./AccountNotice";
 import { useAssumptions } from "./AssumptionsContext";
 import { Card } from "./cards";
-import { StatusDot } from "./states";
+import RateCredit from "./RateCredit";
+import { ErrorState, SourceLine, StatusDot } from "./states";
 import { COLORS, TYPE } from "./theme";
 import { SourceNote } from "./ui";
 import { useValuationReportSource } from "./usePropertyData";
 
-const withFullStop = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 const pct = (v: number) => `${v >= 0 ? "" : "−"}${Math.abs(v).toFixed(1)}%`;
 
 const APPRECIATION_VERDICT: Record<AppreciationCheck["position"], { text: string; color: string }> = {
@@ -64,19 +67,31 @@ function Comparison({ label, value, references, verdict, children }: ComparisonP
         <StatusDot color={verdict.color} size={VERDICT_DOT_PX} />
         {verdict.text}
       </p>
-      <SourceNote>{children}</SourceNote>
+      {children}
     </div>
   );
+}
+
+const LIVE_TITLE = "Reality check: your figures against public data";
+const RATE_LIMITATION = "A national average for borrowers with strong credit; a lender's quote can differ";
+
+/** One line for each index: a census tract's is yearly and a metro area's quarterly, so they end on different days. */
+function PriceIndexSources({ series, attribution }: { series: { name: string; trend: TrendSeries | null }[]; attribution: string }) {
+  const shown = series.flatMap(({ name, trend }) => (trend === null ? [] : [{ name, asOf: trend.points[trend.points.length - 1]?.period_end }]));
+  return <>{shown.map(({ name, asOf }, index) => <SourceLine key={name} source={`FHFA House Price Index, ${name}`} asOf={asOf} limitation={index === shown.length - 1 ? attribution : null} />)}</>;
 }
 
 /** Presentational. Exported so it can be shown with a captured response. */
 export function MarketRealityPanel({
   report, appreciationPercent, interestRatePercent, isDemo = false,
 }: { report: ValuationReport; appreciationPercent: number; interestRatePercent: number; isDemo?: boolean }) {
-  const metroName = report.location.metro_name ?? (report.price_trend.metro?.geography === "state" ? "This state" : "This metro area");
+  const { neighborhood, metro, attribution } = report.price_trend;
+  const isState = metro?.geography === "state";
+  const metroName = report.location.metro_name ?? (isState ? "This state" : "This metro area");
+  const rateWeek = report.mortgage_rates?.points[report.mortgage_rates.points.length - 1]?.week_ending ?? null;
   const appreciation = checkAppreciation(appreciationPercent, {
-    neighborhood: report.price_trend.neighborhood ? { ...report.price_trend.neighborhood, name: "This census tract" } : null,
-    metro: report.price_trend.metro ? { ...report.price_trend.metro, name: metroName } : null,
+    neighborhood: neighborhood ? { ...neighborhood, name: "This census tract" } : null,
+    metro: metro ? { ...metro, name: metroName } : null,
   });
   const rate = checkInterestRate(interestRatePercent, report.mortgage_rates);
   if (!appreciation && !rate) return null;
@@ -84,7 +99,7 @@ export function MarketRealityPanel({
   return (
     <Card
       titleId="reality-check-title"
-      title={isDemo ? "Reality check: your figures against sample market figures" : "Reality check: your figures against public data"}
+      title={isDemo ? "Reality check: your figures against sample market figures" : LIVE_TITLE}
       tag={isDemo ? "Sample data" : undefined}
     >
       {/* Split by the room in the card, which is half the page on wide screens. */}
@@ -96,7 +111,9 @@ export function MarketRealityPanel({
             references={appreciation.references.map((reference) => ({ label: reference.label, value: pct(reference.value) }))}
             verdict={APPRECIATION_VERDICT[appreciation.position]}
           >
-            {report.price_trend.attribution}
+            {isDemo
+              ? <SourceNote>{endSentence(attribution)}</SourceNote>
+              : <PriceIndexSources attribution={attribution} series={[{ name: "this census tract", trend: neighborhood }, { name: report.location.metro_name ?? (isState ? "this state" : "this metro area"), trend: metro }]} />}
           </Comparison>
         )}
         {rate && (
@@ -109,7 +126,7 @@ export function MarketRealityPanel({
             ]}
             verdict={RATE_VERDICT[rate.position]}
           >
-            {withFullStop(report.mortgage_rates?.attribution ?? "")} A national average for borrowers with strong credit; a lender's quote can differ.
+            <RateCredit asOf={rateWeek} limitation={RATE_LIMITATION} sampleCredit={isDemo ? report.mortgage_rates?.attribution : undefined} />
           </Comparison>
         )}
       </div>
@@ -117,11 +134,18 @@ export function MarketRealityPanel({
   );
 }
 
-/** Container: shows nothing until a connected property's report has loaded; the sample property uses labelled demo figures. */
+/** Container: shows nothing until a connected property's report has loaded, and says so when it could not be; the sample property uses labelled demo figures. */
 export default function MarketRealityCheck() {
   const { assumptions } = useAssumptions();
-  const { data: valuationReport, isDemo } = useValuationReportSource();
-  if (!valuationReport) return null;
+  const { data: valuationReport, isDemo, error, refresh } = useValuationReportSource();
+  if (!valuationReport) {
+    if (!error || isNotSwitchedOn(error)) return null;
+    return (
+      <Card titleId="reality-check-title" title={LIVE_TITLE}>
+        <ErrorState message="Could not load the public data right now." actions={<RetryButton onRetry={refresh} />} />
+      </Card>
+    );
+  }
   return (
     <MarketRealityPanel
       report={valuationReport}

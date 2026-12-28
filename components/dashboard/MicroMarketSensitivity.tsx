@@ -5,7 +5,6 @@ import SourcedContent from "./SourcedContent";
 import { ProjectedCornerLabel } from "./charts/shared";
 import TrendChart from "./charts/TrendChart";
 import { useValuationReportSource } from "./usePropertyData";
-import { endSentence } from "../../lib/sentence";
 import { Card, Notice, TONE, signTone } from "./cards";
 import { COLORS, FONT_FAMILY, METRIC_COLOR, TYPE } from "./theme";
 import { calculateMicroMarketSensitivity } from "../../lib/premiumTypes";
@@ -13,8 +12,9 @@ import type { MortgageRateHistory } from "../../lib/api/client";
 import { summarizeRateHistory } from "../../lib/publicMarketData";
 import { formatAsOf } from "../../lib/sourceMeta";
 import { useAssumptions } from "./AssumptionsContext";
-import { EngineHeader, RangeField, SourceNote, StatRow, formatSignedCurrency, signedPercent } from "./ui";
+import { EngineHeader, RangeField, StatRow, formatSignedCurrency, signedPercent } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
+import RateCredit from "./RateCredit";
 
 function signedPoints(value: number | null): string {
   if (value === null) return "Not available";
@@ -47,7 +47,7 @@ export default function MicroMarketSensitivity({ onNavigate }: PanelProps) {
   return (
     <div>
       {HEADER}
-      <SourcedContent sourced={sourced} subject="mortgage rate history" lines={3} onNavigate={onNavigate}>
+      <SourcedContent sourced={sourced} subject="mortgage rate history" isForAnyHome lines={3} onNavigate={onNavigate}>
         {({ mortgage_rates: rates }, isDemo) =>
           rates && rates.points.length > 0 ? (
             <RateTracking rates={rates} homeValue={assumptions.homeValue} isDemo={isDemo} />
@@ -73,7 +73,7 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
 
   return (
     <div className="grid lg:grid-cols-2 gap-4 items-start">
-      <Card titleId="rate-history-title" title="30-year mortgage rate over time" description={`The national average over the last ${rates.points.length} weeks.`}>
+      <Card titleId="rate-history-title" title="30-year mortgage rate over time" tag={isDemo ? "Sample data" : undefined} description={`The national average over the last ${rates.points.length} weeks.`}>
         <div className="mb-4">
           <TrendChart
             points={rates.points.map((p) => ({ label: formatWeek(p.week_ending), value: p.rate_percent }))}
@@ -87,7 +87,7 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
         <StatRow label={`Current rate (week ending ${formatAsOf(summary.latestWeek) ?? summary.latestWeek})`} value={`${summary.currentRatePercent.toFixed(2)}%`} />
         <StatRow label="Change over 4 weeks" value={signedPoints(summary.change4wPctPoints)} color={changeColor(summary.change4wPctPoints)} />
         <StatRow label={`Change over ${rates.points.length} weeks`} value={signedPoints(summary.change52wPctPoints)} color={changeColor(summary.change52wPctPoints)} />
-        <div className="mt-3"><SourceNote>{endSentence(rates.attribution)}</SourceNote></div>
+        <RateCredit className="mt-3" asOf={summary.latestWeek} sampleCredit={isDemo ? rates.attribution : undefined} />
       </Card>
 
       <Card titleId="rate-effect-title" title="What it could do to the price" tag={isDemo ? "Sample data" : "Estimate"}>

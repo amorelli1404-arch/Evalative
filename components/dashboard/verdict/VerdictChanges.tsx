@@ -89,7 +89,7 @@ export default function VerdictChanges({ assessment, changes, isOwnFigures }: Ve
       </div>
       {isOwnFigures && (
         <p className="mt-4" style={{ ...TYPE.caption, color: COLORS.ochre }}>
-          {ASSESSMENT_MAX_POINTS.valuation} of the {TOTAL_POINTS} points compare the price with sample comparables, so the values here, the price above all, are only examples.
+          {ASSESSMENT_MAX_POINTS.valuation} of the {TOTAL_POINTS} points compare the price with an estimated value. This home has none yet, so they are left out.
         </p>
       )}
     </Card>

@@ -136,6 +136,66 @@ describe("the agency's shared records", () => {
     expect(ann.session.getStatus()).toMatchObject({ unsaved: 0, refused: null, clash: null });
   });
 
+  test("two people changing one valuation's comparables keep both additions, and one that was removed stays removed", async () => {
+    const server = fakeServer();
+    const key = (account: string) => `evalative.valuations.v1:${account}`;
+    const [valuation] = sampleAgency("2026-12-27").valuations;
+    const [first] = valuation.comparables;
+    const ann = await openFor("ann", server.api);
+    ann.session.setItem(key("ann"), JSON.stringify([valuation]));
+    await ann.session.sync();
+    const ben = await openFor("ben", server.api);
+    const read = ({ session }: typeof ann, account: string) => parseValuations(session.getItem(key(account)))[0].comparables;
+    const write = (who: typeof ann, account: string, comparables: typeof valuation.comparables) => who.session.setItem(key(account), JSON.stringify([{ ...valuation, comparables }]));
+    write(ann, "ann", [...read(ann, "ann").slice(1), { ...first, id: "from-ann", address: "1 First Demo Court" }]);
+    write(ben, "ben", [...read(ben, "ben"), { ...first, id: "from-ben", address: "2 Second Demo Court" }]);
+    await ann.session.sync();
+    await ben.session.sync();
+    await ann.session.sync();
+
+    const ids = read(ann, "ann").map(({ id }) => id);
+    expect([...ids].sort()).toEqual([...valuation.comparables.slice(1).map(({ id }) => id), "from-ann", "from-ben"].sort());
+    expect(read(ben, "ben").map(({ id }) => id)).toEqual(ids);
+    expect(ben.session.getStatus().clash).toBeNull();
+
+    // The same home from the same file is kept once.
+    const same = { ...first, address: "3 Third Demo Court" };
+    write(ann, "ann", [...read(ann, "ann"), { ...same, id: "ann-same" }]);
+    write(ben, "ben", [...read(ben, "ben"), { ...same, id: "ben-same" }]);
+    await ann.session.sync();
+    await ben.session.sync();
+    expect(read(ben, "ben").filter(({ address }) => address === same.address).map(({ id }) => id)).toEqual(["ann-same"]);
+    expect(ben.session.getStatus().clash).toBeNull();
+
+    // She turned it to another home, which lets go of them all, while he added one for the old home.
+    await ann.session.sync();
+    write(ann, "ann", []);
+    write(ben, "ben", [...read(ben, "ben"), { ...first, id: "too-late", address: "4 Fourth Demo Court" }]);
+    await ann.session.sync();
+    await ben.session.sync();
+    expect(ben.session.getStatus().clash).not.toBeNull();
+  });
+
+  test("a page nobody can see asks for nothing by itself, and still sends what was changed", async () => {
+    const server = fakeServer();
+    const listRecords = vi.fn(server.api.listRecords);
+    let isHidden = true;
+    const session = new SharedSession({ accountId: "ann", agencyId: "a1", api: { ...server.api, listRecords }, browser: fakeBrowser(), onRemoteChange: () => undefined, isHidden: () => isHidden });
+    await session.open();
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(listRecords).toHaveBeenCalledTimes(1);
+
+    session.setItem(clientsKey("ann"), JSON.stringify(added([], "Rivera", "one")));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(server.records.size).toBe(1);
+
+    isHidden = false;
+    await session.sync();
+    const asked = listRecords.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(46_000);
+    expect(listRecords.mock.calls.length).toBe(asked + 1);
+  });
+
   test("somebody who was removed keeps nothing of the agency's", async () => {
     const server = fakeServer();
     const ann = await openFor("ann", server.api);

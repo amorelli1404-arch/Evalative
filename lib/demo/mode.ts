@@ -58,6 +58,12 @@ export interface AccountListState {
    * joined to a real one.
    */
   relatedListHasRealData?: boolean;
+  /**
+   * True when a request for the reader's own list was made and failed. Example
+   * rows never stand in for it: the section shows the error and "Try again".
+   * A service that is not switched on makes no request, so it is not a failure.
+   */
+  hasFailed?: boolean;
 }
 
 /**
@@ -65,13 +71,13 @@ export interface AccountListState {
  * decision journal). Real data always wins, including a real empty list:
  * a signed-in user with nothing saved yet sees their own empty state and
  * can still create things. Demo appears only when no property is connected
- * and the real request settled without data (signed-out preview, or the
- * service cannot be reached). While the request is loading nothing is
- * shown, so demo rows never flash before real ones.
+ * and no request was made for a list of the reader's own (the public sample
+ * dashboard). While the request is loading, or once it has failed, nothing
+ * is shown, so demo rows never pass for real ones.
  */
 export function resolveAccountListSource(state: AccountListState): DataSource {
   if (state.hasRealData) return "live";
-  if (hasPropertyId(state.propertyId) || state.relatedListHasRealData) return "none";
+  if (hasPropertyId(state.propertyId) || state.relatedListHasRealData || state.hasFailed) return "none";
   return state.isLoading ? "none" : "demo";
 }
 

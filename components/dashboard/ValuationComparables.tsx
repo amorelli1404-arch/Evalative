@@ -17,9 +17,10 @@ import { rowsFromComparableSales, type ComparableRow } from "../../lib/comparabl
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { buildMapListings, listingsKey } from "../../lib/mapListings";
 import ComparablesTable from "./ComparablesTable";
+import LookupLine from "./LookupLine";
 import { DEMO_MAP_NOTE, DEMO_SUBJECT_LABEL, LazyComparableSalesMap, MAP_FRAME } from "./MarketMapExplorer";
 import { MapKey } from "./marketParts";
-import { SourceLine, UnavailableState } from "./states";
+import { UnavailableState } from "./states";
 import { COLORS, TYPE } from "./theme";
 import { Disclosure } from "./ui";
 import { useRelevanceContext } from "./usePropertyData";
@@ -28,6 +29,8 @@ interface ValuationComparablesProps {
   comparables: ComparableSale[];
   subjectLatitude: number | null;
   subjectLongitude: number | null;
+  /** The day the listings were looked up. */
+  asOf: string | null;
   isDemo: boolean;
 }
 
@@ -70,7 +73,7 @@ function shownRow(container: HTMLElement | null, id: string): HTMLElement | unde
   return Array.from(container?.querySelectorAll<HTMLElement>(`[data-comparable-id="${id}"]`) ?? []).find((element) => element.offsetParent !== null);
 }
 
-export default function ValuationComparables({ comparables, subjectLatitude, subjectLongitude, isDemo }: ValuationComparablesProps) {
+export default function ValuationComparables({ comparables, subjectLatitude, subjectLongitude, asOf, isDemo }: ValuationComparablesProps) {
   // Ids are positions in the returned list, so the choice only counts for the listings it was made from.
   const [selection, setSelection] = useState<{ id: string; key: string } | null>(null);
   const key = listingsKey(buildMapListings(comparables, []));
@@ -116,7 +119,7 @@ export default function ValuationComparables({ comparables, subjectLatitude, sub
       onSelect={hasMap ? handleRowSelect : undefined}
       footer={
         <div>
-          <SourceLine source="RentCast valuation response" limitation="Prices are listing prices, not confirmed sale prices" isDemo={isDemo} />
+          <LookupLine source="RentCast comparable listings" asOf={asOf} limitation="Asking prices, not confirmed sale prices" isDemo={isDemo} />
           <Disclosure summary="How a listing's relevance is described">
             <ul className="list-disc pl-5 flex flex-col gap-1">
               {describeRelevanceRules(relevance.options).map((rule) => <li key={rule}>{rule}</li>)}

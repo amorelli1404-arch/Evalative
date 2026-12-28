@@ -11,9 +11,10 @@
 import { nearestFirst, rowsFromComparableSales } from "../../lib/comparableRows";
 import { Card } from "./cards";
 import ListingRow, { figuresFromRow } from "./ListingRow";
+import LookupLine from "./LookupLine";
 import type { TabKey } from "./PremiumDashboard";
 import SourcedContent from "./SourcedContent";
-import { Skeleton, SourceLine } from "./states";
+import { Skeleton } from "./states";
 import { COLORS, TYPE } from "./theme";
 import { TextAction } from "./ui";
 import { useMarketDataSource } from "./usePropertyData";
@@ -43,7 +44,7 @@ export default function ClosestComparables({ onNavigate }: { onNavigate: (tab: T
                     <li key={row.id} className="flex py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}><ListingRow listing={figuresFromRow(row)} hasMark={false} /></li>
                   ))}
                 </ul>
-                <SourceLine className="mt-2" source="RentCast valuation response" limitation="Asking prices, not confirmed sale prices" />
+                <LookupLine className="mt-2" source="RentCast comparable listings" asOf={data.current_avm_as_of} limitation="Asking prices, not confirmed sale prices" />
               </>
             );
           }}
