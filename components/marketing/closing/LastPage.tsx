@@ -46,7 +46,7 @@ function House() {
 }
 
 export default function LastPage() {
-  const primary = buttonProps("gold");
+  const primary = buttonProps("main");
   const second = buttonProps("outlineDark");
 
   /** The footer's links to a place on this page take the focus there, as the header's do. In the capture phase: next/link must not have gone there yet. */

@@ -31,7 +31,7 @@ type FooterLink = { label: string; href: string };
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Product",
-    links: [{ label: "How it works", href: "/#how-it-works" }, { label: "Pricing", href: "/pricing" }, SEE_SAMPLE, BOOK_DEMO],
+    links: [{ label: "Our purpose", href: "/#our-purpose" }, { label: "Pricing", href: "/pricing" }, SEE_SAMPLE, BOOK_DEMO],
   },
   {
     title: "Company",

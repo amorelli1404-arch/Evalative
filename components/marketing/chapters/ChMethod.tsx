@@ -2,13 +2,13 @@
 
 // components/marketing/chapters/ChMethod.tsx
 //
-// Chapter "How it works". Night, over the lights of Los Angeles.
+// Chapter "Our purpose". Night, over the lights of Los Angeles.
 //
-//   ChapterFrame #how-it-works
+//   ChapterFrame #our-purpose
 //     the city behind the whole chapter; it pulls back from a few streets
 //       to the whole basin
-//     Methodology: the opener with the three steps, and the button to the
-//       sample dashboard
+//     Methodology: the purpose, the three questions with their answers, and
+//       the link to how it works
 
 import ChapterBackdrop from "./ChapterBackdrop";
 import ChapterFrame from "./ChapterFrame";
@@ -18,7 +18,7 @@ const PULL_BACK = { from: 2.2, origin: "44% 62%", settle: "-20%" };
 
 export default function ChMethod() {
   return (
-    <ChapterFrame id="how-it-works" backdrop={<ChapterBackdrop photo="city" zoom={PULL_BACK} />}>
+    <ChapterFrame id="our-purpose" backdrop={<ChapterBackdrop photo="city" zoom={PULL_BACK} />}>
       <Methodology />
     </ChapterFrame>
   );

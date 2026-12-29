@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { answerTo, LONGEST } from "../../components/assistant/conversation";
 import { GROUP_LABELS, startersFor, TOPICS, topicOf } from "../../components/assistant/topics";
@@ -170,7 +171,9 @@ describe("the answers themselves", () => {
         if (!("href" in link) || link.href.startsWith("mailto:")) continue;
         const [path, anchor] = link.href.split("#");
         expect(pages, `${id} -> ${link.href}`).toContain(path);
-        if (anchor) expect(isChapterId(anchor), `${id} -> ${link.href}`).toBe(true);
+        if (!anchor) continue;
+        const there = path === "/" ? isChapterId(anchor) : readFileSync(`app${path}/page.tsx`, "utf8").includes(`id="${anchor}"`);
+        expect(there, `${id} -> ${link.href}`).toBe(true);
       }
     }
   });

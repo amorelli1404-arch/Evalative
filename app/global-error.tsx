@@ -39,7 +39,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               <p style={{ margin: "20px 0 0", font: "17px/1.6 system-ui, sans-serif", color: "#e6dccf" }}>Something went wrong while opening it. Try again, or go to the homepage.</p>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 28px", marginTop: 32 }}>
-              <button type="button" onClick={reset} style={{ ...ACTION, padding: "0 28px", border: 0, borderRadius: 999, backgroundColor: "#d4af37", color: GROUND, cursor: "pointer" }}>Try again</button>
+              <button type="button" onClick={reset} style={{ ...ACTION, padding: "0 28px", border: 0, borderRadius: 999, backgroundColor: LIGHT, color: "#152466", cursor: "pointer" }}>Try again</button>
               <a href="/" style={TEXT_LINK}>Go to the homepage</a>
               <a href={SEE_SAMPLE.href} style={TEXT_LINK}>{SEE_SAMPLE.label}</a>
             </div>

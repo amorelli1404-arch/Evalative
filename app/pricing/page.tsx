@@ -45,7 +45,7 @@ export default function PricingPage() {
       <EveningSection hour="dusk" photo="lakeHouse" labelledBy="page-title" className="pricing-open">
         <PageOpener title="One plan for your whole agency." lede={<p>Your clients, listings and valuations in one dashboard. {PLAN_LINE}. {PLAN_CUSTOM_LINE}.</p>}>
           {/* Below 1280px the header has no button of its own (nav.css). */}
-          <Link href={BOOK_DEMO.href} {...buttonProps("gold", "pricing-open__ask")}>
+          <Link href={BOOK_DEMO.href} {...buttonProps("main", "pricing-open__ask")}>
             <span>{BOOK_DEMO.label}</span>
           </Link>
           <ul role="list" className="pricing-facts">
@@ -81,7 +81,7 @@ export default function PricingPage() {
           </h2>
           <p className="lede">Tell us about your agency and we reply by email. Or look around the sample dashboard now, without an account.</p>
           <div className="pricing-end__ways">
-            <Link href={BOOK_DEMO.href} {...buttonProps("gold")}>
+            <Link href={BOOK_DEMO.href} {...buttonProps("main")}>
               <span>{BOOK_DEMO.label}</span>
             </Link>
             <DashboardLink href={SEE_SAMPLE.href} className="text-link">

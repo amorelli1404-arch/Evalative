@@ -23,7 +23,7 @@ test("the skip link shows for the keyboard only, not after a click on a page lin
 
 test("links to a chapter stop with its name below the header", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  for (const id of ["pricing", "how-it-works"]) {
+  for (const id of ["pricing", "our-purpose"]) {
     await page.locator(`[data-site-header] a[href="/#${id}"], footer a[href="/#${id}"]`).first().evaluate((el: HTMLElement) => el.click());
     await expect.poll(() => page.locator(`#${id}`).evaluate((el) => Math.abs(el.getBoundingClientRect().top)), { timeout: 15_000 }).toBeLessThan(3);
     const clear = await page.evaluate((id) => document.getElementById(`${id}-title`)!.getBoundingClientRect().top - document.querySelector(".header-pill")!.getBoundingClientRect().bottom, id);

@@ -27,7 +27,7 @@ import "../../components/marketing/page/about.css";
  * about people, history or numbers of customers.
  *
  *   a house at dusk   the promise
- *   dark ground       what it is, the parts of the dashboard, from client to listing, the words of the trade, how figures are treated
+ *   dark ground       what it is, the parts of the dashboard, how it works from client to listing, the words of the trade, how figures are treated
  *   Long Beach        how Evalative earns money
  *   dark ground       what it is not
  *   the farmhouse     the demo and the sample dashboard
@@ -131,10 +131,10 @@ function Parts() {
 
 function Steps() {
   return (
-    <section aria-labelledby="steps-title" className="wrap about-steps">
+    <section id="how-it-works" aria-labelledby="steps-title" className="wrap about-steps">
       <div className="about-steps__text">
         <h2 id="steps-title" className="title">
-          <LineReveal text="From client to listing" start={IN_VIEW} />
+          <LineReveal text="How it works" start={IN_VIEW} />
         </h2>
         <StaggerRise as="ol" role="list">
           {/* The dashboard's own Help page shows the same way. */}
@@ -230,7 +230,7 @@ function Invitation() {
         <div>
           <p className="lede">Tell us about your agency and we reply by email. Or open the sample dashboard now, without an account.</p>
           <div className="about-end__ways">
-            <Link href={BOOK_DEMO.href} {...buttonProps("gold")}>
+            <Link href={BOOK_DEMO.href} {...buttonProps("main")}>
               <span>{BOOK_DEMO.label}</span>
             </Link>
             <DashboardLink href={SEE_SAMPLE.href} className="text-link">
@@ -251,7 +251,7 @@ export default function AboutPage() {
         <StaggerRise className="wrap about-lead">
           <p data-rise="">Owners who want to sell ask their agent two things: what is my home worth, and why? Evalative helps your agents answer both, with figures the owner can check.</p>
           <div data-rise="">
-            <p>It is made for real estate agencies in the United States.</p>
+            <p>It is made only for real estate agencies, in the United States.</p>
             <p>All your agents work from the same clients, listings and valuations, each with their own login.</p>
           </div>
         </StaggerRise>

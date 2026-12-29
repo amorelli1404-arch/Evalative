@@ -22,7 +22,7 @@ import "./evening.css";
  *
  * Order (numbers come from the array order in chapters/chapters.ts):
  *   cover (Hero)     Los Angeles at first light, unnumbered, with the status line
- *   1 how-it-works   ChMethod      from comparable sales to three list prices
+ *   1 our-purpose   ChMethod      what it is for: the questions an agency gets
  *   2 dashboard      ChDashboard   pages of the sample dashboard
  *   3 agency         ChAgency      one workspace for the whole agency
  *   4 pricing        ChPricing     the one plan

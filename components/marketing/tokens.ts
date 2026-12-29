@@ -1,7 +1,7 @@
 // components/marketing/tokens.ts
 //
 // Design tokens for the public marketing site (components/marketing/*).
-// Brand: white, ink #1A1A1A, gold #D4AF37 and the logo's navy #152466, set in
+// Brand: the logo's navy #152466, ivory, ink #1A1A1A and fine lines in gold #D4AF37, set in
 // Cormorant Garamond (the logo's own letters, headings) and Montserrat (text).
 //
 // Contrast (WCAG 2.2, computed): ink on white 17.4:1, inkMuted on white

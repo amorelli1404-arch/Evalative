@@ -2,19 +2,27 @@ import { SAMPLE_PRICES, SAMPLE_VALUATION } from "../lib/marketingValuation";
 import { BOOK_DEMO, SEE_SAMPLE } from "../lib/plan";
 import { expect, isMobileProject, scrollToY, test } from "./fixtures";
 
-// The cover: one photo, the name standing flat in its sky, one gold button, one glass card.
-test("one gold button, and the header's own is filled only once the cover's is covered", async ({ page }, info) => {
+// The cover: one photo, the name standing flat in its sky, one main button, one glass card.
+test("one main button, and the header's own is filled only once the cover's is covered", async ({ page }, info) => {
   await page.goto("/");
   const cover = page.locator("#top");
-  await expect(cover.locator(".mk-btn--gold")).toHaveCount(1);
+  await expect(cover.locator(".mk-btn--main")).toHaveCount(1);
   await expect(cover.locator(".cover-word svg")).toBeVisible();
   const header = page.locator("[data-site-header]");
   await expect(header).toHaveAttribute("data-top", "");
   if (isMobileProject(info)) return;
-  const filled = () => header.locator(".header-cta").evaluate((el) => getComputedStyle(el).backgroundColor === "rgb(212, 175, 55)");
+  // Navy while the bar stands on the light sky, ivory once it stands on the evening.
+  const filled = () => header.locator(".header-cta").evaluate((el) => ["rgb(21, 36, 102)", "rgb(255, 250, 240)"].includes(getComputedStyle(el).backgroundColor));
   expect(await filled()).toBe(false);
   await page.evaluate(() => window.scrollTo({ top: innerHeight * 1.1, behavior: "instant" }));
   await expect.poll(filled).toBe(true);
+});
+
+test("the first screen says what Evalative is and who it is for", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Real Estate Software for Agencies/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Advanced real estate software for agencies\.\s*$/);
+  await expect(page.getByText("For real estate agencies only")).toBeInViewport();
 });
 
 test("the cover stays while the first chapter slides over it, and the name becomes the logo", async ({ page }, info) => {
@@ -80,11 +88,11 @@ test("the first screen always carries the large name, whatever the window", asyn
 test("with the keyboard on the logo, nothing else stands in its place", async ({ page }, info) => {
   test.skip(info.project.name.startsWith("webkit"), "Tab skips links in WebKit");
   await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator(".cover-corners")).toBeVisible();
+  await expect(page.locator(".cover-for")).toBeVisible();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(page.locator(".header-logo")).toBeFocused();
-  await expect(page.locator(".cover-corners")).toBeHidden();
+  await expect(page.locator(".cover-for")).toBeHidden();
 });
 
 test("a press on a button the chapter half covers stays where it is, and counts", async ({ page }, info) => {
@@ -194,7 +202,7 @@ test("the cover is flat layers, nothing is drawn on a canvas", async ({ page }) 
 });
 
 test("a browser that writes dates another way keeps the page", async ({ page }) => {
-  // The corner's sunrise once took the whole page down where en-CA dates read 12/21/2026 (ICU 72).
+  // The sunrise under the cover once took the whole page down where en-CA dates read 12/21/2026 (ICU 72).
   await page.addInitScript(() => {
     const real = Object.getOwnPropertyDescriptor(Intl.DateTimeFormat.prototype, "format")!;
     Object.defineProperty(Intl.DateTimeFormat.prototype, "format", { ...real, get: () => () => "12/21/2026" });
@@ -205,7 +213,7 @@ test("a browser that writes dates another way keeps the page", async ({ page }) 
   await page.goto("/");
   await page.waitForTimeout(800);
   await expect(page.locator("#hero-title")).toBeVisible();
-  await expect(page.locator(".cover-corners p").last()).toBeHidden();
+  await expect(page.locator(".cover-sunrise")).toBeHidden();
 });
 
 test.describe("reduced motion", () => {

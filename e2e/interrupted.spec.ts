@@ -16,7 +16,7 @@ test("a press while the wheel still glides takes one there", async ({ page }, in
   await page.waitForTimeout(500); // the smoothing is there
   await page.mouse.move(700, 450);
   // A turn of the wheel, and the press 250ms later, before the glide has run out.
-  for (const [name, id] of [["How it works", "how-it-works"], ["Pricing", "pricing"]]) {
+  for (const [name, id] of [["Our purpose", "our-purpose"], ["Pricing", "pricing"]]) {
     await page.mouse.wheel(0, 200);
     await page.waitForTimeout(250);
     await page.locator(".header-nav").getByRole("link", { name, exact: true }).evaluate((el: HTMLElement) => el.click());
@@ -61,11 +61,11 @@ test("a press before the page has loaded still arrives at its chapter", async ({
   });
   await page.goto("/", { waitUntil: "commit" });
   await ready(page);
-  await page.locator('#site-links a[href="/#how-it-works"]').evaluate((el: HTMLElement) => el.click());
+  await page.locator('#site-links a[href="/#our-purpose"]').evaluate((el: HTMLElement) => el.click());
   await page.waitForTimeout(250);
   expect(await page.evaluate(() => document.readyState)).not.toBe("complete");
   release();
-  await expect.poll(() => offTop(page, "how-it-works"), { timeout: 12_000 }).toBeLessThan(40);
+  await expect.poll(() => offTop(page, "our-purpose"), { timeout: 12_000 }).toBeLessThan(40);
 });
 
 test("after a resize the name on the cover moves as it does in a fresh window", async ({ page }, info) => {

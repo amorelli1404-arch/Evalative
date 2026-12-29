@@ -9,7 +9,7 @@ import { useMotionOK } from "../motion/useMotionOK";
 /**
  * components/marketing/method/usePinnedScene.ts
  *
- * The part of "How it works" that stands still while its three steps change.
+ * The part of "Our purpose" that stands still while its three questions change.
  * CSS does the standing still (method.css, position: sticky, only with
  * html.motion-ok and only in a window with room for it). This measures whether
  * the words fit that window, and says which step it is: from the scroll position itself (light/clock.ts). The wheel
@@ -26,8 +26,7 @@ const ROOM = "(min-width: 1024px) and (min-height: 720px), (min-width: 1180px) a
 /** Where in the scene the second and the third step begin, and where a click on each step goes. */
 const BEGINS = [0, 0.33, 0.67];
 const RESTS = [0.12, 0.5, 0.88];
-/** The sheets of the scene: not those in the folds of a phone. */
-const SHEETS = ".method-steps > li > .method-show > .method-sheet";
+const SHEETS = ".method-sheet";
 
 /** Whether the intro, the steps and the tallest sheet fit one window. Large browser text may not. */
 function fits(scene: HTMLElement): boolean {

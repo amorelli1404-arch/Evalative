@@ -70,7 +70,7 @@ export default function DashboardSample() {
   const sheetRef = useRef<HTMLDivElement>(null);
   useSeen(sheetRef, 0.05); // it rises as soon as its edge is in view
   useMeasuredAgain(sheetRef); // the texts are not equally long
-  const second = buttonProps("outlineDark"); // the gold one is "Book a demo", in the header
+  const second = buttonProps("outlineDark"); // the main one is "Book a demo", in the header
 
   return (
     <div ref={sheetRef} className="board-sheet glass">

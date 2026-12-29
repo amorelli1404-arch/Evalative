@@ -139,13 +139,13 @@ test.describe("in its final state", () => {
   }
 });
 
-test("the three steps of the method keep AA contrast while the scene holds still", async ({ page }, info) => {
+test("the three questions of the purpose keep AA contrast while the scene holds still", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the scene holds still from 1024px");
   await page.goto("/", { waitUntil: "load" });
   await page.addStyleTag({ content: HIDE_TEXT });
-  const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
+  const { top, vh } = await page.locator("#our-purpose").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   await scrollToY(page, top - vh * 0.5, 900); // the title's entrance
-  for (const [at, step] of [[0.12, "Enter the sales nearby."], [0.5, "Adjust for the differences."], [0.88, "Set the price with your client."]] as const) {
+  for (const [at, step] of [[0.12, "Why this price?"], [0.5, "What if we ask for more?"], [0.88, "Who is looking after this client?"]] as const) {
     await scrollToY(page, top + vh * at, 1100);
     await expect(page.locator(".method-steps [aria-current=step]")).toContainText(step);
     expect(await weakText(page)).toEqual([]);
@@ -162,7 +162,7 @@ test.describe("the cover", () => {
       await page.goto("/", { waitUntil: "load" });
       await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" +
           // The corner's lines come with motion only; here they are measured too, without the menu on them.
-          "[data-site-header]{display:none!important}.cover-corners{display:block!important}" });
+          "[data-site-header]{display:none!important}.cover-for{display:block!important}" });
       await expect.poll(() => page.locator("#top .cover-box img").evaluateAll((all) => all.length === 1 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
       expect(await measure(page, ".cover", 0)).toEqual([]);
       expect(measured).toBeGreaterThan(2);

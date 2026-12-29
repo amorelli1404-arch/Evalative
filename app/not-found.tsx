@@ -27,7 +27,7 @@ export default function NotFound() {
             </h1>
             <p className="lede page-open__lede">The link may be out of date, or the address may have a typo.</p>
             <div className="page-open__more nowhere__ways">
-              <Link href="/" {...buttonProps("gold")}>
+              <Link href="/" {...buttonProps("main")}>
                 <span>Go to the homepage</span>
               </Link>
               <DashboardLink href={SEE_SAMPLE.href} className="text-link">

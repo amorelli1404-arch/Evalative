@@ -106,10 +106,10 @@ a:focus-visible {
     border: 1px solid ButtonText;
   }
 }
-.mk-btn--gold {
-  border: 1px solid #D4AF37;
-  background-color: #D4AF37;
-  color: #1A1A1A;
+.mk-btn--main {
+  border: 1px solid transparent;
+  background-color: #FFFAF0;
+  color: #152466;
 }
 .mk-btn:disabled {
   cursor: not-allowed;

@@ -1,6 +1,6 @@
 // scripts/build-link-preview-words.mjs
 //
-// The second step of the link preview: writes the site's promise onto the
+// The second step of the link preview: writes the cover's headline onto the
 // picture of the cover that scripts/build-link-preview.mjs makes. The words are
 // drawn as outlines of the site's own heading typeface, so nothing has to be
 // installed. Run it again when the picture or the words change:
@@ -20,7 +20,7 @@ const COVER = path.join(ROOT, "public/brand/link-preview.jpg");
 const OUT = path.join(ROOT, "public/brand/link-preview-words.jpg");
 const TYPEFACE = path.join(ROOT, "public/fonts/cormorant/CormorantGaramond-latin.woff2");
 
-const WORDS = "Win the listing with a price you can defend.";
+const WORDS = "Advanced real estate software for agencies.";
 const SIZE = { width: 1200, height: 630 };
 const TEXT_WIDTH = 1040;
 const BASELINE = 556;

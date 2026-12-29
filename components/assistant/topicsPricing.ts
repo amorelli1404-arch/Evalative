@@ -9,6 +9,7 @@ import { whenServiceIsOn } from "../../lib/api/config";
 import { SEE_SAMPLE } from "../../lib/plan";
 import { EVIDENCE_LEVELS, MIN_SALES } from "../../lib/valuationRange";
 import { MAX_VALUATION_COMPARABLES, VALUATION_STEPS, type ValuationStep } from "../../lib/valuations";
+import { HOW_IT_WORKS } from "../marketing/site-header/navItems";
 import { faq, type Topic } from "./topicParts";
 
 export const START: readonly Topic[] = [
@@ -118,7 +119,7 @@ export const PRICING: readonly Topic[] = [
     group: "pricing",
     asks: ["how does it work", "how does evalative work", "how do i make a valuation", "how do i start a cma", "steps of a valuation", "the seven steps", "price a home", "set a price for a listing", "how do you calculate the value", "make a comparative market analysis"],
     list: VALUATION_STEPS.map(({ key, label }, index) => ({ term: `${index + 1}. ${label}`, text: STEP_TEXT[key] })),
-    links: [{ label: "Open Valuations", view: "valuations" }, { label: "See how it works", href: "/#how-it-works" }],
+    links: [{ label: "Open Valuations", view: "valuations" }, HOW_IT_WORKS],
     next: ["import-sales", "adjustments", "three-list-prices", "can-i-export-a-report"],
   },
   {

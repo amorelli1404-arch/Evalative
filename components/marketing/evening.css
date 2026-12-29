@@ -2,7 +2,7 @@
 
    The whole site speaks the language of its cover: a real photograph from edge
    to edge, the team's letters large on it, one sheet of dark glass where there
-   is something to read, one gold button. The homepage is one day: first light on
+   is something to read, one ivory button. The homepage is one day: first light on
    the cover, the evening through the chapters, midnight at the end.
 
    Shared parts. Everything else belongs to its chapter's own file.
@@ -22,6 +22,9 @@
   --gold: #d4af37;
   --gold-text: #eccb6a; /* on dark: 11:1 on the ground */
   --navy: #152466;
+  --button: #fffaf0; /* the main button: the logo's navy on ivory, 13:1; the other way round on a light ground (nav.css) */
+  --button-ink: #152466;
+  --button-hover: #e9e0cf;
   --ink: #1a1a1a;
   --light: #fffaf0;
   --soft: #e6dccf;
@@ -142,10 +145,10 @@
   box-shadow: none;
   transition: transform 160ms var(--ease-ui), background-color 200ms ease, color 200ms ease, border-color 200ms ease;
 }
-.evening .mk-btn--gold {
+.evening .mk-btn--main {
   border-color: transparent;
-  background-color: var(--gold);
-  color: var(--ink);
+  background-color: var(--button);
+  color: var(--button-ink);
 }
 .evening .mk-btn:active {
   transform: scale(0.97);
@@ -158,8 +161,8 @@
   .evening .mk-btn:hover:active {
     transform: scale(0.97);
   }
-  .evening .mk-btn--gold:hover {
-    background-color: #e3c25a;
+  .evening .mk-btn--main:hover {
+    background-color: var(--button-hover);
   }
   .evening .mk-btn--outlineDark:hover {
     background-color: rgb(255 250 240 / 0.12) !important;

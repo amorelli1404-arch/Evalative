@@ -1,14 +1,13 @@
 // components/marketing/chapters/chapters.ts
 //
-// THE single source for the homepage chapters: for real estate agencies, how a
-// price is built first, then the dashboard, the whole agency, the plan and the
-// questions. The names are the menu's own (site-header/navItems.ts), so that a
+// THE single source for the homepage chapters: what Evalative is for first,
+// then the dashboard, the whole agency, the plan and the questions. The names are the menu's own (site-header/navItems.ts), so that a
 // link and the place it leads to are called the same. The chapter number ("01"), the count ("of 05"), the rail labels, the
 // header chapter label, the mobile menu list and every opener's text all
 // read from this array. Numbers come from ARRAY ORDER: to move a chapter,
 // move its entry (and swap the wrapper in HomePageContent).
 //
-// Order: cover (hero, unnumbered) -> 01 how-it-works -> 02 dashboard
+// Order: cover (hero, unnumbered) -> 01 our-purpose -> 02 dashboard
 // -> 03 agency -> 04 pricing -> 05 faq.
 //
 // Wording: short, plain and sure of itself, spoken to the agent; the owner is
@@ -20,7 +19,7 @@
 
 import { PLAN_CUSTOM_LINE, PLAN_LINE } from "../../../lib/plan";
 
-export type ChapterId = "how-it-works" | "dashboard" | "agency" | "pricing" | "faq";
+export type ChapterId = "our-purpose" | "dashboard" | "agency" | "pricing" | "faq";
 export type ChapterTheme = "ivory" | "white" | "ink";
 /** One day: first light on the cover, the evening through the chapters, midnight at the end. */
 export type ChapterHour = "dawn" | "ember" | "dusk" | "blue" | "night" | "deep" | "late" | "midnight";
@@ -41,9 +40,9 @@ export interface ChapterDef {
 
 export const CHAPTERS: readonly ChapterDef[] = [
   {
-    id: "how-it-works",
-    name: "How it works",
-    promise: "Price a listing in three steps. Start with homes that sold nearby, and end with a price you can explain line by line.",
+    id: "our-purpose",
+    name: "Our purpose",
+    promise: "We help real estate agencies explain every price with proof, and keep track of every client.",
     theme: "ink",
     hour: "deep",
     layout: "split",

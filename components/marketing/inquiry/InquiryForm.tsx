@@ -121,7 +121,7 @@ export default function InquiryForm() {
   }, [state]);
 
   const { values } = checkInquiry(draft);
-  const gold = buttonProps("gold");
+  const main = buttonProps("main");
 
   const change = (field: InquiryField, value: string) => {
     const next = { ...draft, [field.name]: value };
@@ -183,7 +183,7 @@ export default function InquiryForm() {
       {DESTINATION.by === "email" ? (
         <p className="inquiry__note">The button writes an email to {DESTINATION.address} for you. You look it over and press Send.</p>
       ) : null}
-      <button type="submit" aria-disabled={state === "sending" ? true : undefined} className={gold.className} style={gold.style}>
+      <button type="submit" aria-disabled={state === "sending" ? true : undefined} className={main.className} style={main.style}>
         <span>{isByEmail ? "Write the email for me" : state === "sending" ? "Sending\u2026" : "Send my request"}</span>
       </button>
       {state === "failed" ? (

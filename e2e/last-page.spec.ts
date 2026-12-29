@@ -119,10 +119,10 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 test("a footer link to a place on the page takes the keyboard there", async ({ page }, info) => {
   test.skip(info.project.name.startsWith("webkit"), "Tab skips links in WebKit");
   await page.goto("/", { waitUntil: "load" });
-  await page.locator("#site-links").getByRole("link", { name: "How it works" }).focus();
+  await page.locator("#site-links").getByRole("link", { name: "Our purpose" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#how-it-works-title")).toBeFocused({ timeout: 15_000 });
-  await expect(page.locator("#how-it-works")).toBeInViewport();
+  await expect(page.locator("#our-purpose-title")).toBeFocused({ timeout: 15_000 });
+  await expect(page.locator("#our-purpose")).toBeInViewport();
 });
 
 test("it names the place in its photo, and its second button opens the sample dashboard", async ({ page }) => {

@@ -42,7 +42,7 @@ export default function FaqPage() {
               See it for yourself.
             </h2>
             <div className="faq-end__ways">
-              <Link href={BOOK_DEMO.href} {...buttonProps("gold")}>
+              <Link href={BOOK_DEMO.href} {...buttonProps("main")}>
                 <span>{BOOK_DEMO.label}</span>
               </Link>
               <DashboardLink href={SEE_SAMPLE.href} className="text-link">

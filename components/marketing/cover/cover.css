@@ -206,28 +206,25 @@ html.motion-ok .cover-card {
   /* The ground a little darker where the copy stands (AA on every screen shape). */
   background: linear-gradient(0deg, rgb(18 11 14 / 0.5), rgb(18 11 14 / 0.36) calc(var(--copy) - 40px), rgb(18 11 14 / 0) calc(var(--copy) + 50px));
 }
-/* Where the photo is and when the sun rises there today: in the logo's place,
-   which is empty while the large name is on the screen. */
-.cover-corners {
+/* Who the software is for: in the logo's place, which is empty while the large
+   name is on the screen. */
+.cover-for {
   position: absolute;
   left: max(var(--edge), calc((100vw - 1296px) / 2 + 26px));
-  top: 18px;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: #1a1a1a;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.cover-corners p {
+  top: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
   white-space: nowrap;
+  color: #1a1a1a;
 }
 @media (min-width: 1280px) {
-  .cover-corners {
-    top: 25px;
+  .cover-for {
+    top: 32px;
   }
 }
 /* The logo is there from the start without JS or with reduced motion. */
-html:not(.motion-ok) .cover-corners {
+html:not(.motion-ok) .cover-for {
   display: none;
 }
 
@@ -572,7 +569,7 @@ html.motion-ok .cover-card__mark {
 }
 
 /* The logo comes back for the keyboard: it stands in the same place. */
-html:has(.header-logo:focus-visible) .cover-corners {
+html:has(.header-logo:focus-visible) .cover-for {
   display: none;
 }
 
@@ -622,7 +619,7 @@ html:has(.header-logo:focus-visible) .cover-corners {
     color: #1a1a1a;
   }
   .cover-box,
-  .cover-corners,
+  .cover-for,
   .cover-card__tabs,
   .cover-card__bar {
     display: none;

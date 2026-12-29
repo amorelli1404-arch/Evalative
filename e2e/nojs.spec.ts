@@ -36,7 +36,7 @@ test("no-JS: no rail, and the menu's links are there", async ({ page }, info) =>
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator("[data-progress-rail]")).toBeHidden();
-  for (const href of ["/#how-it-works", "/#dashboard", "/#pricing", "/faq", "/about"]) {
+  for (const href of ["/#our-purpose", "/#dashboard", "/#pricing", "/faq", "/about"]) {
     await expect(page.locator(`.header-nav a[href="${href}"]`)).toBeVisible();
   }
 });

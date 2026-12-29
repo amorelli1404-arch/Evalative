@@ -216,7 +216,7 @@ html:not(.js) :is(.auth__loading, .auth__blank) {
   border-color: var(--gold-text);
   outline: 1px solid var(--gold-text);
 }
-/* One gold pill, the others in outline. */
+/* One ivory pill, the others in outline. */
 .auth .cl-rootBox :is(.cl-formButtonPrimary, .cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton) {
   min-height: 52px;
   border-radius: 999px;
@@ -227,8 +227,8 @@ html:not(.js) :is(.auth__loading, .auth__blank) {
 }
 .auth .cl-rootBox .cl-formButtonPrimary {
   border: 0;
-  color: var(--ink);
-  background: var(--gold);
+  color: var(--button-ink);
+  background: var(--button);
 }
 .auth .cl-rootBox .cl-formButtonPrimary::after {
   display: none;
@@ -252,7 +252,7 @@ html:not(.js) :is(.auth__loading, .auth__blank) {
 }
 @media (hover: hover) and (pointer: fine) {
   .auth .cl-rootBox .cl-formButtonPrimary:hover {
-    background: #e3c25a;
+    background: var(--button-hover);
   }
   .auth .cl-rootBox :is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton):hover {
     border-color: var(--light);

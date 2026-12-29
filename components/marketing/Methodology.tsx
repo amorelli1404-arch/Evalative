@@ -1,22 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useRef } from "react";
-import { SEE_SAMPLE } from "../../lib/plan";
-import DashboardLink from "./DashboardLink";
 import MethodScene from "./method/MethodScene";
 import { useStaggerRise } from "./motion/StaggerRise";
+import { HOW_IT_WORKS } from "./site-header/navItems";
 import { buttonProps } from "./ui";
 import "./method.css";
 
 /**
  * components/marketing/Methodology.tsx
  *
- * Chapter "How it works": how a price is built. The wrapper
+ * Chapter "Our purpose": what the software is for. The wrapper
  * (chapters/ChMethod.tsx) supplies the section and the photo of the city.
  *
- *   MethodScene   the opener and the three steps
- *   The way on    one line: what the result is and isn't, and the button to
- *                 the sample dashboard
+ *   MethodScene   the purpose and three questions with their answers
+ *   The way on    one line: what a valuation is and isn't, and the button to
+ *                 how it works, step by step (/about)
  */
 
 export default function Methodology() {
@@ -31,12 +31,12 @@ export default function Methodology() {
         <div className="wrap">
           <div data-rise="" className="method-part">
             <p>
-              <strong>What you get is a comparative market analysis.</strong> It is an estimate, only as good as the sales you put in. It isn&apos;t an
+              <strong>Every valuation is a comparative market analysis.</strong> It is an estimate, only as good as the sales you put in. It isn&apos;t an
               appraisal.
             </p>
-            <DashboardLink href={SEE_SAMPLE.href} className={button.className} style={button.style}>
-              <span>{SEE_SAMPLE.label}</span>
-            </DashboardLink>
+            <Link href={HOW_IT_WORKS.href} className={button.className} style={button.style}>
+              <span>{HOW_IT_WORKS.label}</span>
+            </Link>
           </div>
         </div>
       </div>

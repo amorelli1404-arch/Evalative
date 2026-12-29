@@ -16,7 +16,7 @@ import { flyTo } from "../marketing/light/scroll";
 
 /** What each stop is for. The names are the chapters' own. */
 const ABOUT: Record<ChapterId, string> = {
-  "how-it-works": "How to price a listing. You bring the sales and give a reason for each adjustment. Evalative works out the value range.",
+  "our-purpose": "What Evalative is for: three questions every agency hears, and how your agents answer them.",
   dashboard: "Five pages of the sample dashboard, from today's list to the presentation for your client. It opens without an account, and you can type in your own figures.",
   agency: "Your agents share clients, listings and valuations, and your presentations and reports carry your agency's name and logo.",
   pricing: `One plan: ${PLAN_LINE}. ${PLAN_CUSTOM_LINE}. To start, book a demo.`,

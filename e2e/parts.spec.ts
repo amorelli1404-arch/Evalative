@@ -4,7 +4,7 @@ import { dashboardHref } from "../components/marketing/dashboard/links";
 import { DASHBOARD_VIEWS } from "../components/marketing/dashboard/views";
 import { SEE_SAMPLE } from "../lib/plan";
 
-// The parts one can press: the steps of "How it works", the pages of the dashboard and the questions.
+// The parts one can press: the questions of "Our purpose", the pages of the dashboard and the questions.
 
 test("dashboard: each tab shows its own page of the dashboard, also after quick presses, and opens that page", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
@@ -29,34 +29,39 @@ test("dashboard: each tab shows its own page of the dashboard, also after quick 
   await expect(page).toHaveURL(/\/sample-dashboard\?view=presentation/);
 });
 
-test("how it works: the scene holds still, turns with the scroll and with a press", async ({ page }, info) => {
+test("our purpose: the scene holds still, turns with the scroll and with a press", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   if (isMobileProject(info)) {
     await expect(page.locator(".method-steps button")).toHaveCount(0);
-    await scrollElementToTop(page, "#how-it-works", 0, 600);
+    await scrollElementToTop(page, "#our-purpose", 0, 600);
     const steps = page.locator(".method-steps > li");
     await expect(steps).toHaveCount(3);
-    // The numbers of the first two steps are a press away, the value range is there at once.
-    for (const i of [0, 1]) {
-      const sheet = steps.nth(i).locator(".method-sheet").locator("visible=true");
-      await expect(steps.nth(i).locator(".method-step__text")).toBeVisible();
-      await expect(sheet).toHaveCount(0);
-      await steps.nth(i).getByText("See the sample numbers").click();
-      await expect(sheet).toHaveCount(1);
-      await expect(sheet).toContainText("Sample data");
+    for (const step of await steps.all()) {
+      await expect(step.locator(".method-step__text")).toBeVisible();
+      await expect(step.locator(".method-sheet li")).toHaveCount(3);
     }
-    await expect(steps.nth(2).locator(".method-sheet")).toBeVisible();
-    await expect(steps.nth(2).locator("summary")).toHaveCount(0);
     return;
   }
-  const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
+  const { top, vh } = await page.locator("#our-purpose").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   const now = page.locator(".method-steps [aria-current=step]");
-  for (const [at, step] of [[0.12, "Enter the sales nearby."], [0.5, "Adjust for the differences."], [0.88, "Set the price with your client."]] as const) {
+  for (const [at, step] of [[0.12, "Why this price?"], [0.5, "What if we ask for more?"], [0.88, "Who is looking after this client?"]] as const) {
     await scrollToY(page, top + vh * at, 700);
     await expect(now).toContainText(step);
   }
   await page.locator(".method-steps button").first().click();
-  await expect(now).toContainText("Enter the sales nearby.");
+  await expect(now).toContainText("Why this price?");
+});
+
+test("our purpose has no sample figures, and leads to how it works on About", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const chapter = page.locator("#our-purpose");
+  expect(await chapter.textContent()).not.toMatch(/sample|\$\d/i);
+  await chapter.getByRole("link", { name: "See how it works" }).click();
+  await expect(page).toHaveURL(/\/about#how-it-works$/);
+  const title = page.getByRole("heading", { level: 2, name: "How it works" });
+  await expect(title).toBeInViewport({ ratio: 1 });
+  const bar = await page.locator("[data-site-header]").evaluate((el) => el.getBoundingClientRect().bottom);
+  await expect.poll(async () => (await title.boundingBox())!.y).toBeGreaterThan(bar - 1);
 });
 
 test("questions: one opens, turns round while it moves, and closes for good", async ({ page }) => {

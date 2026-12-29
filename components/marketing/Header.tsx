@@ -14,7 +14,7 @@ import AccountLink from "./site-header/AccountLink";
 import { ChapterBar, RunningHead } from "./site-header/ChapterMarks";
 import MainNav from "./site-header/MainNav";
 import MobileMenu from "./site-header/MobileMenu";
-import { useCoverButtonGone, useGoingDown, useGoldInView, useHourUnderBar, useLinger, useScrolled } from "./site-header/headerHooks";
+import { useCoverButtonGone, useGoingDown, useMainButtonInView, useHourUnderBar, useLinger, useScrolled } from "./site-header/headerHooks";
 import type { Follow } from "./site-header/navItems";
 import { useHeaderPanel } from "./site-header/useHeaderPanel";
 import "./nav.css";
@@ -77,7 +77,7 @@ interface HeaderProps {
  * and the bar comes with it (nav.css, cover/useCoverMotion.ts): light with the
  * navy logo over the bright sky, dark glass over everything after it.
  *
- * "Book a demo" is an outline while the cover's own button or another gold one
+ * "Book a demo" is an outline while the cover's own button or another main one
  * of the page is on the screen: never two filled buttons at once.
  *
  * Below 1280px (xl), where the ProgressRail is not shown, the bar carries a
@@ -102,7 +102,7 @@ export default function Header({ overlay = false, evening }: HeaderProps) {
   const active = home ? activeId : null;
   const hour = useHourUnderBar(home || Boolean(evening), evening ?? "dawn");
   const coverButtonGone = useCoverButtonGone(home);
-  const goldInView = useGoldInView();
+  const mainButtonInView = useMainButtonInView();
   const scrolled = useScrolled(home);
   const [goingDown, setGoingDown] = useGoingDown(home);
   const follow = useFollow(home);
@@ -153,7 +153,7 @@ export default function Header({ overlay = false, evening }: HeaderProps) {
           ) : null}
 
           <MainNav pathname={pathname} active={active} follow={follow} />
-          <HeaderAccount filled={coverButtonGone && !goldInView} />
+          <HeaderAccount filled={coverButtonGone && !mainButtonInView} />
 
           <button
             ref={toggleRef}

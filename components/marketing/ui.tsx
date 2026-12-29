@@ -76,10 +76,10 @@ export function StatusTag({ tone, onDark = false, children, className = "" }: { 
   );
 }
 
-type ButtonVariant = "gold" | "ink" | "outlineLight" | "outlineDark";
+type ButtonVariant = "main" | "ink" | "outlineLight" | "outlineDark";
 
 const BUTTON_STYLE: Record<ButtonVariant, CSSProperties> = {
-  gold: {}, // globals.css .mk-btn--gold
+  main: {}, // globals.css .mk-btn--main
   ink: { backgroundColor: C.ink, color: C.white, border: `1px solid ${C.ink}` },
   outlineLight: { backgroundColor: "transparent", color: C.ink, border: `1px solid ${C.ink}` },
   outlineDark: { backgroundColor: "transparent", color: C.onDark, border: "1px solid rgba(247,245,239,0.45)" },

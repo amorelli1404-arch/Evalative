@@ -35,13 +35,13 @@ const portrait = (name: string) => ({ src: `/photos/${name}-mobile-1080x1920.jpg
 export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
   // Jonathan Ikemura, Unsplash. /about.
   kitchen: { src: "/photos/kitchen-evening-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 40%", fpMobile: "50% 50%", mobile: portrait("kitchen-evening") },
-  // Clay Banks, Unsplash, Eldred, NY. 01 "How it works", beside the scene, and /about. The house number is retouched out.
+  // Clay Banks, Unsplash, Eldred, NY. 01 "Our purpose", beside the scene, and /about. The house number is retouched out.
   farmhouse: { src: "/photos/farmhouse-evening-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("farmhouse-evening") },
   // Roberto Nickson, Unsplash, Malibu, CA. 02 "The dashboard".
   living: { src: "/photos/dining-malibu-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 40%", fpMobile: "50% 50%", mobile: portrait("dining-malibu") },
   // Naomi August, Unsplash. /pricing and /about.
   facade: { src: "/photos/shingle-dusk-2400.jpg", width: 2400, height: 1548, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("shingle-dusk") },
-  // Kevin Wu, Unsplash, Los Angeles. 01 "How it works".
+  // Kevin Wu, Unsplash, Los Angeles. 01 "Our purpose".
   city: { src: "/photos/la-night-2400.jpg", width: 2400, height: 1248, fpDesktop: "30% 60%", fpMobile: "50% 50%", mobile: portrait("la-night") },
   // Logan Voss, Unsplash, Long Beach, CA, at dusk (scripts/build-independence.py). 03 "For your agency".
   dusk: { src: "/photos/long-beach-dusk-2400.jpg", width: 2400, height: 1440, fpDesktop: "50% 30%", fpMobile: "50% 30%", mobile: portrait("long-beach-dusk") },

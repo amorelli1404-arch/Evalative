@@ -1,14 +1,14 @@
 // lib/clerk-appearance.ts
 //
-// Clerk's forms and menus on the dark ground of the site: ivory type, gold for
-// what one presses. Set once on ClerkProvider (app/layout.tsx), so the "Log in"
+// Clerk's forms and menus on the dark ground of the site: ivory type, and the
+// site's ivory button with navy letters. Set once on ClerkProvider (app/layout.tsx), so the "Log in"
 // window in the header looks like the sheet on /sign-in
 // (components/marketing/page/about/ClerkForm.tsx).
 
 export const CLERK_APPEARANCE = {
   variables: {
-    colorPrimary: "#d4af37",
-    colorTextOnPrimaryBackground: "#1a1a1a",
+    colorPrimary: "#fffaf0",
+    colorTextOnPrimaryBackground: "#152466",
     colorText: "#fffaf0",
     colorTextSecondary: "#e6dccf",
     colorNeutral: "#fffaf0",

@@ -5,7 +5,6 @@ import { useRef, type CSSProperties } from "react";
 import { BOOK_DEMO, SEE_SAMPLE } from "../../lib/plan";
 import { AskLink } from "../assistant/AskButton";
 import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "./brand/outlines";
-import CornerDetails from "./cover/CornerDetails";
 import DawnPhoto from "./cover/DawnPhoto";
 import SampleCard from "./cover/SampleCard";
 import { useCoverMotion } from "./cover/useCoverMotion";
@@ -18,9 +17,10 @@ import "./cover/cover.css";
  * components/marketing/Hero.tsx
  *
  * The cover: Los Angeles at first light, with the team's name standing flat in
- * the open sky above the city, as wide as the page. One gold button (book a
+ * the open sky above the city, as wide as the page. One ivory button (book a
  * demo), the sample dashboard as an outlined one beside it, a quiet link to the
- * site's helper, one glass card with the sample valuation, two corner details.
+ * site's helper, one glass card with the sample valuation. The corner, the headline and the
+ * line under it say first what Evalative is and who it is for.
  *
  * Back to front, all in .cover-box (cover.css has the geometry):
  *   1. the photo; its sky runs out into the colour behind it (cover/DawnPhoto.tsx)
@@ -30,9 +30,8 @@ import "./cover/cover.css";
  * Everything is in the server's HTML; useCoverMotion only moves it.
  */
 
-const HEADLINE = ["Win the listing with", "a price you can defend."];
-/** Says first what Evalative is, for anybody who has never heard of it. */
-const SUPPORT = "Software for real estate agencies. It turns nearby sales into a value range, three list prices and a presentation for your client.";
+const HEADLINE = ["Advanced real estate", "software for agencies."];
+const SUPPORT = "Your agents price a listing with proof, present it to the client and keep every lead, client and listing in one place.";
 
 const REST_SCRIPT = "document.documentElement.style.setProperty('--cover-rest',Math.min(0,innerHeight-document.getElementById('top').offsetHeight)+'px')";
 
@@ -40,7 +39,7 @@ function Actions() {
   const second = buttonProps("outlineDark");
   return (
     <p className="cover-actions">
-      <Link href={BOOK_DEMO.href} className={`${buttonProps("gold").className} cover-button`}>
+      <Link href={BOOK_DEMO.href} className={`${buttonProps("main").className} cover-button`}>
         <span>{BOOK_DEMO.label}</span>
       </Link>
       <DashboardLink href={SEE_SAMPLE.href} className={second.className} style={second.style}>
@@ -89,7 +88,7 @@ export default function Hero() {
         <span aria-hidden="true" data-hour="late" className="cover-foot" />
 
         <div className="cover-screen">
-          <CornerDetails />
+          <p className="cover-for">For real estate agencies only</p>
           <div className="cover-copy">
             <h1 id="hero-title">
               {/* Fixed lines: no word is ever left alone on the last one. */}

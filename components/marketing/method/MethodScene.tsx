@@ -1,97 +1,47 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, type CSSProperties, type ReactNode } from "react";
-import { SAMPLE_VALUATION } from "../../../lib/marketingValuation";
+import { useRef, type CSSProperties } from "react";
 import { useSeen } from "../cards/useSeen";
 import ChapterIntro from "../chapters/ChapterIntro";
 import { PHOTOS } from "../chapters/photos";
-import Fold from "../closing/Fold";
-import { useFolds } from "../closing/useFolds";
-import { StatusTag } from "../ui";
-import { ADJUSTED_ROWS, GAUGE, RESULT_ROWS, SALE_ROWS, type Row } from "./figures";
 import { useFold, usePinned, useSceneStep } from "./usePinnedScene";
 
 /**
  * components/marketing/method/MethodScene.tsx
  *
- * The opener of "How it works" and its three steps, each with what it gives
- * on a sheet of glass: the sales, the adjusted sales, the value range.
+ * The opener of "Our purpose": the purpose in one sentence, then three
+ * questions an agency hears, each with Evalative's answer on a sheet of glass.
+ * Two of them come from the client, the last from the agency's owner. No
+ * figures here, and only what the dashboard does today.
  *
- * One markup, three layouts (method.css). With room and motion the scene stands
- * still for one more screen: the steps on the left, one photo with one sheet
- * on the right, and the scroll brings the next step. Everywhere else (tablets,
- * low windows, reduced motion, no JS) the steps follow one another, each with
- * its own sheet beside it. On a phone the sheets of the first two steps are a
- * press away and the value range stays in sight: those two are in the page twice,
- * and the CSS shows one of them, so it is right before the scripts come, and
- * without them. The words are the same.
+ * One markup, two layouts (method.css). With room and motion the scene stands
+ * still for one more screen: the questions on the left, one photo with one
+ * sheet on the right, and the scroll brings the next one. Everywhere else
+ * (phones, tablets, low windows, reduced motion, no JS) the questions follow
+ * one another, each with its own sheet.
  */
 
-const STEPS = [
+const QUESTIONS: readonly { question: string; asked: string; answer: string; how: readonly string[] }[] = [
   {
-    title: "Enter the sales nearby.",
-    body: "Type them in, or import a CSV file from your MLS export. You choose which ones count.",
+    question: "Why this price?",
+    asked: "Your client asks it at the first meeting. Your agent shows the proof.",
+    answer: "Proof behind every price",
+    how: ["Homes that sold nearby", "A written reason for every adjustment", "How strong the evidence is"],
   },
   {
-    title: "Adjust for the differences.",
-    body: "A new kitchen, an extra half bath, a smaller floor plan. Every adjustment has a reason your client can read.",
+    question: "What if we ask for more?",
+    asked: "Your client and your agent compare three list prices, side by side.",
+    answer: "A clear choice for your client",
+    how: ["Where each price stands beside the value range", "What your client keeps at each price", "A presentation with your agency\u2019s name and logo"],
   },
   {
-    title: "Set the price with your client.",
-    body: "You see the value range, how strong the evidence is, and three list prices beside it.",
-  },
-];
-
-function Rows({ rows }: { rows: readonly Row[] }) {
-  return (
-    <dl className="method-rows">
-      {rows.map(({ label, value, note }) => (
-        <div key={label}>
-          <dt>
-            {note === undefined ? (
-              label
-            ) : (
-              <>
-                <span className="method-rows__name">{label}</span> <span className="method-rows__note">{note}</span>
-              </>
-            )}
-          </dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/** The range as a bar, with the three list prices as dots. The rows below say the same. */
-function Gauge() {
-  return (
-    <div className="method-gauge" aria-hidden="true">
-      <span style={GAUGE.range} />
-      {GAUGE.prices.map(({ key, left }) => (
-        <i key={key} style={{ left }} />
-      ))}
-    </div>
-  );
-}
-
-const SHEETS: { title: string; content: ReactNode }[] = [
-  { title: "Sold nearby", content: <Rows rows={SALE_ROWS} /> },
-  { title: "Adjusted prices", content: <Rows rows={ADJUSTED_ROWS} /> },
-  {
-    title: "Estimated value range",
-    content: (
-      <>
-        <p className="figure method-score">{SAMPLE_VALUATION.range}</p>
-        <Gauge />
-        <Rows rows={RESULT_ROWS} />
-      </>
-    ),
+    question: "Who is looking after this client?",
+    asked: "You ask it as the owner. The answer is already there.",
+    answer: "One view of your whole agency",
+    how: ["Who looks after each client and listing", "What is due today", "Website leads that go to the next agent if nobody answers in time"],
   },
 ];
-
-const RESULT_STEP = STEPS.length - 1;
 
 /** A house at dusk, with the scene's one sheet of glass on it. */
 function HousePhoto() {
@@ -106,23 +56,6 @@ function HousePhoto() {
   );
 }
 
-/** What a step gives, on its sheet; the first one lies on the photo of the house. */
-function Sample({ step }: { step: number }) {
-  const { title, content } = SHEETS[step];
-  return (
-    <>
-      {step === 0 ? <HousePhoto /> : null}
-      <div className="method-sheet">
-        <p className="method-sheet__title">{title}</p>
-        {content}
-        <StatusTag tone="sample" onDark className="method-sheet__tag">
-          Sample data for {SAMPLE_VALUATION.address}
-        </StatusTag>
-      </div>
-    </>
-  );
-}
-
 export default function MethodScene() {
   const track = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
@@ -130,42 +63,43 @@ export default function MethodScene() {
   const { at, goTo, gold } = useSceneStep(track, scene, pinned);
   const fold = useFold(scene, at, pinned);
   useSeen(scene);
-  useFolds(scene);
 
   return (
     <div ref={track} className="method-track">
       <div ref={scene} className="method-scene">
         <div className="wrap">
           <div className="method-stage">
-            <ChapterIntro id="how-it-works" className="method-intro" />
+            <ChapterIntro id="our-purpose" className="method-intro" />
             <div className="method-line" aria-hidden="true">
               <span ref={gold} />
             </div>
-            <ol className="method-steps" aria-label="Three steps, from the sales to the list price">
-              {STEPS.map(({ title, body }, i) => (
-                <li key={title} data-when={i === at ? "now" : i < at ? "before" : "after"} style={{ "--fold": `${fold[i] ?? 0}px` } as CSSProperties}>
+            <ol className="method-steps" aria-label="Three questions an agency hears, and what Evalative answers">
+              {QUESTIONS.map(({ question, asked, answer, how }, i) => (
+                <li key={question} data-when={i === at ? "now" : i < at ? "before" : "after"} style={{ "--fold": `${fold[i] ?? 0}px` } as CSSProperties}>
                   <div className="method-step">
                     <h3 className="method-step__title">
                       {pinned ? (
                         <button type="button" aria-current={i === at ? "step" : undefined} onClick={() => goTo(i)}>
-                          {title}
+                          {question}
                         </button>
                       ) : (
-                        title
+                        question
                       )}
                     </h3>
-                    <p className="method-step__text">{body}</p>
+                    <p className="method-step__text">{asked}</p>
                   </div>
-                  <div className="method-show" data-folded={i < RESULT_STEP ? "" : undefined}>
-                    <Sample step={i} />
+                  <div className="method-show">
+                    {/* The first sheet lies on the photo of the house. */}
+                    {i === 0 ? <HousePhoto /> : null}
+                    <div className="method-sheet">
+                      <p className="method-sheet__title">{answer}</p>
+                      <ul role="list" className="method-rows">
+                        {how.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
-                  {i < RESULT_STEP ? (
-                    <Fold label="See the sample numbers" className="method-fold">
-                      <div className="method-show">
-                        <Sample step={i} />
-                      </div>
-                    </Fold>
-                  ) : null}
                 </li>
               ))}
             </ol>

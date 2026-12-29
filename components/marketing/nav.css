@@ -39,6 +39,9 @@
   --sheet-soft: #4a4442;
   --sheet-line: rgb(26 26 26 / 0.14);
   --sheet-wash: rgb(21 36 102 / 0.06);
+  --button: #152466;
+  --button-ink: #fffaf0;
+  --button-hover: #22357f;
 }
 .site-header[data-hidden]:not(:has(:focus-visible)) {
   transform: translateY(-130%);
@@ -146,7 +149,7 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
 .header-running {
   display: none;
 }
-/* An outline while a gold button of the page is on the screen, otherwise gold. */
+/* An outline while a main button of the page is on the screen, otherwise filled like one. */
 .site-header .header-cta.mk-btn {
   display: inline-flex;
   align-items: center;
@@ -164,8 +167,8 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
 }
 .site-header .header-cta.mk-btn[data-filled] {
   border-color: transparent;
-  color: #1a1a1a;
-  background-color: #d4af37;
+  color: var(--button-ink);
+  background-color: var(--button);
 }
 .site-header .header-cta.mk-btn:active {
   transform: scale(0.97);
@@ -186,7 +189,7 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
     transform: scale(0.97);
   }
   .site-header .header-cta.mk-btn[data-filled]:hover {
-    background-color: #e3c25a;
+    background-color: var(--button-hover);
   }
 }
 
@@ -664,8 +667,8 @@ html:not(.js) [data-progress-rail] {
 }
 .menu-button--filled {
   border-color: transparent;
-  color: #1a1a1a;
-  background-color: #d4af37;
+  color: var(--button-ink);
+  background-color: var(--button);
 }
 @media (min-width: 640px) {
   .menu-sheet {

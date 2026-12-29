@@ -31,8 +31,8 @@ test("the chapter label opens the five chapters, with the current one marked", a
 
   await rows.first().click();
   await expect(list(page)).toHaveCount(0);
-  await expect(page).toHaveURL(/#how-it-works$/);
-  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("how-it-works-title");
+  await expect(page).toHaveURL(/#our-purpose$/);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("our-purpose-title");
 });
 
 test("Previous and Next move one chapter at a time, and each end of the page has only the other one", async ({ page }) => {
@@ -40,14 +40,14 @@ test("Previous and Next move one chapter at a time, and each end of the page has
   await scrollIntoChapter(page, "dashboard", 300);
   const step = (way: "previous" | "next") => list(page).locator(`[data-chapter-step="${way}"]`);
   await label(page).click();
-  await expect(step("previous")).toHaveAccessibleName(/^Previous\s*: How it works$/);
+  await expect(step("previous")).toHaveAccessibleName(/^Previous\s*: Our purpose$/);
   await expect(step("next")).toHaveAccessibleName(/^Next\s*: For your agency$/);
   await step("next").click();
   await expect(list(page)).toHaveCount(0);
   await expect(label(page)).toHaveText(/03\/05/, { timeout: 8000 });
   await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("agency-title");
 
-  await scrollIntoChapter(page, "how-it-works", 300);
+  await scrollIntoChapter(page, "our-purpose", 300);
   await label(page).click();
   await expect(step("previous")).toHaveCount(0);
   await expect(step("next")).toBeVisible();
@@ -81,7 +81,7 @@ test("the chapter list closes on Escape, on a press outside, and when the menu o
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.locator("#mobile-menu")).toBeVisible();
   await expect(list(page)).toHaveCount(0);
-  await expect(page.locator("#mobile-menu .menu-row")).toHaveText(["How it works", "Dashboard", "Pricing", "Questions", "About"]);
+  await expect(page.locator("#mobile-menu .menu-row")).toHaveText(["Our purpose", "Dashboard", "Pricing", "Questions", "About"]);
   await label(page).click();
   await expect(list(page)).toBeVisible();
   await expect(page.locator("#mobile-menu")).toHaveCount(0);
@@ -111,3 +111,29 @@ for (const width of [1200, 900]) {
     await expect(page.locator("[data-progress-rail]")).toBeHidden();
   });
 }
+
+// The menu is light over the morning sky and dark over the evening: its main button is filled the other way round.
+test("Book a demo stands out from the open menu, by day and by night", async ({ page }, info) => {
+  test.skip(!isMobileProject(info), "phones");
+  await page.goto("/", { waitUntil: "load" });
+  for (const place of ["cover", "pricing"] as const) {
+    if (place === "pricing") await scrollIntoChapter(page, "pricing", 300);
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const button = page.locator("#mobile-menu .menu-button--filled");
+    await expect(button).toHaveText("Book a demo");
+    const contrast = await button.evaluate((el) => {
+      const light = (color: string) => {
+        const [r, g, b] = color.match(/[\d.]+/g)!.map((c) => (Number(c) / 255 <= 0.03928 ? Number(c) / 255 / 12.92 : ((Number(c) / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const between = (a: string, b: string) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+      const own = getComputedStyle(el);
+      let sheet = el.parentElement!;
+      while (getComputedStyle(sheet).backgroundColor === "rgba(0, 0, 0, 0)") sheet = sheet.parentElement!;
+      return { ground: between(own.backgroundColor, getComputedStyle(sheet).backgroundColor), text: between(own.color, own.backgroundColor) };
+    });
+    expect(contrast.ground, place).toBeGreaterThan(3);
+    expect(contrast.text, place).toBeGreaterThan(4.5);
+    await page.keyboard.press("Escape");
+  }
+});

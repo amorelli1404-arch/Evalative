@@ -9,11 +9,11 @@ import type { Metadata } from "next";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.evalative.com";
 
 export const SITE_NAME = "Evalative";
-export const SITE_TITLE = "Evalative | Listing Pricing for Real Estate Agencies";
+export const SITE_TITLE = "Evalative | Advanced Real Estate Software for Agencies";
 export const SITE_DESCRIPTION =
-  "Win listings with a price you can defend. Evalative turns comparable sales into a value range, three list prices and a listing presentation your client can follow. $499 a month per agency, up to 10 agents, and custom pricing for bigger agencies.";
+  "Advanced real estate software, made only for agencies. Evalative turns comparable sales into a value range, three list prices and a listing presentation your client can follow. $499 a month per agency, up to 10 agents, and custom pricing for bigger agencies.";
 export const SITE_SOCIAL_DESCRIPTION =
-  "Win listings with a price you can defend: comparable sales, a value range, three list prices and a listing presentation, in one dashboard for your whole agency.";
+  "Advanced real estate software, made only for agencies: price a listing with proof, present it to the client and keep every lead, client and listing in one place.";
 // For JSON-LD and other structured descriptions of the product.
 export const SITE_STRUCTURED_DESCRIPTION = SITE_DESCRIPTION;
 
@@ -22,7 +22,7 @@ export const LINK_PREVIEW = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "Evalative, in large navy letters in the morning sky over Los Angeles. Win the listing with a price you can defend.",
+  alt: "Evalative, in large navy letters in the morning sky over Los Angeles. Advanced real estate software for agencies.",
   type: "image/jpeg",
 } as const;
 

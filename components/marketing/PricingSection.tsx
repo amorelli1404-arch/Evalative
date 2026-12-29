@@ -36,7 +36,7 @@ export default function PricingSection() {
             More than {PLAN_MAX_AGENTS}? You get custom pricing. Tell us how many agents you have.
           </p>
           <div className="tier__foot">
-            <Link href={BOOK_DEMO.href} {...buttonProps("gold")}>
+            <Link href={BOOK_DEMO.href} {...buttonProps("main")}>
               <span>{BOOK_DEMO.label}</span>
             </Link>
             <DashboardLink href={SEE_SAMPLE.href} className="text-link">

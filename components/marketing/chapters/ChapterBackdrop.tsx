@@ -14,7 +14,7 @@
 //
 // Phones get a 9:16 master (<picture>, below aspect 3:4). Decorative: alt ""
 // and aria-hidden. Motion: the photo settles from 1.1 to 1 while the chapter
-// scrolls in, or from `zoom.from` ("How it works" pulls back from a few roofs to the whole
+// scrolls in, or from `zoom.from` ("Our purpose" pulls back from a few roofs to the whole
 // city); none with reduced motion, the failsafe or no JS.
 
 import { getImageProps } from "next/image";
@@ -68,7 +68,7 @@ export default function ChapterBackdrop({ photo, zoom = SETTLE, first }: Chapter
     );
     // A layer while the photo changes its size: without it the photo is painted again at every one. No longer than
     // that: a photo of the window's size in a layer of its own slows every later frame of the chapter down in Safari.
-    // Not for "How it works": coming back to it from below, that layer would be made at half its size.
+    // Not for "Our purpose": coming back to it from below, that layer would be made at half its size.
     if (zoom !== SETTLE) return;
     ScrollTrigger.create({
       trigger: rootRef.current,

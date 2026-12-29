@@ -70,8 +70,8 @@ export function useHourUnderBar(on: boolean, first: ChapterHour): ChapterHour {
   return hour;
 }
 
-/** True while a gold button of the page is on the screen. The cover's own has useCoverButtonGone: it can be covered. */
-export function useGoldInView(): boolean {
+/** True while a main button of the page is on the screen. The cover's own has useCoverButtonGone: it can be covered. */
+export function useMainButtonInView(): boolean {
   const [inView, setInView] = useState(false);
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
@@ -80,7 +80,7 @@ export function useGoldInView(): boolean {
       entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
       setInView(seen.size > 0);
     });
-    document.querySelectorAll(".evening .mk-btn--gold:not(.cover-button)").forEach((el) => watch.observe(el));
+    document.querySelectorAll(".evening .mk-btn--main:not(.cover-button)").forEach((el) => watch.observe(el));
     return () => watch.disconnect();
   }, []);
   return inView;

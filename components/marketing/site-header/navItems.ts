@@ -16,12 +16,15 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { href: "/#how-it-works", label: "How it works", chapter: "how-it-works" },
+  { href: "/#our-purpose", label: "Our purpose", chapter: "our-purpose" },
   { href: "/#dashboard", label: "Dashboard", chapter: "dashboard" },
   { href: "/#pricing", label: "Pricing", chapter: "pricing", page: "/pricing" },
   { href: "/faq", label: "Questions", chapter: "faq", page: "/faq" },
   { href: "/about", label: "About", page: "/about" },
 ];
+
+/** The steps from client to listing, on /about. */
+export const HOW_IT_WORKS = { href: "/about#how-it-works", label: "See how it works" } as const;
 
 /** What a press on a link does before the browser follows it. */
 export type Follow = (e: MouseEvent<HTMLAnchorElement>, href: string) => void;

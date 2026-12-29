@@ -52,7 +52,7 @@ function Wait({ form, status }: { form: Form; status: React.ReactNode }) {
   return (
     <div className="auth__wait">
       <div role="status">{status}</div>
-      <Button variant="gold" className="auth__reload" onClick={() => window.location.reload()}>
+      <Button variant="main" className="auth__reload" onClick={() => window.location.reload()}>
         <span>Reload this page</span>
       </Button>
       <noscript>
