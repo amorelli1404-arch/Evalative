@@ -29,7 +29,11 @@ test("the house fills the window, one walks up to the door, it opens, and the pi
   expect(await seen(page)).toMatchObject({ house: "hidden", porch: "visible", room: "visible" });
   await walk(page, 1);
   await expect.poll(() => seen(page)).toMatchObject({ porch: "hidden", room: "visible", lines: "visible" });
-  await expect(page.locator(".flight-stage__lines text").nth(1)).toBeInViewport();
+  // The coffee table's price can be seen at every width. (Safari reports nothing inside an SVG as in the viewport.)
+  const price = (await page.locator(".flight-stage__lines text").nth(1).boundingBox())!;
+  expect(price.x).toBeGreaterThan(0);
+  expect(price.x + price.width).toBeLessThan(view[0]);
+  expect(price.y + price.height).toBeLessThan(view[1]);
   await expect(stage(page)).toContainText("Sample home, sample prices");
   // And back out again.
   await walk(page, 0);
@@ -122,93 +126,101 @@ function watch(page: Page): string[] {
 const flying = (page: Page) => expect(page.locator("body")).toHaveClass(/\bflying\b/, { timeout: 30_000 });
 const clock = (page: Page) => page.evaluate(() => (window as unknown as { evalativeTime: () => number }).evalativeTime());
 
-test("a press on the house starts the flight, without another start screen", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
-  await walk(page, 0);
-  await stage(page).click();
-  await expect(page).toHaveURL(/\/flight#start$/);
-  await flying(page);
-  await expect(page.locator("#counter")).toBeVisible();
-});
+test.describe("the film", () => {
+  // Playwright's Safari for Linux now and then crashes in its own video decoder (a segfault in GStreamer's mpeg4vparse), whatever page
+  // opens the film. Such a run is repeated; a fault of the page fails every time.
+  test.describe.configure({ retries: 2 });
 
-test("the flight: pieces get prices, it can be paused, and each room is one press away", async ({ page }) => {
-  const wrong = watch(page);
-  await page.goto("/flight");
-  await expect(page.locator("body")).toHaveClass(/\bready\b/, { timeout: 30_000 });
-  await page.getByRole("button", { name: "Start the flight" }).click({ force: true }); // something goes round it all the time
-  await flying(page);
-  await expect(page.locator("#tag-name")).toHaveText("Round wood coffee table", { timeout: 15_000 });
-  await expect(page.locator("#tag-size")).toHaveText("about 3 ft 1 in across");
-  await page.getByRole("button", { name: "Pause" }).click();
-  await expect(page.getByRole("button", { name: "Fly on" })).toBeVisible();
-  await page.waitForTimeout(400); // the film stops a few pictures after the press
-  const still = await clock(page);
-  await page.waitForTimeout(600);
-  expect(await clock(page)).toBeCloseTo(still, 1);
-  await page.getByRole("button", { name: "Fly on" }).click();
-  await expect.poll(() => clock(page)).toBeGreaterThan(still + 0.2);
+  test("a press on the house starts the flight, without another start screen", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    await walk(page, 0);
+    await stage(page).click();
+    await expect(page).toHaveURL(/\/flight#start$/);
+    await flying(page);
+    await expect(page.locator("#counter")).toBeVisible();
+  });
 
-  const rooms = page.locator("#rooms button");
-  await expect(rooms).toHaveText(["Family room", "Dining", "Kitchen", "Living room", "Bedroom"]);
-  await rooms.nth(3).click();
-  await expect.poll(() => clock(page), { timeout: 10_000 }).toBeGreaterThan(25);
-  await expect(rooms.nth(3)).toHaveAttribute("aria-current", "true");
-  await expect(page.locator("#count")).not.toHaveText(/^[01]$/);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  expect(await page.locator("body").innerText()).not.toMatch(/king county|home value|estimated value|upgrade/i);
-  expect(wrong).toEqual([]);
-});
+  test("the flight: pieces get prices, it can be paused, and each room is one press away", async ({ page }) => {
+    const wrong = watch(page);
+    await page.goto("/flight");
+    await expect(page.locator("body")).toHaveClass(/\bready\b/, { timeout: 30_000 });
+    await page.getByRole("button", { name: "Start the flight" }).click({ force: true }); // something goes round it all the time
+    await flying(page);
+    await expect(page.locator("#tag-name")).toHaveText("Round wood coffee table", { timeout: 15_000 });
+    await expect(page.locator("#tag-size")).toHaveText("about 3 ft 1 in across");
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByRole("button", { name: "Fly on" })).toBeVisible();
+    await page.waitForTimeout(400); // the film stops a few pictures after the press
+    const still = await clock(page);
+    await page.waitForTimeout(600);
+    expect(await clock(page)).toBeCloseTo(still, 1);
+    await page.getByRole("button", { name: "Fly on" }).click();
+    await expect.poll(() => clock(page)).toBeGreaterThan(still + 0.2);
 
-test("the list shows every piece in its place, says what the flight is, and leads on", async ({ page }) => {
-  await page.goto("/flight#start");
-  await flying(page);
-  await page.getByRole("button", { name: /See the list/ }).click();
-  const list = page.getByRole("region", { name: "What is in this home" });
-  await expect(list).toBeVisible();
-  await expect(list.locator("#list-rows button")).toHaveCount(12);
-  await expect(list).toContainText("12 pieces, $11,140 in sample prices");
-  await expect(list).toContainText("not part of the dashboard");
-  await expect(list).toContainText("CC BY 4.0");
-  await expect(list.getByRole("link", { name: "Book a demo" })).toHaveAttribute("href", "/book-a-demo");
-  await expect(list.getByRole("link", { name: "See the sample dashboard" })).toHaveAttribute("href", "/sample-dashboard");
-  const piece = list.getByRole("button", { name: /Queen bed/ });
-  await piece.click();
-  await expect(piece).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#tag")).toHaveClass(/\bon\b/, { timeout: 15_000 });
-  await expect(page.locator("#tag-name")).toHaveText("Queen bed with headboard and bedding");
-  // The piece's price stands in the part of the picture that the list leaves free.
-  const [pin, sheet] = [(await page.locator("#tag").boundingBox())!, (await page.locator("#list").boundingBox())!];
-  expect(pin.x + pin.width <= sheet.x + 1 || pin.y + pin.height <= sheet.y + 1).toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(list).toBeHidden();
-  await expect(page.locator("#counter")).toBeFocused();
-});
+    const rooms = page.locator("#rooms button");
+    await expect(rooms).toHaveText(["Family room", "Dining", "Kitchen", "Living room", "Bedroom"]);
+    await rooms.nth(3).click();
+    await expect.poll(() => clock(page), { timeout: 10_000 }).toBeGreaterThan(25);
+    // The film really is there, in the picture on screen, and flies on.
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>("#film video.on")].some((v) => v.readyState > 1 && v.currentTime > 25.2)), { timeout: 10_000 }).toBe(true);
+    await expect(rooms.nth(3)).toHaveAttribute("aria-current", "true");
+    await expect(page.locator("#count")).not.toHaveText(/^[01]$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await page.locator("body").innerText()).not.toMatch(/king county|home value|estimated value|upgrade/i);
+    expect(wrong).toEqual([]);
+  });
 
-test("the ways back to the homepage are there, large enough and clear of everything else", async ({ page }, info) => {
-  await page.goto("/flight", { waitUntil: "load" });
-  const back = page.locator(".cover-back");
-  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 720], [1920, 1080]]) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(150);
-    const box = (await back.boundingBox())!;
-    const name = (await page.locator(".cover-word").boundingBox())!;
-    expect(box.height, `${width}x${height}`).toBeGreaterThan(43.9);
-    expect(box.x, `${width}x${height}`).toBeGreaterThanOrEqual(12);
-    expect(box.x + box.width, `${width}x${height}`).toBeLessThan(width);
-    expect(box.y + box.height, `${width}x${height}`).toBeLessThanOrEqual(name.y);
-  }
-  await expect(page.locator("#home a.b")).toHaveAttribute("href", "/");
-  if (!isMobileProject(info)) await expect(page.locator("#ride .out")).toHaveAttribute("href", "/");
-  await back.focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/$/);
-});
+  test("the list shows every piece in its place, says what the flight is, and leads on", async ({ page }) => {
+    await page.goto("/flight#start");
+    await flying(page);
+    await page.getByRole("button", { name: /See the list/ }).click();
+    const list = page.getByRole("region", { name: "What is in this home" });
+    await expect(list).toBeVisible();
+    await expect(list.locator("#list-rows button")).toHaveCount(12);
+    await expect(list).toContainText("12 pieces, $11,140 in sample prices");
+    await expect(list).toContainText("not part of the dashboard");
+    await expect(list).toContainText("CC BY 4.0");
+    await expect(list.getByRole("link", { name: "Book a demo" })).toHaveAttribute("href", "/book-a-demo");
+    await expect(list.getByRole("link", { name: "See the sample dashboard" })).toHaveAttribute("href", "/sample-dashboard");
+    const piece = list.getByRole("button", { name: /Queen bed/ });
+    await piece.click();
+    await expect(piece).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#tag")).toHaveClass(/\bon\b/, { timeout: 15_000 });
+    await expect(page.locator("#tag-name")).toHaveText("Queen bed with headboard and bedding");
+    // The piece's price stands in the part of the picture that the list leaves free.
+    const [pin, sheet] = [(await page.locator("#tag").boundingBox())!, (await page.locator("#list").boundingBox())!];
+    expect(pin.x + pin.width <= sheet.x + 1 || pin.y + pin.height <= sheet.y + 1).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(list).toBeHidden();
+    await expect(page.locator("#counter")).toBeFocused();
+  });
 
-test("with reduced motion nothing flies by itself", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/flight#start");
-  await expect(page.locator("body")).toHaveClass(/\bready\b/, { timeout: 30_000 });
-  await page.waitForTimeout(500);
-  await expect(page.locator("body")).not.toHaveClass(/\bflying\b/);
-  await expect(page.getByRole("button", { name: "Start the flight" })).toBeVisible();
+  test("the ways back to the homepage are there, large enough and clear of everything else", async ({ page }, info) => {
+    await page.goto("/flight", { waitUntil: "load" });
+    const back = page.locator(".cover-back");
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 720], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(150);
+      const box = (await back.boundingBox())!;
+      const name = (await page.locator(".cover-word").boundingBox())!;
+      expect(box.height, `${width}x${height}`).toBeGreaterThan(43.9);
+      expect(box.x, `${width}x${height}`).toBeGreaterThanOrEqual(12);
+      expect(box.x + box.width, `${width}x${height}`).toBeLessThan(width);
+      expect(box.y + box.height, `${width}x${height}`).toBeLessThanOrEqual(name.y);
+    }
+    await expect(page.locator("#home a.b")).toHaveAttribute("href", "/");
+    if (!isMobileProject(info)) await expect(page.locator("#ride .out")).toHaveAttribute("href", "/");
+    await back.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("with reduced motion nothing flies by itself", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/flight#start");
+    await expect(page.locator("body")).toHaveClass(/\bready\b/, { timeout: 30_000 });
+    await page.waitForTimeout(500);
+    await expect(page.locator("body")).not.toHaveClass(/\bflying\b/);
+    await expect(page.getByRole("button", { name: "Start the flight" })).toBeVisible();
+  });
 });

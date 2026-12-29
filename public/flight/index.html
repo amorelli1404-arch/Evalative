@@ -34,7 +34,7 @@
   #scene { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; background: var(--black); touch-action: none; }
   body.flying #scene { cursor: grab; } body.dragging #scene { cursor: grabbing; }
   #film { position: fixed; inset: 0; overflow: hidden; background: var(--black); pointer-events: none; }
-  #film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+  #film video, #film canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
   #film video.on { opacity: 1; transition: opacity 420ms ease; }
   body.film.flying #scene { cursor: default; } body.film.idle.flying #scene { cursor: none; }
   #cut { position: fixed; inset: 0; background: var(--black); opacity: 0; pointer-events: none; transition: opacity 340ms linear; }
@@ -505,6 +505,7 @@ const view = (name) => { const v = (HOME.views || {})[name]; return v ? { u: v.u
 function filmDrone() {
   const box = $("film"), R = C.drone(HOME).R, S = R.S, d = { R, film: true, mode: "hover", clock: 0, u: 0, pos: null, yaw: 0, pitch: 0, roll: 0, fov: 80, arrived: true, remaining: 0, dip: false, lite: Q.has("lite") };
   const slots = [0, 1, 2].map(() => { const v = document.createElement("video"); v.muted = v.playsInline = true; v.preload = "auto"; v.disablePictureInPicture = true; v.setAttribute("muted", ""); box.append(v); return v; });
+  const still = document.createElement("canvas"); box.append(still);
   const urls = {}; let now = null, next = null, token = 0, z = 1, tryAt = 0;
   const light = () => false;                              // one copy of each clip here
   // The clips come from the server as whole files before take-off: nothing is downloaded while the drone flies.
@@ -542,8 +543,8 @@ function filmDrone() {
     const r = ready, v = r.v, s = { key: "lap", v, shown: null, lite: r.lite }, old = now; ready = null; token++; next = null; v.owner = s; v.style.zIndex = ++z; s.in = true; now = s;
     let up = false; const show = () => { if (up || v.owner !== s) return; up = true; v.classList.add("now", "on"); void v.offsetWidth; shown(); };      // the still picture stays until the film really runs
     v.addEventListener("playing", () => setTimeout(show, 90), { once: true }); setTimeout(show, 900);
-    d.clock = FROM; d.mode = "lap"; d.arrived = true; d.remaining = 0;
-    if (v.requestVideoFrameCallback) { const tick = (_, m) => { if (v.owner !== s) return; s.shown = m.mediaTime; show(); v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); }
+    d.clock = FROM; d.mode = "lap"; d.arrived = true; d.remaining = 0; still.style.opacity = 0;
+    if (v.requestVideoFrameCallback) { const tick = (_, m) => { if (v.owner !== s) return; if (!s.away) s.shown = m.mediaTime; show(); v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); }
     v.play().catch(() => {}); slots.forEach((x) => { if (x !== v) { x.pause(); x.busy = false; } }); setTimeout(() => { if (old && old.v.owner === old && now !== old) old.v.classList.remove("on"); v.classList.remove("now"); }, 460);
   };
   d.filmTime = () => (now && now.key === "lap" ? time(now) : null);
@@ -554,19 +555,37 @@ function filmDrone() {
     v.owner = s; v.classList.remove("on", "now"); v.style.zIndex = ++z; v.src = url; if (at) v.currentTime = at;
     const first = () => {
       if (s.in || v.owner !== s) return; s.in = true; if (my !== token) { v.busy = false; v.pause(); return; }
-      const old = now; now = s; next = null; if (d.leap) { d.leap = false; d.jump(); } void v.offsetWidth; v.classList.add("on");
+      const old = now; now = s; next = null; if (d.leap) { d.leap = false; d.jump(); } void v.offsetWidth; v.classList.add("on"); still.style.opacity = 0;
       setTimeout(() => { if (old && old.v.owner === old && now !== old) { old.v.pause(); old.v.classList.remove("on"); } if (old && old.v.owner === old) old.v.busy = false; }, 460);
       if (d.onfirst) { const f = d.onfirst; d.onfirst = null; f(); }
     };
-    if (v.requestVideoFrameCallback) { const tick = (_, m) => { if (v.owner !== s) return; s.shown = m.mediaTime; first(); v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); }
+    if (v.requestVideoFrameCallback) { const tick = (_, m) => { if (v.owner !== s) return; if (!s.away) s.shown = m.mediaTime; first(); v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); }
     v.addEventListener(at ? "seeked" : "loadeddata", () => setTimeout(first, 60), { once: true });
-    if (d.onfirst) v.addEventListener("error", () => { if (v.owner === s && d.onbad) d.onbad(); }, { once: true });
+    // A film sometimes does not open at the first try (Safari): ask for it again, a few times, before giving up.
+    let tries = 0; const again = () => {
+      clearTimeout(s.wait); if (s.in || v.owner !== s || my !== token) return; if (++tries > 6) { if (d.onfirst && d.onbad) d.onbad(); return; }
+      if (v.error || tries > 1 && !v.readyState) { v.src = url; if (at) v.currentTime = at; v.play().catch(() => {}); } s.wait = setTimeout(again, 1000 + 500 * tries);
+    };
+    v.addEventListener("error", () => { if (v.owner === s) again(); }); s.wait = setTimeout(again, 1500);
     v.play().catch(() => {});
   }
+  // To another moment of the film that is on screen: the film itself jumps, and a still of its last picture fades out over it.
+  // One film at a time is all that every phone can play. If the jump does not arrive, the film is opened anew.
+  function leapTo(t) {
+    const s = now, v = s.v, my = ++token; let done = false;
+    still.width = Math.min(1280, v.videoWidth); still.height = Math.round(still.width * v.videoHeight / v.videoWidth);
+    try { still.getContext("2d").drawImage(v, 0, 0, still.width, still.height); } catch (e) {}
+    still.style.cssText = `transition: none; opacity: 1; z-index: ${++z}; transform: ${v.style.transform || "none"}`;
+    const fade = () => { void still.offsetWidth; still.style.transition = "opacity 420ms ease"; still.style.opacity = 0; };
+    const land = () => { if (done || my !== token) return; done = true; s.away = false; s.shown = null; fade(); if (d.onfirst) { const f = d.onfirst; d.onfirst = null; f(); } };
+    v.addEventListener("seeked", () => setTimeout(land, 60), { once: true }); s.away = true; s.shown = null; v.currentTime = Math.max(0, t + LEAD);
+    setTimeout(() => { if (done || my !== token) return; done = true; s.away = false; play("lap", t); }, 3000);
+  }
+  const lap = (t) => (now && now.key === "lap" && !next && now.v.readyState > 1 ? leapTo(t) : play("lap", t));
   d.startLap = () => {
     d.clock = FROM; d.mode = "lap"; d.arrived = true; d.remaining = 0;
     if (LEAD && now && !next && now.key === "lap" && time(now) >= FROM - 0.1 && time(now) < FROM + 0.6) return;       // the descent just flew in here: the film simply goes on
-    play("lap", FROM);
+    lap(FROM);
   };
   d.resumeLap = () => {}; d.lapDone = () => d.clock >= R.LAP;
   d.goTo = d.hoverAt = (s) => {
@@ -574,7 +593,7 @@ function filmDrone() {
     if (key) { d.mode = "travel"; d.arrived = false; d.remaining = 99; d.u = s.u; play(key); }
     else { d.mode = "lap"; d.arrived = true; play("lap", d.clock); }                 // back to where the lap was left
   };
-  d.seek = (t) => { d.mode = "lap"; d.clock = t; play("lap", t); };
+  d.seek = (t) => { d.mode = "lap"; d.clock = t; lap(t); };
   d.pose = (t) => { const q = FILM.clips.lap.p[Math.min(FILM.clips.lap.n - 1, Math.max(0, Math.round(t * FILM.fps)))]; return { pos: [q[0], q[1], q[2]], yaw: q[3], pitch: q[4], roll: q[5], fov: q[6] }; };
   d.jump = () => { if (next) d.leap = true; else if (now) now.v.currentTime = lead(now.key) + FILM.clips[now.key].n / FILM.fps; };
   d.step = () => {

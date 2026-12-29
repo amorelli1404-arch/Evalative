@@ -100,7 +100,7 @@ body.list #list { transform: none; visibility: visible; transition: transform 48
 #arrive .retry { min-height: 52px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--light); color: var(--navy); font-size: 16px; font-weight: 600; }
 
 /* In a tall window the film is wider than the window and stands there whole: the list can move it sideways to any piece. */
-@media (max-aspect-ratio: 16/9) { #film video { inset: 0 auto auto 50%; width: calc(100dvh * 16 / 9); margin-left: calc(100dvh * -8 / 9); max-width: none; } }
+@media (max-aspect-ratio: 16/9) { #film video, #film canvas { inset: 0 auto auto 50%; width: calc(100dvh * 16 / 9); margin-left: calc(100dvh * -8 / 9); max-width: none; } }
 
 body.flying #arrive .at, body.flying #arrive .back { visibility: hidden; }
 
