@@ -125,7 +125,8 @@ export default function InquiryForm() {
 
   const change = (field: InquiryField, value: string) => {
     const next = { ...draft, [field.name]: value };
-    setDraft(next);
+    // On top of what is there by now: what was typed before the scripts arrived may not have been drawn yet.
+    setDraft((now) => ({ ...now, [field.name]: value }));
     if (state !== "sending") setState("idle");
     // No new complaints while someone types; one that is there goes once the field is right.
     if (errors[field.name] && !checkInquiry(next).errors[field.name]) setErrors({ ...errors, [field.name]: undefined });

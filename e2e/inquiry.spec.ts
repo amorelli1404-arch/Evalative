@@ -80,6 +80,31 @@ test("what is typed before the scripts arrive is still there afterwards", async 
   await expect(page.getByLabel("Number of agents")).toHaveValue("2 to 5");
 });
 
+test("the first field is kept when the second one is typed just as the scripts take over", async ({ page }) => {
+  await page.addInitScript(() => {
+    const type = (field: HTMLInputElement, value: string) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const { port1, port2 } = new MessageChannel(); // asks again sooner than a timer would
+    let hasName = false;
+    port1.onmessage = () => {
+      const [name, email] = ["name", "email"].map((field) => document.querySelector<HTMLInputElement>(`form.inquiry [name=${field}]`));
+      if (name && email) {
+        if (!hasName) type(name, "Pat Example");
+        hasName = true;
+        if (Object.keys(email).some((key) => key.startsWith("__reactProps"))) return type(email, "pat@example.com");
+      }
+      port2.postMessage(0);
+    };
+    port2.postMessage(0);
+  });
+  await page.goto("/book-a-demo", { waitUntil: "load" });
+  await expect(page.getByLabel("Business email")).toHaveValue("pat@example.com");
+  await expect(page.locator("form.inquiry")).toHaveJSProperty("noValidate", true);
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Pat Example");
+});
+
 test.describe("without a form service", () => {
   test.skip(Boolean(ENDPOINT), "this build has one");
 
