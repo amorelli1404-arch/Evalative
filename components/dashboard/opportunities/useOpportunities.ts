@@ -11,6 +11,7 @@ import { OPPORTUNITY_RULES, agencyOpportunities, withDecisions, type DecidedOppo
 import { isLocalId } from "../../../lib/localPortfolio";
 import { decide, memberNamed, onTeam, type Assignee, type DecisionChange, type OpportunityDecision, type TeamMember } from "../../../lib/opportunityDecisions";
 import { settingsOf } from "../../../lib/opportunitySettings";
+import { nameToPick, sharedNames } from "../../../lib/agency/teamNames";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
@@ -44,10 +45,19 @@ function carriedOver(item: DecidedOpportunity, list: readonly OpportunityDecisio
   return { ...(isFirst && { assignee: item.assignee, isSaved: item.isSaved }), ...(isFirst || !item.isDismissed ? { dismissedKey: item.isDismissed ? item.evidenceKey : null } : {}) };
 }
 
+/** Somebody an opportunity can be given to, with what to call them in a list. */
+export interface AssigneeOption extends Assignee {
+  label: string;
+  isYou: boolean;
+  teamId: string | null;
+}
+
 /** Everybody in the agency's workspace; nobody outside one. */
-function useTeam(): (TeamMember & { isYou: boolean })[] {
+function useTeam(): (TeamMember & AssigneeOption)[] {
   const { state } = useAgencyAccount();
-  return (state?.agency ? state.team : []).map((person) => ({ id: person.id, name: person.name || person.email, isYou: person.is_you }));
+  const team = state?.agency ? state.team : [];
+  const shared = sharedNames(team);
+  return team.map((person) => ({ id: person.id, name: person.name || person.email, label: `${nameToPick(person, shared)}${person.is_you ? " (you)" : ""}`, isYou: person.is_you, teamId: person.team_id ?? null }));
 }
 
 /** The person signed in, as one of the agency's team; null outside an agency. */
@@ -78,12 +88,12 @@ export function useOpportunityReader(): (today: string) => Opportunities {
 export const useOpportunities = (today: string): Opportunities => useOpportunityReader()(today);
 
 /** Who an opportunity can be given to: the agency's team, then the agents named on its listings. */
-export function useAssignees(): (Assignee & { isYou: boolean })[] {
+export function useAssignees(): AssigneeOption[] {
   const { listings } = useAgency();
   const team = useTeam();
   const { branding } = useAgencyIdentity();
   const named = [branding?.contact_name ?? "", ...listings.map(({ agent }) => agent)].filter((name) => name !== "");
-  return [...team, ...Array.from(new Set(named)).filter((name) => memberNamed(team, name) === null).map((name) => ({ id: null, name, isYou: false }))];
+  return [...team, ...Array.from(new Set(named)).filter((name) => memberNamed(team, name) === null).map((name) => ({ id: null, name, label: name, isYou: false, teamId: null }))];
 }
 
 /** Opens what an opportunity is about. */

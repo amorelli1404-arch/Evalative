@@ -23,13 +23,14 @@ import HomeFound from "./addhome/HomeFound";
 import HomeNumbers from "./addhome/HomeNumbers";
 import SampleProperties from "./addhome/SampleProperties";
 import { useAgency } from "./agency/AgencyProvider";
+import PeopleFilter from "./agency/PeopleFilter";
+import { usePeopleChoice } from "./agency/usePeopleChoice";
 import Fold from "./Fold";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import PortfolioManager from "./PortfolioManager";
 import PropertyFactsEditor from "./PropertyFactsEditor";
 import PropertyManagement from "./PropertyManagement";
-import { useWhoseWork, useWorkScope } from "./agency/useWorkScope";
-import { isYours } from "../../lib/agency/workScope";
+import { useWhoseWork } from "./agency/useWorkScope";
 import SavedProperties from "./SavedProperties";
 import PropertyCollection from "./PropertyCollection";
 import type { OpenRecord } from "./PropertyCards";
@@ -46,8 +47,8 @@ export default function MyProperties(props: PanelProps) {
   const workspace = useWorkspace();
   const open = useOpenProperty();
   const { isSample } = useAgency();
-  const scope = useWorkScope();
   const whoseWork = useWhoseWork();
+  const { name: choiceName, isYours } = usePeopleChoice();
   const properties = usePropertiesSource();
   const portfolio = usePortfolioSource();
 
@@ -99,8 +100,8 @@ export default function MyProperties(props: PanelProps) {
         <SectionHeader
           id="my-properties-title"
           level="view"
-          eyebrow={["All properties", whoseWork].filter(Boolean).join(" · ")}
-          title={isYours(scope) ? "Your clients' properties" : "Clients' properties"}
+          eyebrow={["All properties", choiceName ?? whoseWork].filter(Boolean).join(" · ")}
+          title={isYours ? "Your clients' properties" : "Clients' properties"}
           description="Open one and every analysis switches to it."
           className="mb-0"
         />
@@ -129,6 +130,7 @@ export default function MyProperties(props: PanelProps) {
             </div>
           </Fold>
         )}
+        {records.length > 0 && <PeopleFilter />}
         {records.length > 0 && <PropertyCollection onOpen={openRecord} />}
         {isLoading && <Skeleton label="Loading your saved properties" variant="cards" columns={records.length > 0 ? 1 : 3} />}
         {!isLoading && records.length === 0 && accountStatus === "ready" && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>No properties yet. Look one up by its address above, or type in its figures. The properties you analyze are listed here.</p>}
@@ -148,6 +150,7 @@ export default function MyProperties(props: PanelProps) {
       {/* The totals are the account's. Without one there is nothing real to add up here. */}
       {accountStatus !== "notSwitchedOn" && (
         <div id={WORKSPACE_ANCHORS.portfolio} className="ws-anchor">
+          {choiceName !== null && <p className="mb-3" style={{ ...TYPE.body, color: COLORS.inkMuted }}>The totals below count every property on your list, not only the ones chosen above.</p>}
           <PortfolioManager />
         </div>
       )}

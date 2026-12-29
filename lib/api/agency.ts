@@ -58,6 +58,9 @@ const PaymentPageSchema = z.object({ url: z.string() });
 
 const TeamSchema = z.object({ id: z.string(), name: z.string() });
 
+/** What the agency's records take up, and how much they may. */
+const RoomSchema = z.object({ records: z.number(), record_limit: z.number(), bytes: z.number(), byte_limit: z.number() });
+
 export const AgencyStateSchema = z.object({
   agency: AgencySchema.nullable(),
   role: z.enum(["owner", "agent"]).nullable(),
@@ -75,6 +78,8 @@ export const AgencyStateSchema = z.object({
   /** When an owner asked for the agency to be deleted. Nothing is deleted because of it. */
   deletion_requested_at: z.string().nullish(),
   billing: BillingSchema.nullish(),
+  /** Sent to an owner only. A service from before this sends nothing. */
+  room: RoomSchema.nullish(),
 });
 
 const RecordStateSchema = z.object({
@@ -142,6 +147,7 @@ const HomesResultSchema = z.object({ homes: z.number(), reports: z.number() });
 export type AgencyState = z.infer<typeof AgencyStateSchema>;
 export type AgencyPerson = z.infer<typeof PersonSchema>;
 export type AgencyTeam = z.infer<typeof TeamSchema>;
+export type AgencyRoom = z.infer<typeof RoomSchema>;
 /** Before work is kept apart: whose everything will be. */
 export type PrivacyPlan = z.infer<typeof PrivacyPlanSchema>;
 export type PlannedWork = PrivacyPlan["work"][number];

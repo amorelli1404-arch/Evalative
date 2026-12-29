@@ -9,15 +9,16 @@
  */
 
 import { useMemo, useState } from "react";
-import type { AgencyPerson, PlannedWork, WorkItem } from "../../../../lib/api/agency";
+import type { AgencyPerson, AgencyTeam, PlannedWork, WorkItem } from "../../../../lib/api/agency";
 import { findWork, type AssignedWork, type WorkFilter } from "../../../../lib/agency/privacyPlan";
+import { personOptions, type PersonOption } from "../../../../lib/agency/teamNames";
 import { SecondaryButton } from "../../cards";
 import { COLORS, SPACE, TYPE } from "../../theme";
 import { TextAction } from "../../ui";
+import Pages, { PAGE, firstOnPage } from "../Pages";
 import { SelectField, TextField } from "../fields";
 import { BODY, NAME, ROW, countOf } from "./rows";
 
-const PAGE = 25;
 const NOBODY = "nobody";
 const PERSON = "person:";
 const KIND_LABEL: Record<PlannedWork["kind"], string> = { client: "Client", listing: "Listing", valuation: "Valuation", task: "Task", property: "Property", home: "Property" };
@@ -69,20 +70,8 @@ function WorkRow({ item, names, isTicked, onTick, onConfirm }: RowProps) {
   );
 }
 
-function Pages({ first, count, onFirst }: { first: number; count: number; onFirst: (first: number) => void }) {
-  if (count <= PAGE) return null;
-  // Not disabled at the ends, which would lose the keyboard's place; a busy button takes no press either.
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <SecondaryButton size="md" isBusy={first === 0} onClick={() => onFirst(first - PAGE)}>Previous</SecondaryButton>
-      <SecondaryButton size="md" isBusy={first + PAGE >= count} onClick={() => onFirst(first + PAGE)}>Next</SecondaryButton>
-      <span role="status" style={BODY}>{(first + 1).toLocaleString("en-US")} to {Math.min(first + PAGE, count).toLocaleString("en-US")} of {count.toLocaleString("en-US")}</span>
-    </div>
-  );
-}
-
 /** Gives what is ticked to one person, or says that the proposals are right. */
-function GiveTicked({ ticked, people, onGive, onConfirm }: { ticked: readonly AssignedWork[]; people: readonly { value: string; label: string }[]; onGive: (value: string) => void; onConfirm: () => void }) {
+function GiveTicked({ ticked, people, onGive, onConfirm }: { ticked: readonly AssignedWork[]; people: readonly PersonOption[]; onGive: (value: string) => void; onConfirm: () => void }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const give = () => {
@@ -104,7 +93,7 @@ function GiveTicked({ ticked, people, onGive, onConfirm }: { ticked: readonly As
 
 interface FiltersProps {
   toCheck: number;
-  people: readonly { value: string; label: string }[];
+  people: readonly PersonOption[];
   filter: WorkFilter;
   onFilter: (filter: WorkFilter) => void;
   text: string;
@@ -121,7 +110,7 @@ function Filters({ toCheck, people, filter, onFilter, text, onText }: FiltersPro
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label="Show" value={toValue(filter)} onChange={(value) => onFilter(toFilter(value))} options={[{ value: "all", label: "Everything" }, { value: "check", label: "Name only, please check" }, { value: "nobody", label: "What nobody has" }, ...people.map(({ value, label }) => ({ value: `${PERSON}${value}`, label }))]} />
+        <SelectField label="Show" value={toValue(filter)} onChange={(value) => onFilter(toFilter(value))} options={[{ value: "all", label: "Everything" }, { value: "check", label: "Name only, please check" }, { value: "nobody", label: "What nobody has" }, ...people.map((option) => ({ ...option, value: `${PERSON}${option.value}` }))]} />
         <TextField label="Find by name or address" value={text} onChange={onText} maxLength={120} />
       </div>
     </>
@@ -131,6 +120,7 @@ function Filters({ toCheck, people, filter, onFilter, text, onText }: FiltersPro
 interface PrivacyWorkProps {
   work: readonly AssignedWork[];
   team: readonly AgencyPerson[];
+  teams: readonly AgencyTeam[];
   /** What to call each person, by id. */
   names: ReadonlyMap<string, string>;
   filter: WorkFilter;
@@ -138,7 +128,7 @@ interface PrivacyWorkProps {
   onGive: Give;
 }
 
-export default function PrivacyWork({ work, team, names, filter, onFilter, onGive }: PrivacyWorkProps) {
+export default function PrivacyWork({ work, team, teams, names, filter, onFilter, onGive }: PrivacyWorkProps) {
   const [text, setText] = useState("");
   const [wantedFirst, setFirst] = useState(0);
   const [tickedIds, setTickedIds] = useState<ReadonlySet<string>>(new Set());
@@ -147,9 +137,8 @@ export default function PrivacyWork({ work, team, names, filter, onFilter, onGiv
   // Only what the list shows can be given: something ticked and then filtered away is left alone.
   const ticked = useMemo(() => found.filter(({ id }) => tickedIds.has(id)), [found, tickedIds]);
   const toCheck = useMemo(() => work.filter(({ isNameOnly }) => isNameOnly).length, [work]);
-  // What was given away may have emptied the last page.
-  const first = Math.min(wantedFirst, Math.max(0, Math.ceil(found.length / PAGE) - 1) * PAGE);
-  const people = team.map(({ id }) => ({ value: id, label: names.get(id) ?? "" }));
+  const first = firstOnPage(wantedFirst, found.length);
+  const people = useMemo(() => personOptions(team, teams, ({ id, is_you: isYou }) => `${names.get(id) ?? ""}${isYou ? " (you)" : ""}`), [team, teams, names]);
   const areAllTicked = found.length > 0 && ticked.length === found.length;
 
   const filterBy = (next: WorkFilter) => { onFilter(next); setFirst(0); };

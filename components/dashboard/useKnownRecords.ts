@@ -17,5 +17,8 @@ import { useWorkspace } from "./workspace/WorkspaceProvider";
 export function useKnownRecords(): PropertyRecord[] {
   const { records } = useWorkspace();
   const { properties } = useLocalPortfolio();
-  return useMemo(() => records.map((record) => withEnteredFiguresOnly(record, properties.find((property) => property.id === record.id)?.assumptions)), [records, properties]);
+  return useMemo(() => {
+    const entered = new Map(properties.map(({ id, assumptions }) => [id, assumptions]));
+    return records.map((record) => withEnteredFiguresOnly(record, entered.get(record.id)));
+  }, [records, properties]);
 }

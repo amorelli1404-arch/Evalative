@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   LOCAL_PORTFOLIO_KEY,
   LOCAL_STATUS,
+  MAX_AGENCY_PROPERTIES,
   MAX_LOCAL_PROPERTIES,
   addLocalProperty,
   isLocalId,
@@ -11,6 +12,7 @@ import {
   readLocalProperties,
   removeLocalProperty,
   saveError,
+  saveErrorText,
   updateLocalProperty,
   writeLocalProperties,
   type LocalProperty,
@@ -47,6 +49,9 @@ describe("the list", () => {
     expect(saveError(full, "One more")).toBe("list_full");
     expect(addLocalProperty(full, { name: "One more", assumptions: A }, NOW, "z")).toHaveLength(MAX_LOCAL_PROPERTIES);
     expect(saveError(list(), "A new one")).toBeNull();
+    // An agency has room for more of them than one browser.
+    expect(saveError(full, "One more", MAX_AGENCY_PROPERTIES)).toBeNull();
+    expect(saveErrorText("list_full", MAX_AGENCY_PROPERTIES)).toContain("up to 2,000");
   });
 
   it("updates one property's figures and removes one", () => {

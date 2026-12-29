@@ -5,7 +5,7 @@
  * or its keywords; a label that starts with the text ranks first, then a
  * word in the label that does, then any other match. Equal matches keep the
  * order they were given in. Results can then be gathered under their group
- * headings, the group with the best match first.
+ * headings, the group with the best match first, and a long group is cut.
  */
 
 export interface CommandEntry {
@@ -39,4 +39,15 @@ export function searchCommands<T extends CommandEntry>(entries: readonly T[], qu
 export function gatherGroups<T extends { group: string }>(entries: readonly T[]): T[] {
   const groups = entries.map((entry) => entry.group).filter((group, index, all) => all.indexOf(group) === index);
   return groups.flatMap((group) => entries.filter((entry) => entry.group === group));
+}
+
+/** The first `most` of each group, and whether any were left out. */
+export function capGroups<T extends { group: string }>(entries: readonly T[], most: number): { shown: T[]; isCut: boolean } {
+  const counts = new Map<string, number>();
+  const shown = entries.filter(({ group }) => {
+    const count = (counts.get(group) ?? 0) + 1;
+    counts.set(group, count);
+    return count <= most;
+  });
+  return { shown, isCut: shown.length < entries.length };
 }

@@ -24,7 +24,9 @@ import { marketSnapshot, shownMarket } from "../../../lib/marketSnapshot";
 import AccountNotice from "../AccountNotice";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import PeopleFilter from "../agency/PeopleFilter";
 import { useTypicalDays } from "../agency/useListingMarket";
+import { usePeopleChoice } from "../agency/usePeopleChoice";
 import { useConnectedProperty } from "../AssumptionsContext";
 import type { PanelProps } from "../PremiumDashboard";
 import { ErrorState, LoadingState, Skeleton, SkeletonShape } from "../states";
@@ -39,6 +41,7 @@ import LatestValuations from "./LatestValuations";
 import ListingPipeline from "./ListingPipeline";
 import MarketSnapshot from "./MarketSnapshot";
 import MonthSummary from "./MonthSummary";
+import NobodysWork from "./NobodysWork";
 import SetupPath from "./SetupPath";
 import TodayList from "./TodayList";
 import TopOpportunities from "./TopOpportunities";
@@ -99,6 +102,10 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
   const followUps = useFollowUps();
   const myId = useMyId();
   const opportunities = homeOpportunities(useOpportunities(today).items, myId);
+  const { isShown } = usePeopleChoice();
+  // Of the people chosen: the lists of work below. The market, the leads and the agency's month stay whole.
+  const theirClients = clients.filter(({ id }) => isShown("client", id));
+  const theirListings = listings.filter(({ id }) => isShown("listing", id));
   // An empty workspace shows the way in and nothing else.
   const hasWork = market !== null || clients.length + listings.length + valuations.length + followUps.items.length > 0;
   return (
@@ -111,11 +118,13 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
       {hasWork && (
         <>
           <TopOpportunities opportunities={opportunities} myId={myId} onNavigate={onNavigate} />
+          <NobodysWork actions={actions} />
+          <PeopleFilter />
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <LatestValuations valuations={valuations} leftOut={opportunities.valuationIds} clients={clients} today={today} isSample={isSample} actions={actions} />
-            <TodayList rows={clientRows(clients, records, today)} clients={clients} listings={listings} valuations={valuations} recordOf={recordOf} typicalOf={typicalOf} staleAfterDays={staleAfterDays} today={today} isSample={isSample} actions={actions} />
+            <LatestValuations valuations={valuations.filter(({ id }) => isShown("valuation", id))} hasAny={valuations.length > 0} leftOut={opportunities.valuationIds} clients={clients} today={today} isSample={isSample} actions={actions} />
+            <TodayList rows={clientRows(theirClients, records, today)} clients={clients} listings={theirListings} valuations={valuations} recordOf={recordOf} typicalOf={typicalOf} staleAfterDays={staleAfterDays} today={today} isSample={isSample} actions={actions} />
           </div>
-          <ListingPipeline listings={listings} isSample={isSample} onOpenListings={actions.openListings} />
+          <ListingPipeline listings={theirListings} hasAny={listings.length > 0} isSample={isSample} onOpenListings={actions.openListings} />
           {isOwner && <MonthSummary listings={listings} valuations={valuations} today={today} isSample={isSample} onOpenProfit={() => onNavigate("profit")} />}
         </>
       )}

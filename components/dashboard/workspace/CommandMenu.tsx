@@ -7,18 +7,21 @@
  * actions, from Ctrl+K (or Cmd+K) or the sidebar. Limited to properties it is also the
  * property switcher. A native modal <dialog> keeps focus inside and hands it
  * back on close; the list follows the combobox pattern, so focus stays in
- * the field while the arrow keys move the choice.
+ * the field while the arrow keys move the choice. In an agency, a person's or
+ * a team's name finds the work they look after.
  */
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { gatherGroups, searchCommands, type CommandEntry } from "../../../lib/commandSearch";
+import { capGroups, gatherGroups, searchCommands, type CommandEntry } from "../../../lib/commandSearch";
 import { LISTING_STAGES } from "../../../lib/listings";
 import { resolveRecent } from "../../../lib/recentActivity";
 import { listSavedReports, reportView } from "../../../lib/savedReports";
 import { formatMoment } from "../../../lib/sourceMeta";
 import { WORKSPACE_SECTIONS, listedViews, viewOf } from "../../../lib/workspaceNav";
 import { useLeadAccount } from "../leads/useLeadDesk";
+import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import { useAgency } from "../agency/AgencyProvider";
+import { useWorkPeople } from "../agency/WorkPerson";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { SecondaryButton } from "../cards";
 import { valueLabel, valueText } from "../propertyValue";
@@ -57,6 +60,8 @@ interface CommandMenuProps {
 /** How many of each are listed before anything is typed; every report can be found by typing. */
 const RECENT_SHOWN = 4;
 const REPORTS_SHOWN = 4;
+/** How many of one kind are listed at most. */
+const GROUP_SHOWN = 50;
 
 const LIST_ID = "ws-command-list";
 const optionId = (index: number) => `ws-command-${index}`;
@@ -100,22 +105,38 @@ function useReportCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[
   );
 }
 
+/** Who looks after a piece of work: the words that find it, and a colleague's name to show beside it. */
+function useWhoWords(): (kind: "client" | "listing" | "valuation", id: string) => { words: string; colleague: string | null } {
+  const { state } = useAgencyAccount();
+  const personOf = useWorkPeople();
+  return useMemo(() => {
+    const teams = new Map((state?.teams ?? []).map(({ id, name }) => [id, name]));
+    return (kind, id) => {
+      const person = personOf(kind, id);
+      if (!person) return { words: "", colleague: null };
+      const name = person.name?.trim() || person.email;
+      return { words: `${name} ${teams.get(person.team_id ?? "") ?? ""}`, colleague: person.is_you ? null : name };
+    };
+  }, [state, personOf]);
+}
+
 /** Clients, listings and valuations by name. Sample ones say so. */
 function useAgencyCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[] {
   const { clients, listings, valuations, isSample, setChosenId, setChosenListingId, setChosenValuationId, requestValuation } = useAgency();
   const { recordOf } = useAgencyProperties();
+  const whoOf = useWhoWords();
   return useMemo(
     () => [
       ...clients.map((client): Command => ({
-        id: `client:${client.id}`, group: "Clients", only: "results", label: client.name, keywords: `client ${client.email} ${client.phone}`, detail: isSample ? "Sample data" : undefined, icon: "clients",
+        id: `client:${client.id}`, group: "Clients", only: "results", label: client.name, keywords: `client ${client.email} ${client.phone} ${whoOf("client", client.id).words}`, detail: isSample ? "Sample data" : whoOf("client", client.id).colleague ?? undefined, icon: "clients",
         run: () => { setChosenId(client.id); onNavigate("clients"); },
       })),
       ...listings.map((listing): Command => ({
-        id: `listing:${listing.id}`, group: "Listings", only: "results", label: recordOf(listing.propertyId)?.title ?? "Listing without a property", keywords: "listing", detail: `${LISTING_STAGES[listing.stage]}${isSample ? ", sample data" : ""}`, icon: "listings",
+        id: `listing:${listing.id}`, group: "Listings", only: "results", label: recordOf(listing.propertyId)?.title ?? "Listing without a property", keywords: `listing ${whoOf("listing", listing.id).words}`, detail: [LISTING_STAGES[listing.stage], isSample ? "sample data" : whoOf("listing", listing.id).colleague].filter(Boolean).join(", "), icon: "listings",
         run: () => { setChosenListingId(listing.id); onNavigate("listings"); },
       })),
       ...valuations.map((valuation): Command => ({
-        id: `valuation:${valuation.id}`, group: "Valuations", only: "results", label: valuation.property.address, keywords: "valuation cma", detail: `${progressText(valuation)}${isSample ? ", sample data" : ""}`, icon: "valuations",
+        id: `valuation:${valuation.id}`, group: "Valuations", only: "results", label: valuation.property.address, keywords: `valuation cma ${whoOf("valuation", valuation.id).words}`, detail: [progressText(valuation), isSample ? "sample data" : whoOf("valuation", valuation.id).colleague].filter(Boolean).join(", "), icon: "valuations",
         run: () => { setChosenValuationId(valuation.id); onNavigate("valuations"); },
       })),
       {
@@ -123,7 +144,7 @@ function useAgencyCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[
         run: () => { requestValuation({ clientId: null, propertyId: null }); onNavigate("valuations"); },
       },
     ],
-    [clients, listings, valuations, isSample, recordOf, setChosenId, setChosenListingId, setChosenValuationId, requestValuation, onNavigate],
+    [clients, listings, valuations, isSample, recordOf, whoOf, setChosenId, setChosenListingId, setChosenValuationId, requestValuation, onNavigate],
   );
 }
 
@@ -174,7 +195,7 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
   const isBrowsing = query.trim() === "";
   const matches = searchCommands(commands.filter((command) => command.only !== (isBrowsing ? "results" : "browsing")), query);
   // While browsing the groups are already in order; results are gathered so a heading appears once.
-  const found = isBrowsing ? matches : gatherGroups(matches);
+  const { shown: found, isCut } = capGroups(isBrowsing ? matches : gatherGroups(matches), GROUP_SHOWN);
   const current = Math.min(active, Math.max(0, found.length - 1));
 
   useEffect(() => {
@@ -239,11 +260,13 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
                 {command.icon ? <Icon name={command.icon} size={16} /> : <StatusDot color={command.dot ?? COLORS.slate} />}
               </span>
               <span className="min-w-0 flex-1 truncate">{command.label}</span>
-              {command.detail && <span className="shrink-0" style={{ ...TYPE.caption, fontWeight: 400, color: COLORS.inkMuted }}>{command.detail}</span>}
+              {command.detail && <span className="max-w-[50%] shrink-0 truncate" style={{ ...TYPE.caption, fontWeight: 400, color: COLORS.inkMuted }}>{command.detail}</span>}
             </div>
           </li>
         ))}
       </ul>
+      {/* Always there, so that a screen reader hears it when it fills. */}
+      <p role="status" className={isCut ? "px-5 py-2.5" : "sr-only"} style={{ ...TYPE.body, color: COLORS.inkMuted, borderTop: isCut ? `1px solid ${COLORS.hairline}` : undefined }}>{isCut ? "Type more to narrow this" : ""}</p>
       {found.length === 0 && (
         <div role="status" className="px-5 pb-5">
           <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>Nothing matches “{query.trim()}”.</p>

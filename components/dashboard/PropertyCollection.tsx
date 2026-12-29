@@ -18,13 +18,15 @@ import {
 import type { PropertyRecord } from "../../lib/propertyRecords";
 import { formatAsOf } from "../../lib/sourceMeta";
 import { MAX_VIEW_NAME_LENGTH, SAVE_VIEW_ERROR_COPY, addSavedView, saveViewError } from "../../lib/workspacePrefs";
+import { NothingChosen } from "./agency/PeopleFilter";
+import { useIsHomeShown } from "./agency/usePeopleChoice";
 import { SecondaryButton } from "./cards";
 import PropertyCards, { movementColor, type OpenRecord } from "./PropertyCards";
 import { useListPriceText, valueLabel, valueText } from "./propertyValue";
 import SlidingTabs from "./SlidingTabs";
 import { EmptyState, StatusDot } from "./states";
 import { COLORS, TYPE } from "./theme";
-import { DataTable, INPUT_STYLE, TextAction, formatSignedCurrency } from "./ui";
+import { DataTable, INPUT_STYLE, TextAction, formatSignedCurrency, useShowMore } from "./ui";
 import { Icon } from "./workspace/icons";
 import { useKnownRecords } from "./useKnownRecords";
 import { RECORD_STATUS_COLOR } from "./workspace/recordStatus";
@@ -88,7 +90,7 @@ function ViewStrip({ query, onQuery }: { query: PropertyQuery; onQuery: (query: 
   );
 }
 
-function RecordTable({ records, onOpen }: { records: PropertyRecord[]; onOpen: OpenRecord }) {
+function RecordTable({ records, onOpen }: { records: readonly PropertyRecord[]; onOpen: OpenRecord }) {
   const missing = "—";
   const listPriceOf = useListPriceText();
   return (
@@ -124,11 +126,14 @@ function RecordTable({ records, onOpen }: { records: PropertyRecord[]; onOpen: O
 
 export default function PropertyCollection({ onOpen }: { onOpen: OpenRecord }) {
   const { prefs, updatePrefs } = useWorkspace();
-  const records = useKnownRecords();
+  const isShown = useIsHomeShown();
+  const everything = useKnownRecords();
+  const records = everything.filter(({ id }) => isShown(id));
   const [isNaming, setIsNaming] = useState(false);
   const query = prefs.propertyQuery;
   const setQuery = (next: PropertyQuery) => updatePrefs((current) => ({ ...current, propertyQuery: next }));
   const found = applyPropertyQuery(records, useDeferredValue(query));
+  const { shown, more } = useShowMore(found);
   const filters = activeFilterCount(query);
   const clients = Array.from(new Set(records.map((record) => record.client).filter((name): name is string => name !== null))).sort();
   const clientOptions: Record<string, string> = { [ANY_CLIENT]: "Any client", ...Object.fromEntries(clients.map((name) => [clientFilter(name), name])), [NO_CLIENT]: "No client" };
@@ -137,6 +142,7 @@ export default function PropertyCollection({ onOpen }: { onOpen: OpenRecord }) {
   const isSaved = prefs.savedViews.some((view) => isSameQuery(view.query, query));
   const canSave = !isSaved && !isSameQuery(query, { ...DEFAULT_PROPERTY_QUERY, layout: query.layout });
 
+  if (records.length === 0 && everything.length > 0) return <NothingChosen />;
   return (
     <div>
       <ViewStrip query={query} onQuery={setQuery} />
@@ -160,7 +166,7 @@ export default function PropertyCollection({ onOpen }: { onOpen: OpenRecord }) {
 
       <div className="mt-3 mb-4 min-h-[24px] flex flex-wrap items-center gap-x-5 gap-y-1">
         <p role="status" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          {filters > 0 ? `${found.length} of ${records.length} properties` : `${records.length} ${records.length === 1 ? "property" : "properties"}`}
+          {filters > 0 ? `${found.length.toLocaleString("en-US")} of ${records.length.toLocaleString("en-US")} properties` : `${records.length.toLocaleString("en-US")} ${records.length === 1 ? "property" : "properties"}`}
         </p>
         {filters > 0 && <TextAction onClick={() => setQuery({ ...DEFAULT_PROPERTY_QUERY, sort: query.sort, layout: query.layout })}>Clear filters</TextAction>}
         {canSave && !isNaming && <TextAction onClick={() => setIsNaming(true)}>Save as a view</TextAction>}
@@ -170,10 +176,11 @@ export default function PropertyCollection({ onOpen }: { onOpen: OpenRecord }) {
       {found.length === 0 ? (
         <EmptyState title="No property matches">Change or clear the filters to see the rest.</EmptyState>
       ) : query.layout === "table" ? (
-        <div className="ws-panel p-4 md:p-5"><RecordTable records={found} onOpen={onOpen} /></div>
+        <div className="ws-panel p-4 md:p-5"><RecordTable records={shown} onOpen={onOpen} /></div>
       ) : (
-        <PropertyCards records={found} onOpen={onOpen} />
+        <PropertyCards records={shown} onOpen={onOpen} />
       )}
+      {more}
     </div>
   );
 }

@@ -70,8 +70,25 @@ export const isDue = (due: DueState | null): due is DueState => due !== null && 
 const dayCount = (days: number): string => `${days.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${days === 1 ? "day" : "days"}`;
 const present = (parts: readonly (string | null | undefined)[]): string[] => parts.filter((part): part is string => Boolean(part));
 
+const namesOf = (clients: readonly Client[]): ReadonlyMap<string | null, string> => new Map(clients.map(({ id, name }) => [id, name]));
+
+/** The valuations that can be about each property: as they are now, or as they were approved. */
+function valuationsByProperty(valuations: readonly Valuation[]): ReadonlyMap<string | null, Valuation[]> {
+  const byProperty = new Map<string | null, Valuation[]>();
+  valuations.forEach((valuation) => {
+    new Set([valuation.propertyId, valuation.approval?.content.propertyId ?? valuation.propertyId]).forEach((id) => {
+      // Added to in place: a copy for each of thousands without a property would take long.
+      const known = byProperty.get(id);
+      if (known === undefined) byProperty.set(id, [valuation]);
+      else known.push(valuation);
+    });
+  });
+  return byProperty;
+}
+
 /** Clients' next steps, the listings' tasks and the agent's own follow-ups together, the one due longest first: all that has a date. */
 export function dueItems({ rows, listings, clients, followUps, recordOf, today }: AttentionInput): AttentionItem[] {
+  const names = namesOf(clients);
   const steps = rows.flatMap(({ client, homes, due }) => {
     if (!isDue(due)) return [];
     const item: OpenableItem = {
@@ -86,7 +103,7 @@ export function dueItems({ rows, listings, clients, followUps, recordOf, today }
     if (!isDue(due)) return [];
     const item: OpenableItem = {
       kind: "listing", id: listing.id, label: "Listing task", title: listing.nextTask,
-      details: present([[recordOf(listing.propertyId)?.title ?? NO_PROPERTY, clients.find((client) => client.id === listing.clientId)?.name].filter(Boolean).join(" \u00b7 ")]),
+      details: present([[recordOf(listing.propertyId)?.title ?? NO_PROPERTY, names.get(listing.clientId)].filter(Boolean).join(" \u00b7 ")]),
       flag: due.label, tone: due.tone === "overdue" ? "negative" : "warning",
     };
     return [{ day: listing.nextTaskOn ?? NO_DAY, item: item as AttentionItem }];
@@ -103,7 +120,9 @@ export function dueItems({ rows, listings, clients, followUps, recordOf, today }
 export function attentionList(input: AttentionInput): AttentionList {
   const { clients, listings, valuations, recordOf, typicalOf, staleAfterDays, today, missingClient } = input;
   const titleOf = (listing: Listing) => recordOf(listing.propertyId)?.title ?? NO_PROPERTY;
-  const clientOf = (listing: Listing) => clients.find((client) => client.id === listing.clientId)?.name ?? (listing.clientId === null ? NO_CLIENT : missingClient ?? NO_CLIENT);
+  const names = namesOf(clients);
+  const valuationsOf = valuationsByProperty(valuations);
+  const clientOf = (listing: Listing) => names.get(listing.clientId) ?? (listing.clientId === null ? NO_CLIENT : missingClient ?? NO_CLIENT);
   const reviews = listings.map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today, staleAfterDays) }));
 
   const toReview = reviews.flatMap(({ listing, review }): AttentionItem[] => (review.status !== "review" ? [] : [{
@@ -113,7 +132,7 @@ export function attentionList(input: AttentionInput): AttentionList {
   }]));
   // A valued property is presented from its valuation, so that says how far the presentation is.
   const reports = listings.filter(isOpenListing).flatMap((listing): AttentionItem[] => {
-    const state = valuationForListing(valuations, listing)?.status.kind ?? listing.presentation;
+    const state = valuationForListing(valuationsOf.get(listing.propertyId) ?? [], listing)?.status.kind ?? listing.presentation;
     const item = { kind: "presentation" as const, id: listing.id, title: titleOf(listing), details: [clientOf(listing), "Listing presentation"] };
     if (state === "outdated") return [{ ...item, label: "Report out of date", details: [clientOf(listing), "The valuation was changed after you approved it."], flag: "Out of date", tone: "warning" }];
     return state === "draft" ? [{ ...item, label: "Report in draft", flag: "Draft", tone: "neutral" }] : [];

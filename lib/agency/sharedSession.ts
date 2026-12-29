@@ -119,7 +119,8 @@ export interface SharedSessionOptions {
 
 const emptyEntry = ({ kind, key }: RecordName): Entry => ({ kind, key, data: null, saved: null, version: null, person: undefined, refused: null });
 const entryId = ({ kind, key }: RecordName): string => `${kind}/${key}`;
-const isDirty = (entry: Entry): boolean => canonical(entry.data) !== canonical(entry.saved);
+/** What came from the server unchanged is the same object, so thousands of records are not compared again at every look. */
+const isDirty = (entry: Entry): boolean => entry.data !== entry.saved && canonical(entry.data) !== canonical(entry.saved);
 const readMap = (text: string | null): RecordData => {
   try {
     const parsed: unknown = JSON.parse(text ?? "null");
@@ -213,6 +214,11 @@ export class SharedSession {
   /** The member who looks after a record: null for nobody, undefined while that is not known. */
   personOf(record: RecordName): string | null | undefined {
     return this.entries.get(entryId(record))?.person;
+  }
+
+  /** Who looks after what, for a file: `${kind}~${key}` to the member, or null for nobody. Records the server has not said it of are left out. */
+  peopleOf(): Readonly<Record<string, string | null>> {
+    return Object.fromEntries(Array.from(this.entries.values()).flatMap(({ kind, key, data, person }) => (data === null || person === undefined ? [] : [[`${kind}~${key}`, person]])));
   }
 
   /** Another number whenever somebody else looks after something. subscribe() tells of it. */

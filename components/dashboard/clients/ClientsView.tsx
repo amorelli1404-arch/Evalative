@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import KeptWhere from "../agency/KeptWhere";
-import { WHO_SEES, isYours } from "../../../lib/agency/workScope";
+import { WHO_SEES } from "../../../lib/agency/workScope";
 import type { AgencyPerson } from "../../../lib/api/agency";
 import { CLIENT_GOALS, addClient, allowContact, assignProperty, clientRows, clientTotals, markContacted, removeDeal, searchClients, updateClient, type ClientDetails, type ClientRow } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
@@ -22,8 +22,10 @@ import type { PastDeal } from "../../../lib/pastDeals";
 import { isSampleId } from "../../../lib/sampleAgency";
 import type { SellerChoice } from "../../../lib/viewUrl";
 import { useAgency, type Removal } from "../agency/AgencyProvider";
+import PeopleFilter, { NothingChosen } from "../agency/PeopleFilter";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { useGiveWork } from "../agency/useGiveWork";
+import { usePeopleChoice } from "../agency/usePeopleChoice";
 import { useClientPeople, useWhoseWork, useWorkScope } from "../agency/useWorkScope";
 import { useWorkPeople } from "../agency/WorkPerson";
 import { Card, SecondaryButton, StatGrid, StatTile } from "../cards";
@@ -34,7 +36,7 @@ import RecentlyDeleted from "../removed/RecentlyDeleted";
 import { afterRemoval } from "../removed/removedText";
 import { DemoNotice, EmptyState, ErrorState, LoadingState } from "../states";
 import { COLORS, TYPE } from "../theme";
-import { PrimaryButton, SectionHeader, SourceNote, TextAction, formatEstimate } from "../ui";
+import { PrimaryButton, SectionHeader, SourceNote, TextAction, formatEstimate, useShowMore } from "../ui";
 import { newDraftKey, useDraftShelf } from "../useKeptDraft";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import ClientDetail from "./ClientDetail";
@@ -53,10 +55,11 @@ const propertyCount = (count: number): string => (count === 0 ? "No property yet
 const summaryOf = ({ client, homes }: ClientRow): string =>
   [client.goal === "unsure" ? null : CLIENT_GOALS[client.goal], propertyCount(homes.length), client.stage === "closed" ? "Closed" : null].filter(Boolean).join(" · ");
 
-function Totals({ rows }: { rows: readonly ClientRow[] }) {
+/** `name`: whose clients they are, while the page shows only some people's. */
+function Totals({ rows, name }: { rows: readonly ClientRow[]; name: string | null }) {
   const { openCount, homeCount: homes, totalValue, valuedCount, dueCount } = clientTotals(rows);
   return (
-    <StatGrid label="Your open clients together" isPaired>
+    <StatGrid label={name === null ? "Your open clients together" : `Open clients together: ${name}`} isPaired>
       <StatTile label="Open clients">{openCount}</StatTile>
       <StatTile label="Their properties">{homes}</StatTile>
       <StatTile label="Combined value" detail={totalValue !== null && valuedCount < homes ? `From ${valuedCount} of ${homes} properties` : undefined}>{totalValue === null ? "Not known" : formatEstimate(totalValue)}</StatTile>
@@ -68,13 +71,14 @@ function Totals({ rows }: { rows: readonly ClientRow[] }) {
 function ClientList({ rows, chosenId, onChoose }: { rows: readonly ClientRow[]; chosenId: string | null; onChoose: (id: string) => void }) {
   const [search, setSearch] = useState("");
   const found = searchClients(rows, search);
+  const { shown, more } = useShowMore(found);
   const personOf = useWorkPeople();
   return (
     <div className="ws-panel p-2">
       {rows.length >= MIN_CLIENTS_TO_SEARCH && <div className="p-2 pb-3"><TextField label="Find a client or property" value={search} onChange={setSearch} /></div>}
       {found.length === 0 && <p role="status" className="px-3 py-2" style={{ ...TYPE.body, color: COLORS.inkMuted }}>No client matches &quot;{search.trim()}&quot;.</p>}
       <ul aria-label="Clients" className="flex flex-col gap-0.5">
-        {found.map((row) => {
+        {shown.map((row) => {
           const { client, due } = row;
           const isChosen = client.id === chosenId;
           const person = personOf("client", client.id);
@@ -90,6 +94,7 @@ function ClientList({ rows, chosenId, onChoose }: { rows: readonly ClientRow[]; 
           );
         })}
       </ul>
+      {more}
     </div>
   );
 }
@@ -226,13 +231,16 @@ export default function ClientsView({ onNavigate }: PanelProps) {
   const pageRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const shouldFocusClient = useRef(false);
+  const { choice, name: choiceName, isYours, isShown } = usePeopleChoice();
+  const listed = useMemo(() => rows.filter((row) => isShown("client", row.client.id)), [rows, isShown]);
+  // From all of them: a client opened from the search or a notification is not hidden by whose work the list shows.
   const chosen = rows.find((row) => row.client.id === chosenId) ?? null;
   // Beside the list there is always room for one; a phone shows it only when it was chosen.
-  const [restingId, setRestingId] = useState<string | null>(null);
-  const shown = chosen ?? rows.find((row) => row.client.id === restingId) ?? rows[0] ?? null;
+  const [resting, setResting] = useState<{ id: string | null; choice: string }>({ id: null, choice });
+  const shown = chosen ?? rows.find((row) => resting.choice === choice && row.client.id === resting.id) ?? listed[0] ?? null;
   const shownId = shown?.client.id ?? null;
-  // Saving can reorder the list. Whoever is open stays open, or the next change would land on somebody else.
-  useEffect(() => setRestingId(shownId), [shownId]);
+  // Saving can reorder the list, and giving a client away can take them off it. Whoever is open stays open, or the next change would land on somebody else.
+  useEffect(() => setResting({ id: shownId, choice }), [shownId, choice]);
 
   // What was pressed may be gone by now, so the focus goes to the client it opened.
   useEffect(() => {
@@ -250,7 +258,8 @@ export default function ClientsView({ onNavigate }: PanelProps) {
   const backToList = () => {
     const last = chosenId;
     setChosenId(null);
-    window.requestAnimationFrame(() => document.getElementById(`client-${last}`)?.focus());
+    // Not in the list when whose work it shows, or its length, leaves that client out.
+    window.requestAnimationFrame(() => (document.getElementById(`client-${last}`) ?? pageRef.current?.querySelector<HTMLElement>("button[id^='client-']"))?.focus());
   };
   const cancelAdding = () => {
     setIsAdding(false);
@@ -276,8 +285,8 @@ export default function ClientsView({ onNavigate }: PanelProps) {
       <SectionHeader
         level="view"
         className=""
-        title={isYours(scope) ? "Your clients" : "Clients"}
-        eyebrow={scope === "own" ? undefined : whoseWork}
+        title={isYours ? "Your clients" : "Clients"}
+        eyebrow={choiceName ?? (scope === "own" ? undefined : whoseWork)}
         description="Each client with their properties and listings, what they want to do and your next step."
         action={rows.length > 0 && !isAdding && !isImporting ? <div className="flex flex-wrap items-center gap-3"><DownloadCsv page="clients" hasRows onSaid={desk.say} /><SecondaryButton size="md" onClick={() => setIsImporting(true)}>Import past deals</SecondaryButton><PrimaryButton onClick={() => setIsAdding(true)}>Add a client</PrimaryButton></div> : undefined}
       />
@@ -286,10 +295,12 @@ export default function ClientsView({ onNavigate }: PanelProps) {
       {isAdding && <Card title="Add a client" titleId="add-client-title"><ClientForm clients={clients} client={null} onSave={addNew} onCancel={cancelAdding} forPerson={forPerson} /></Card>}
       {isImporting && <Card title="Import past deals" titleId="import-deals-title"><PastDealImport clients={desk.ownClients} today={desk.today} onAdd={desk.addPastDeals} onClose={closeImport} /></Card>}
       {rows.length === 0 && !isAdding && !isImporting && <FirstClient onAdd={() => setIsAdding(true)} onImport={() => setIsImporting(true)} />}
-      {rows.length > 0 && <Totals rows={rows} />}
+      {rows.length > 0 && <PeopleFilter />}
+      {listed.length > 0 && <Totals rows={listed} name={choiceName} />}
+      {rows.length > 0 && shown === null && <Card><NothingChosen /></Card>}
       {shown && (
         <div className="grid gap-4 xl:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] items-start">
-          <div className={chosen ? "hidden xl:block" : ""}><ClientList rows={rows} chosenId={shown.client.id} onChoose={choose} /></div>
+          <div className={chosen ? "hidden xl:block" : ""}>{listed.length === 0 ? <Card><NothingChosen /></Card> : <ClientList rows={listed} chosenId={shown.client.id} onChoose={choose} />}</div>
           <div className={`min-w-0 ${chosen ? "" : "hidden xl:block"}`}>
             <TextAction className="no-print xl:hidden min-h-[44px]" onClick={backToList}>All clients</TextAction>
             <ClientDetail

@@ -8,9 +8,9 @@
  */
 
 import { useState } from "react";
-import type { AgencyPerson } from "../../../../lib/api/agency";
+import type { AgencyPerson, AgencyTeam } from "../../../../lib/api/agency";
 import { whoTakesOver } from "../../../../lib/agency/privacyPlan";
-import { nameToPick, sharedNames } from "../../../../lib/agency/teamNames";
+import { nameToPick, personOptions, sharedNames } from "../../../../lib/agency/teamNames";
 import { TextAction } from "../../ui";
 import { SelectField } from "../fields";
 import ConfirmStep from "./ConfirmStep";
@@ -18,6 +18,7 @@ import ConfirmStep from "./ConfirmStep";
 interface LeaveStepProps {
   person: AgencyPerson;
   team: readonly AgencyPerson[];
+  teams: readonly AgencyTeam[];
   agencyName: string;
   /** Agents see only their own clients and work. */
   isPrivate: boolean;
@@ -44,7 +45,7 @@ function LeaveMyself({ person, agencyName, isPrivate, isBusy, onConfirm }: Leave
   );
 }
 
-function RemoveSomebody({ person, team, isPrivate, isBusy, onConfirm }: LeaveStepProps) {
+function RemoveSomebody({ person, team, teams, isPrivate, isBusy, onConfirm }: LeaveStepProps) {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const name = person.name ?? person.email;
   const others = team.filter((other) => other.id !== person.id);
@@ -62,7 +63,7 @@ function RemoveSomebody({ person, team, isPrivate, isBusy, onConfirm }: LeaveSte
             hint={isPrivate ? "They see this work from now on, with the properties that go with it." : "Everybody still sees and can change this work. This only sets who looks after it."}
             value={heir?.id ?? ""}
             onChange={setChosenId}
-            options={others.map((other) => ({ value: other.id, label: `${nameToPick(other, shared)}${other.is_you ? " (you)" : ""}` }))}
+            options={personOptions(others, teams, (other) => `${nameToPick(other, shared)}${other.is_you ? " (you)" : ""}`)}
           />
         </div>
       )}

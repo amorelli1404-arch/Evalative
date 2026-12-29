@@ -183,9 +183,11 @@ export const clientOfProperty = (list: readonly Client[], propertyId: string | n
 
 /** The records with each client's name on their homes. A home not filed here keeps the group its account gave it. */
 export function withClientNames(records: readonly PropertyRecord[], list: readonly Client[]): PropertyRecord[] {
+  // From the end, so a home two clients name stays with the first, as in clientOfProperty.
+  const names = new Map([...list].reverse().flatMap(({ name, propertyIds }) => propertyIds.map((id) => [id, name] as const)));
   return records.map((record) => {
-    const client = clientOfProperty(list, record.id);
-    return client ? { ...record, client: client.name } : record;
+    const name = names.get(record.id);
+    return name === undefined ? record : { ...record, client: name };
   });
 }
 
@@ -203,10 +205,14 @@ const sortDay = (client: Client): string => client.nextStepOn ?? "9999";
 
 /** Each client with their homes: open ones first, the next step that is due soonest at the top, then by name. */
 export function clientRows(list: readonly Client[], records: readonly PropertyRecord[], today: string): ClientRow[] {
+  // In the order of the records, as they were always listed.
+  const places = new Map(records.map(({ id }, index) => [id, index]));
+  const homesOf = ({ propertyIds }: Client): PropertyRecord[] =>
+    Array.from(new Set(propertyIds.flatMap((id) => places.get(id) ?? []))).sort((a, b) => a - b).map((index) => records[index]);
   return [...list]
     .sort((a, b) => Number(isOpenClient(b)) - Number(isOpenClient(a)) || sortDay(a).localeCompare(sortDay(b)) || a.name.localeCompare(b.name, "en", { sensitivity: "base" }))
     .map((client) => {
-      const homes = records.filter((record) => client.propertyIds.includes(record.id));
+      const homes = homesOf(client);
       const values = homes.flatMap((home) => (home.value === null ? [] : [home.value]));
       return {
         client,

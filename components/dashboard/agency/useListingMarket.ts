@@ -9,7 +9,7 @@
  * listings found when the property was looked up. Nothing is filled in for what is missing.
  */
 
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import type { ComparableSale, PropertyMarketData } from "../../../lib/api/client";
 import { getPropertyMarketData } from "../../../lib/api/client";
 import { useAccountService } from "../../../lib/api/accountService";
@@ -18,7 +18,7 @@ import { localDay } from "../../../lib/followUps";
 import { joinComparables } from "../../../lib/listingComparables";
 import { isOpenListing, type EnteredComparable, type Listing, type TypicalDays } from "../../../lib/listings";
 import { loadById, lookedUpOn } from "../../../lib/lookups";
-import { typicalFromRecords } from "../../../lib/marketRecords";
+import { typicalAround } from "../../../lib/marketRecords";
 import type { PricingComparable } from "../../../lib/pricingStrategy";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { isSampleId, sampleComparables, sampleTypicalDays } from "../../../lib/sampleAgency";
@@ -70,7 +70,7 @@ const typicalOf = (listing: Listing, fromRecords: TypicalDays | null, market: Pr
 function useRecordMedian(): (record: PropertyRecord | null) => TypicalDays | null {
   const { marketRecords, isSample } = useAgency();
   const today = localDay(new Date());
-  return useCallback((record) => typicalFromRecords(marketRecords, record, today, isSample), [marketRecords, isSample, today]);
+  return useMemo(() => typicalAround(marketRecords, today, isSample), [marketRecords, isSample, today]);
 }
 
 export function useListingMarket(listing: Listing | null, record: PropertyRecord | null): ListingMarket {
@@ -111,8 +111,9 @@ export interface TypicalDaysByListing {
 export function useTypicalDays(listings: readonly Listing[], records: readonly PropertyRecord[]): TypicalDaysByListing {
   const { isOn, getToken } = useAccountService();
   const fromRecords = useRecordMedian();
-  const medianOf = (listing: Listing) => fromRecords(records.find((record) => record.id === listing.propertyId) ?? null);
-  const needsLookup = (listing: Listing) => isOpenListing(listing) && listing.stage === "active" && listing.typicalDaysEntered === null && medianOf(listing) === null && records.some((record) => record.id === listing.propertyId && record.status === "synced");
+  const byId = useMemo(() => new Map(records.map((record) => [record.id, record])), [records]);
+  const medianOf = (listing: Listing) => fromRecords(byId.get(listing.propertyId) ?? null);
+  const needsLookup = (listing: Listing) => isOpenListing(listing) && listing.stage === "active" && listing.typicalDaysEntered === null && medianOf(listing) === null && byId.get(listing.propertyId)?.status === "synced";
   const ids = listings
     .filter(needsLookup)
     .map((listing) => listing.propertyId)

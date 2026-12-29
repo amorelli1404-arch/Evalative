@@ -8,6 +8,7 @@ import { useAgencyAccount } from "../../agency/AgencyAccountProvider";
 import Fold from "../../Fold";
 import { COLORS, TYPE } from "../../theme";
 import { Disclosure } from "../../ui";
+import PeopleList from "../PeopleList";
 import { BODY, Problem, Tick } from "./controls";
 import MemberForm, { awayUntil } from "./MemberForm";
 import { useInstant, useLeadAction } from "./useLeadAction";
@@ -44,13 +45,17 @@ export default function PeopleFold({ settings, onStatus }: { settings: LeadSetti
   const { state } = useAgencyAccount();
   const { members, time_zone: timeZone } = settings;
   const count = members.filter((member) => member.takes_leads).length;
-  const nameOf = (member: LeadMember): string => member.name ?? state?.team.find((person) => person.id === member.id)?.email ?? "Somebody without a name";
-  const byName = [...members].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const team = new Map((state?.team ?? []).map((person) => [person.id, person]));
+  const nameOf = (member: LeadMember): string => member.name ?? team.get(member.id)?.email ?? "Somebody without a name";
+  const byName = [...members].sort((a, b) => nameOf(a).localeCompare(nameOf(b))).map((member) => ({ ...member, email: team.get(member.id)?.email ?? "", team_id: team.get(member.id)?.team_id }));
   return (
     <Fold headingLevel={3} title="People" detail={count === 0 ? "Nobody takes leads yet" : `${count} of ${members.length} take new leads`}>
       <p style={BODY}>Ask everyone who takes leads to press “Email me about new leads” on their Leads page. Without it they only hear of a lead while the dashboard is open.</p>
-      <ul>
-        {byName.map((member, index) => (
+      <PeopleList
+        label="People who can take leads"
+        people={byName}
+        teams={state?.teams ?? []}
+        row={(member, index) => (
           <li key={member.id} className={index === 0 ? "pb-3" : "py-3"} style={index === 0 ? undefined : { borderTop: `1px solid ${COLORS.hairline}` }}>
             <p className="break-words" style={{ ...TYPE.body, fontWeight: 550, color: COLORS.ink }}>{nameOf(member)}</p>
             <p style={BODY}>{stateOf(member, timeZone)}</p>
@@ -59,8 +64,8 @@ export default function PeopleFold({ settings, onStatus }: { settings: LeadSetti
               <MemberForm member={member} settings={settings} onStatus={onStatus} />
             </Disclosure>
           </li>
-        ))}
-      </ul>
+        )}
+      />
     </Fold>
   );
 }

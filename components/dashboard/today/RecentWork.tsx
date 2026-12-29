@@ -13,7 +13,9 @@ import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { resolveRecent } from "../../../lib/recentActivity";
 import { formatMoment } from "../../../lib/sourceMeta";
 import { useAgency } from "../agency/AgencyProvider";
+import { NothingChosen } from "../agency/PeopleFilter";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import { titled, usePeopleChoice } from "../agency/usePeopleChoice";
 import { Card, SecondaryButton } from "../cards";
 import DueText from "../clients/DueText";
 import type { PanelProps } from "../PremiumDashboard";
@@ -57,11 +59,14 @@ function Row({ onOpen, title, details, aside }: { onOpen?: () => void; title: st
   );
 }
 
-function RecentClients({ rows, isSample, actions }: { rows: readonly ClientRow[]; isSample: boolean; actions: TodayActions }) {
+function RecentClients({ rows, hasAny, isSample, actions }: { rows: readonly ClientRow[]; hasAny: boolean; isSample: boolean; actions: TodayActions }) {
+  const { name, nothing } = usePeopleChoice();
   const shown = recentClients(rows);
+  const title = titled("Recent clients", name);
+  if (rows.length === 0 && hasAny && nothing !== null) return <Card headingLevel={3} titleId="recent-clients-title" title={title}><NothingChosen /></Card>;
   if (shown.length === 0) {
     return (
-      <Card headingLevel={3} titleId="recent-clients-title" title="Recent clients">
+      <Card headingLevel={3} titleId="recent-clients-title" title={title}>
         <EmptyState title={rows.length === 0 ? "No clients yet" : "No open clients"} action={<SecondaryButton size="md" onClick={actions.openClients}>{rows.length === 0 ? "Add a client" : "All clients"}</SecondaryButton>}>
           Clients you are working for appear here, with what you do next for each.
         </EmptyState>
@@ -69,7 +74,7 @@ function RecentClients({ rows, isSample, actions }: { rows: readonly ClientRow[]
     );
   }
   return (
-    <Card headingLevel={3} titleId="recent-clients-title" title="Recent clients" tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openClients}>All clients</TextAction>}>
+    <Card headingLevel={3} titleId="recent-clients-title" title={title} tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openClients}>All clients</TextAction>}>
       <ul>
         {shown.map(({ client, homes, due }) => (
           <Row
@@ -143,12 +148,13 @@ function RecentProperties({ clients, records, ownRecords, isSample, actions }: R
 export default function RecentWork({ today, onNavigate }: { today: string } & Pick<PanelProps, "onNavigate">) {
   const { clients, isSample } = useAgency();
   const { records, ownRecords } = useAgencyProperties();
+  const { isShown } = usePeopleChoice();
   const actions = useTodayActions(onNavigate);
   // Nothing to go back to yet: the page above already says how to start.
   if (clients.length === 0 && records.length === 0) return null;
   return (
     <div className="grid items-start gap-5 xl:grid-cols-2">
-      <RecentClients rows={clientRows(clients, records, today)} isSample={isSample} actions={actions} />
+      <RecentClients rows={clientRows(clients.filter(({ id }) => isShown("client", id)), records, today)} hasAny={clients.length > 0} isSample={isSample} actions={actions} />
       <RecentProperties clients={clients} records={records} ownRecords={ownRecords} isSample={isSample} actions={actions} />
     </div>
   );
