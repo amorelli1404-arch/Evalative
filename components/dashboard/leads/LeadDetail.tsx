@@ -24,6 +24,9 @@ import { useLeadRecords, type LeadRecords } from "./useLeadRecords";
 
 const BODY = { ...TYPE.body, color: COLORS.ink } as const;
 const MUTED = { ...TYPE.body, color: COLORS.inkMuted } as const;
+/** Where work is kept apart. The service only says that the client is not this person's, not whose they are. */
+const CLIENT_ELSEWHERE = "The client for this lead is not in your list. A colleague may look after them. Ask your manager or an owner.";
+const LISTING_ELSEWHERE = "There is a listing for this lead already, and it is not in your list. Ask your manager or an owner.";
 const REACH = "ws-link inline-flex min-h-[44px] max-w-full items-center break-all";
 
 function Reach({ lead }: { lead: Lead }) {
@@ -112,6 +115,23 @@ function History({ lead, myId }: { lead: Lead; myId: string | null }) {
   );
 }
 
+interface ClientAndListingProps extends Pick<LeadDetailProps, "lead" | "run" | "onDone" | "onOpenClient" | "onOpenListing"> {
+  records: LeadRecords;
+}
+
+/** A client or listing that is out of sight is said and not made again: it would be there twice. */
+function ClientAndListing({ lead, records, run, onDone, onOpenClient, onOpenListing }: ClientAndListingProps) {
+  const isClientElsewhere = lead.is_client_with_colleague === true;
+  const isListingElsewhere = lead.is_listing_with_colleague === true;
+  return (
+    <div className="flex flex-col gap-5">
+      {isClientElsewhere ? <p style={MUTED}>{CLIENT_ELSEWHERE}</p> : <ClientLine records={records} onOpenClient={onOpenClient} />}
+      {isListingElsewhere && <p style={MUTED}>{LISTING_ELSEWHERE}</p>}
+      {!isListingElsewhere && (!isClientElsewhere || lead.listing_key !== null) && <AddToPipeline lead={lead} records={records} run={run} onDone={onDone} onOpenListing={onOpenListing} />}
+    </div>
+  );
+}
+
 export interface LeadDetailProps {
   lead: Lead;
   now: number;
@@ -151,10 +171,9 @@ export default function LeadDetail({ lead, now, account, run, headingRef, isReco
       <Messages lead={lead} />
       {canRecord && (
         <Card headingLevel={3} titleId="lead-pipeline" title="Client and listing">
-          <div className="flex flex-col gap-5">
-            <ClientLine records={records} onOpenClient={onOpenClient} />
-            <AddToPipeline lead={lead} records={records} run={run} onDone={onDone} onOpenListing={onOpenListing} />
-          </div>
+          {account.isApart && isFirst
+            ? <p style={MUTED}>Record the first contact, then you can add this lead to your pipeline.</p>
+            : <ClientAndListing lead={lead} records={records} run={run} onDone={onDone} onOpenClient={onOpenClient} onOpenListing={onOpenListing} />}
         </Card>
       )}
       <History lead={lead} myId={account.myId} />

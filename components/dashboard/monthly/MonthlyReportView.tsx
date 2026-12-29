@@ -15,6 +15,7 @@ import { MONTHLY_REPORT_TITLE, buildMonthlyDocument, monthOf, tasksBeforeSending
 import { brandingLines } from "../../../lib/reportPersonalisation";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
+import { useClientPeople } from "../agency/useWorkScope";
 import { Notice, SecondaryButton } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
 import ReportMissingIdentity from "../ReportMissingIdentity";
@@ -81,6 +82,7 @@ function Notices({ isKept, isAccountIncomplete }: Pick<MonthlyReportsState, "isK
 /** Who the update is for. One client at a time, or everything for the agent's own use. */
 function ClientSelect({ clients, client, setClientId }: Pick<UpdateClientChoice, "clients" | "client" | "setClientId">) {
   const id = useId();
+  const { labelOf } = useClientPeople();
   return (
     <div className="mb-4">
       <label htmlFor={id} className="block mb-1.5" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>Client</label>
@@ -91,7 +93,7 @@ function ClientSelect({ clients, client, setClientId }: Pick<UpdateClientChoice,
         className="ws-input w-full h-11 px-3 border"
         style={{ ...INPUT_STYLE, ...TYPE.body }}
       >
-        {clients.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+        {clients.map((entry) => <option key={entry.id} value={entry.id}>{labelOf(entry)}</option>)}
         <option value={ALL_PROPERTIES}>All properties, for your own use</option>
       </select>
       {client?.isUnnamed && <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>This client&apos;s name is left off reports.</p>}

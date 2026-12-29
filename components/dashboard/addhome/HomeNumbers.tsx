@@ -126,7 +126,7 @@ export default function HomeNumbers({ property, submitLabel = "Save your figures
         <TextField label="Purchase price paid ($)" value={draft.purchasePrice} onChange={(purchasePrice) => change({ purchasePrice })} error={errors.purchasePrice} inputMode="decimal" />
       </div>
       <LoanFields draft={draft} errors={errors} onChange={change} canBePaidOff={property.estimated_mortgage_balance === null} />
-      <p style={{ ...TYPE.source, color: COLORS.inkMuted }}><KeptWhere shared="These figures are saved for your whole team." here="The balance and rate are saved to your account. The rest is kept in this browser." /></p>
+      <p style={{ ...TYPE.source, color: COLORS.inkMuted }}><KeptWhere shared="These figures are saved for your whole team." apart={() => "These figures are saved with your agency, for everybody who can open this property."} here="The balance and rate are saved to your account. The rest is kept in this browser." /></p>
       <p role={message?.isProblem ? "alert" : "status"} className={message ? "" : "sr-only"} style={{ ...TYPE.caption, color: message?.isProblem ? COLORS.clay : COLORS.moss }}>{message?.text}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
         {isQuiet ? <SecondaryButton type="submit" size="md" isBusy={isSaving}>{buttonLabel}</SecondaryButton> : <PrimaryButton type="submit" isBusy={isSaving}>{buttonLabel}</PrimaryButton>}

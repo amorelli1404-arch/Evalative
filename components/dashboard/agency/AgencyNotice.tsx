@@ -58,7 +58,7 @@ function StartNotice({ isHome, onOpenSettings, onUsed }: Omit<AgencyNoticeProps,
   const later = <TextAction onClick={() => { putOff(); onUsed(); }}>Not now</TextAction>;
   const [invitation] = state.invitations_for_you;
   if (agency === null && invitation) {
-    return <Notice title={`${invitation.agency_name} invited you to its workspace.`} className="no-print mb-4" actions={<SecondaryButton onClick={onOpenSettings}>Open the invitation</SecondaryButton>}>Work on the same clients, listings and reports as your colleagues.</Notice>;
+    return <Notice title={`${invitation.agency_name} invited you to its workspace.`} className="no-print mb-4" actions={<SecondaryButton onClick={onOpenSettings}>Open the invitation</SecondaryButton>}>Your clients, listings and reports are then kept with the agency.</Notice>;
   }
   if (isPutOff || !isHome) return null;
   if (agency === null) {

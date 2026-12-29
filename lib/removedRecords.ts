@@ -11,7 +11,7 @@
  */
 
 import type { WorkspaceStorage } from "./agency/workspaceStorage";
-import { MAX_CLIENT_NAME_LENGTH, clientErrors, clientOfProperty, parseClients, type Client } from "./clients";
+import { MAX_CLIENT_NAME_LENGTH, clientErrors, clientOfProperty, parseClients, type Client, type IsSamePerson } from "./clients";
 import { listingErrors, parseListing, type Listing } from "./listings";
 import { MAX_VALUATIONS, parseValuation, type Valuation } from "./valuations";
 
@@ -134,12 +134,15 @@ function freeName(name: string, isTaken: (name: string) => boolean): string {
   }
 }
 
-/** Same id, so listings and valuations that still point at the client find them again. */
-export function restoreClient(list: readonly Client[], client: Client): Restored<Client> {
+/**
+ * Same id, so listings and valuations that still point at the client find them again.
+ * `isSamePerson`: whose names count (lib/clients.ts).
+ */
+export function restoreClient(list: readonly Client[], client: Client, isSamePerson?: IsSamePerson): Restored<Client> {
   if (hasId(list, client.id)) return IS_BACK;
   const full = clientErrors(list, client, null).list;
   if (full !== undefined) return { problem: full };
-  const name = freeName(client.name, (wanted) => clientErrors(list, { ...client, name: wanted }, client.id).name !== undefined);
+  const name = freeName(client.name, (wanted) => clientErrors(list, { ...client, name: wanted }, client.id, isSamePerson).name !== undefined);
   // A property belongs to one client at a time, and who has it now keeps it.
   const propertyIds = client.propertyIds.filter((id) => clientOfProperty(list, id) === null);
   const notes = [

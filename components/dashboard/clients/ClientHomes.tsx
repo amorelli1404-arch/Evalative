@@ -12,6 +12,7 @@ import { GOAL_TOOL, clientOfProperty, type Client, type ClientRow, type GoalTool
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { ANALYZABLE_SAMPLE_ID, isSampleId } from "../../../lib/sampleAgency";
 import type { SellerChoice } from "../../../lib/viewUrl";
+import { useClientPeople } from "../agency/useWorkScope";
 import { SecondaryButton } from "../cards";
 import type { TabKey } from "../PremiumDashboard";
 import { useListPriceText, valueLabel, valueText } from "../propertyValue";
@@ -90,11 +91,12 @@ function HomeRow({ home, tool, onOpen, onTakeOff }: { home: PropertyRecord; tool
 
 function ExistingHome({ row, clients, records, onAssign }: Pick<ClientHomesProps, "row" | "clients" | "records" | "onAssign">) {
   const id = useId();
+  const { labelOf } = useClientPeople();
   const others = records.filter((record) => !row.client.propertyIds.includes(record.id));
   if (others.length === 0) return null;
   const label = (record: PropertyRecord) => {
     const holder = clientOfProperty(clients, record.id);
-    return holder ? `${record.title} (now with ${holder.name})` : record.title;
+    return holder ? `${record.title} (now with ${labelOf(holder)})` : record.title;
   };
   return (
     <div className="flex flex-wrap items-center gap-2.5 min-w-0">

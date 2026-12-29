@@ -10,6 +10,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import KeptWhere from "../agency/KeptWhere";
+import { useWhoseWork } from "../agency/useWorkScope";
+import { WHO_SEES } from "../../../lib/agency/workScope";
 import { clientOfProperty } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
 import { EMPTY_VALUATION_DETAILS } from "../../../lib/valuations";
@@ -80,6 +82,7 @@ export default function ValuationsView({ onNavigate, onAnalyze }: PanelProps) {
     headingRef.current?.focus();
   }, [chosenValuationId, isAdding]);
 
+  const whoseWork = useWhoseWork();
   const focusAddButton = () => pageRef.current?.querySelector<HTMLElement>("button.ws-primary")?.focus();
   const open = (id: string) => {
     shouldFocus.current = true;
@@ -112,7 +115,7 @@ export default function ValuationsView({ onNavigate, onAnalyze }: PanelProps) {
   return (
     <div ref={pageRef} className="flex flex-col gap-5">
       {chosen === null
-        ? <SectionHeader level="view" className="" title="Valuations" description="Comparative market analyses for your clients, from the first comparable to the listing presentation." action={valuations.length > 0 && !isAdding ? <div className="flex flex-wrap items-center gap-3"><DownloadCsv page="valuations" hasRows onSaid={desk.say} /><PrimaryButton onClick={startAdding}>New valuation</PrimaryButton></div> : undefined} />
+        ? <SectionHeader level="view" className="" eyebrow={whoseWork} title="Valuations" description="Comparative market analyses for your clients, from the first comparable to the listing presentation." action={valuations.length > 0 && !isAdding ? <div className="flex flex-wrap items-center gap-3"><DownloadCsv page="valuations" hasRows onSaid={desk.say} /><PrimaryButton onClick={startAdding}>New valuation</PrimaryButton></div> : undefined} />
         : <div className="no-print"><TextAction className="min-h-[44px]" onClick={backToList}>All valuations</TextAction></div>}
       {isSample && <DemoNotice>These valuations, homes and clients are made up. Changes to them last for this visit.</DemoNotice>}
       <p ref={statusRef} role="status" tabIndex={-1} className={status.isShown && status.text !== "" ? "" : "sr-only"} style={{ ...TYPE.body, color: COLORS.ink }}>{status.text}</p>
@@ -137,7 +140,7 @@ export default function ValuationsView({ onNavigate, onAnalyze }: PanelProps) {
           <RecentlyDeleted kind="valuation" onChanged={desk.clearStatus} />
         </>
       )}
-      <SourceNote><KeptWhere shared="Valuations are kept with your agency: everyone on your team sees and can change them." here="Valuations are kept in this browser only: not backed up, and not visible on another device or to a colleague." /></SourceNote>
+      <SourceNote><KeptWhere shared="Valuations are kept with your agency: everyone on your team sees and can change them." apart={(scope) => <>Valuations are kept with your agency. {WHO_SEES[scope]}</>} here="Valuations are kept in this browser only: not backed up, and not visible on another device or to a colleague." /></SourceNote>
     </div>
   );
 }

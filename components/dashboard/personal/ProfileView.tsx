@@ -33,14 +33,16 @@ import ImportPart from "./agency/ImportPart";
 import JoinAgencyPart from "./agency/JoinAgencyPart";
 import MyContactPart from "./agency/MyContactPart";
 import PlanPart from "./agency/PlanPart";
+import PrivacyPart from "./agency/PrivacyPart";
 import TeamPart from "./agency/TeamPart";
+import TeamsPart from "./agency/TeamsPart";
 import LeadSettingsPart from "./leads/LeadSettingsPart";
 import MyLeadsPart from "./leads/MyLeadsPart";
 
 const AVATAR_PX = 88;
 const BODY = { ...TYPE.body, color: COLORS.inkMuted } as const;
 
-type PartKey = "agent" | "notifications" | "agency" | "me" | "team" | "leads" | "import" | "export" | "deletion";
+type PartKey = "agent" | "notifications" | "agency" | "me" | "team" | "teams" | "privacy" | "leads" | "import" | "export" | "deletion";
 interface Saved {
   part: PartKey;
   text: string;
@@ -114,7 +116,7 @@ function DataPart() {
   if (state?.agency) {
     return (
       <Part title="Where this is kept">
-        <p style={BODY}>Clients, listings, valuations, market records, tasks, properties and reports are saved with {state.agency.agency_name}. Everyone on the team sees and can change them, on any computer. They stay with the agency when somebody leaves.</p>
+        <p style={BODY}>Clients, listings, valuations, market records, tasks, properties and reports are saved with {state.agency.agency_name}. {state.is_private ? "An agent sees and can change their own, a manager their team's, and an owner everything" : "Everyone on the team sees and can change them"}, on any computer. They stay with the agency when somebody leaves.</p>
         <p style={BODY}>Photos, your own name and picture, and how your screen is arranged stay in this browser.</p>
       </Part>
     );
@@ -137,11 +139,13 @@ function AgencyParts({ savedIn, sayIn, onOpenReport }: { savedIn: (part: PartKey
   if (state?.agency) {
     return (
       <>
-        {work && <ImportPart work={work} agencyName={state.agency.agency_name} saved={savedIn("import")} onStatus={sayIn("import")} />}
+        {work && <ImportPart work={work} agencyName={state.agency.agency_name} isPrivate={state.is_private} saved={savedIn("import")} onStatus={sayIn("import")} />}
         <AgencyPart state={state} saved={savedIn("agency")} onStatus={sayIn("agency")} />
         <MyContactPart state={state} saved={savedIn("me")} onStatus={sayIn("me")} />
         <TeamPart state={state} saved={savedIn("team")} onStatus={sayIn("team")} />
-        {/* Below the team's card, because it grows once its settings arrive and would push that card away from whoever was sent to it. */}
+        <TeamsPart state={state} saved={savedIn("teams")} onStatus={sayIn("teams")} />
+        <PrivacyPart state={state} saved={savedIn("privacy")} onStatus={sayIn("privacy")} />
+        {/* Below the team's cards, because it grows once its settings arrive and would push those away from whoever was sent to it. */}
         {state.role === "owner"
           ? <LeadSettingsPart agencyId={state.agency.id} agencyName={state.agency.agency_name} saved={savedIn("leads")} onStatus={sayIn("leads")} />
           : <MyLeadsPart agencyId={state.agency.id} saved={savedIn("leads")} onStatus={sayIn("leads")} />}

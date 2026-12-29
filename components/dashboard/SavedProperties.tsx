@@ -15,6 +15,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useIsShared } from "./agency/AgencyAccountProvider";
 import KeptWhere from "./agency/KeptWhere";
+import { useWorkScope } from "./agency/useWorkScope";
+import { WHO_SEES, type WorkScope } from "../../lib/agency/workScope";
 import { MAX_LOCAL_PROPERTIES, MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, localTotals, matchesSaved, type LocalPortfolioRow, type LocalPortfolioTotals } from "../../lib/localPortfolio";
 import { clearOwnDraft } from "../../lib/ownDraft";
 import { deletePropertyPhotos } from "../../lib/photoStore";
@@ -42,6 +44,8 @@ const METRIC_WORDS: Record<RankMetric, string> = {
 };
 
 const NOTES_REFUSED = "The property was saved, but this browser refused to note which figures you typed, so some may read as not entered.";
+/** Whose properties the list has, where an agency keeps work apart. */
+const WHOSE_PROPERTIES: Record<WorkScope, string> = { own: "Your properties", team: "Your team's properties", all: "The whole agency's properties" };
 const dash = "—";
 const money = (value: number | null) => (value === null ? dash : formatCurrency(value));
 const signed = (value: number | null) => (value === null ? dash : formatSignedCurrency(value));
@@ -69,7 +73,7 @@ function RemoveConfirmation({ name, isOpen, onConfirm, onCancel }: { name: strin
         }
       >
         <p id={textId} className="max-w-3xl">
-          <KeptWhere shared="It is removed for your whole team. " here="" />Everything saved for it goes too: its figures and any unsaved changes, the details you entered, photos, scenarios, renovation plans, notes, saved reports, its price history, its place in client updates, and any kitchen plans, projects or contractor reports made for it earlier. A client or listing it belongs to stays, without the property. Follow-ups you wrote about it stay too. This cannot be undone.
+          <KeptWhere shared="It is removed for your whole team. " apart={() => "It is removed for everybody at your agency who can open it. "} here="" />Everything saved for it goes too: its figures and any unsaved changes, the details you entered, photos, scenarios, renovation plans, notes, saved reports, its price history, its place in client updates, and any kitchen plans, projects or contractor reports made for it earlier. A client or listing it belongs to stays, without the property. Follow-ups you wrote about it stay too. This cannot be undone.
           {isOpen ? " The workspace then goes back to the sample property." : ""}
         </p>
       </Notice>
@@ -146,6 +150,7 @@ const LABEL_STYLE = { ...TYPE.fieldLabel, color: COLORS.inkMuted } as const;
 
 export default function SavedProperties() {
   const isShared = useIsShared();
+  const scope = useWorkScope();
   const { assumptions, applyAssumptions, wasTyped, wasReset, connectedProperty } = useAssumptions();
   const { records, openRecord, adoptOwnRecord } = useWorkspace();
   const portfolio = useLocalPortfolio();
@@ -234,7 +239,7 @@ export default function SavedProperties() {
   return (
     <Card
       titleId="saved-here-title"
-      title={isShared ? "Your agency's properties" : "Saved in this browser"}
+      title={scope !== null ? WHOSE_PROPERTIES[scope] : isShared ? "Your agency's properties" : "Saved in this browser"}
       description="Your clients' properties side by side, on the figures you typed in. You can also save the figures now in the workspace here under a name of their own."
     >
       <div className="flex flex-wrap items-end gap-3 mb-2">
@@ -324,7 +329,8 @@ export default function SavedProperties() {
       <div className="mt-4">
         <SourceNote>
           {portfolio.isKept
-            ? isShared ? "Kept with your agency and shared with your team. The figures were typed in, not looked up."
+            ? scope !== null ? `Kept with your agency. ${WHO_SEES[scope]} The figures were typed in, not looked up.`
+            : isShared ? "Kept with your agency and shared with your team. The figures were typed in, not looked up."
             : "Kept in this browser only: not looked up, not backed up, and not visible on another device."
             : "This browser is not allowing these to be kept, so the list lasts for this visit only."}{" "}
           Every figure is calculated from the numbers you saved, not from market data. Opening a saved property replaces the figures in the sample workspace. Changes you have not saved are set aside and come back when you open that property again.

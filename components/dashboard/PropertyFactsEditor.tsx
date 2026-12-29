@@ -17,6 +17,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useIsShared } from "./agency/AgencyAccountProvider";
+import { useWorkScope } from "./agency/useWorkScope";
 import {
   EMPTY_FACTS_DRAFT,
   FACT_LIMITS,
@@ -224,6 +225,7 @@ interface PropertyFactsEditorProps {
 const NO_SYNCED_FACTS: SyncedFacts = {};
 const KEPT_HERE = "saved in this browser only: they are not sent to Evalative, do not follow you to another device, and are marked “Your figure” wherever they appear.";
 const KEPT_SHARED = "saved with your agency for the whole team, and are marked “Your figure” wherever they appear.";
+const KEPT_APART = "saved with your agency for everybody who can open this property, and are marked “Your figure” wherever they appear.";
 const describe = (kept: string) => ({
   own: `Add what you know about the property. These details are ${kept} To change the living area, open Investment returns and look under Purchase, Advanced settings.`,
   synced: `Fill in what the update did not give. These details are ${kept} A loaded value always takes the place of yours.`,
@@ -231,7 +233,9 @@ const describe = (kept: string) => ({
 
 export default function PropertyFactsEditor({ propertyId, propertyLabel = null, synced = NO_SYNCED_FACTS, isOwnHome = false, asksPrice = true }: PropertyFactsEditorProps) {
   const { facts, isLoaded, save, clear } = usePropertyFacts(propertyId);
-  const description = describe(useIsShared() ? KEPT_SHARED : KEPT_HERE);
+  const isShared = useIsShared();
+  const isApart = useWorkScope() !== null;
+  const description = describe(isApart ? KEPT_APART : isShared ? KEPT_SHARED : KEPT_HERE);
 
   return (
     <div className={`ws-panel ${SPACE.panel}`}>

@@ -3,8 +3,9 @@
 /**
  * components/dashboard/leads/LeadActions.tsx
  *
- * Who should have the lead, and whether it is one at all. Giving it to
- * somebody and deleting it are an owner's; whoever has it may call it spam.
+ * Who should have the lead, and whether it is one at all. An owner gives it
+ * to somebody, and a manager the leads of their team, where the service says
+ * so. Both, and whoever has it, may call it spam. Deleting is an owner's.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -72,7 +73,7 @@ export default function LeadActions({ lead, account, run, onDone, onDeleted }: L
   const [problem, setProblem] = useState<string | null>(null);
   const { isOwner } = account;
   const isSpam = lead.status === "spam";
-  const canMarkSpam = !isSpam && isUnanswered(lead) && (isOwner || lead.is_yours);
+  const canMarkSpam = !isSpam && isUnanswered(lead) && (isOwner || lead.is_yours || lead.can_assign);
   if (!isOwner && !canMarkSpam) return null;
 
   const change = async (what: NonNullable<typeof busy>, action: Parameters<RunLeadChange>[0], done: () => void) => {
@@ -97,7 +98,7 @@ export default function LeadActions({ lead, account, run, onDone, onDeleted }: L
   return (
     <Card headingLevel={3} titleId="lead-manage" title="Manage this lead">
       <div className="flex flex-col gap-4">
-        {lead.can_assign && !isSpam && <AssignForm key={lead.holder?.id ?? "nobody"} lead={lead} team={account.team} isBusy={busy === "assign"} onAssign={(memberId, name) => void change("assign", (leads) => leads.assign(lead.id, memberId), () => onDone(`${name} has this lead now.`))} />}
+        {lead.can_assign && !isSpam && <AssignForm key={lead.holder?.id ?? "nobody"} lead={lead} team={account.managedTeam ?? account.team} isBusy={busy === "assign"} onAssign={(memberId, name) => void change("assign", (leads) => leads.assign(lead.id, memberId), () => onDone(`${name} has this lead now.`))} />}
         {isAsking
           ? <DeleteQuestion lead={lead} isBusy={busy === "delete"} onDelete={() => void remove()} onKeep={() => setIsAsking(false)} />
           : (

@@ -12,11 +12,13 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { describeSyncError } from "../../../lib/agency/sharedSession";
 import { nameToPick, sharedNames } from "../../../lib/agency/teamNames";
 import { useAccountService } from "../../../lib/api/accountService";
+import { myTeam } from "../../../lib/agency/workScope";
 import { useLeads, useRereadLeads, useRereadNotifications } from "../../../lib/api/hooks";
 import { leadChanges, type LeadChanges } from "../../../lib/api/leads";
 import { SampleAnswersContext } from "../../../lib/api/sampleAnswers";
 import { isUnanswered } from "../../../lib/leads";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
+import { useWorkScope } from "../agency/useWorkScope";
 
 const MINUTE_MS = 60_000;
 
@@ -27,19 +29,27 @@ export interface LeadAccount {
   /** The person's own id among the agency's people. */
   myId: string | null;
   team: readonly { id: string; name: string }[];
+  /** The agency keeps work apart, so a lead's client may be out of sight. */
+  isApart?: boolean;
+  /** For a manager, who hands out the leads of their own team there. */
+  managedTeam?: LeadAccount["team"];
 }
 
 export function useLeadAccount(): LeadAccount {
   const { state } = useAgencyAccount();
+  const scope = useWorkScope();
   const sample = useContext(SampleAnswersContext);
   if (sample !== null) return sample.account;
   if (!state?.agency) return { agencyId: null, isOwner: false, myId: null, team: [] };
   const shared = sharedNames(state.team);
+  const named = (people: typeof state.team): LeadAccount["team"] => people.map((person) => ({ id: person.id, name: nameToPick(person, shared) }));
   return {
     agencyId: state.agency.id,
     isOwner: state.role === "owner",
     myId: state.team.find((person) => person.is_you)?.id ?? null,
-    team: state.team.map((person) => ({ id: person.id, name: nameToPick(person, shared) })),
+    team: named(state.team),
+    isApart: scope !== null,
+    managedTeam: scope === "team" ? named(myTeam(state.team)) : undefined,
   };
 }
 

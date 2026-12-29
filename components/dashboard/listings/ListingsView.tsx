@@ -10,6 +10,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import KeptWhere from "../agency/KeptWhere";
+import { useWhoseWork } from "../agency/useWorkScope";
+import { WHO_SEES } from "../../../lib/agency/workScope";
 import { localDay } from "../../../lib/followUps";
 import { listingOfProperty, type ListingDetails } from "../../../lib/listings";
 import { useAgency } from "../agency/AgencyProvider";
@@ -82,6 +84,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
   const { isReady, isSample, chosenListingId, setChosenListingId, stageFilter, setStageFilter, listingRequest } = useAgency();
   const { records } = useAgencyProperties();
   const { isLoading, isAccountUnavailable } = useWorkspace();
+  const whoseWork = useWhoseWork();
   const desk = useListingDesk();
   const shelf = useDraftShelf();
   /** What was typed for a new listing and not saved, whichever client or property it was started for. */
@@ -146,6 +149,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
         <SectionHeader
           level="view"
           className=""
+          eyebrow={whoseWork}
           title="Pipeline"
           description="Every listing from first contact to closing, with its next task, list price and days on market."
           action={listings.length > 0 && !isAdding ? <div className="flex flex-wrap items-center gap-3"><DownloadCsv page="listings" hasRows onSaid={desk.say} /><PrimaryButton onClick={startAdding}>Add a listing</PrimaryButton></div> : undefined}
@@ -165,7 +169,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
           <RecentlyDeleted kind="listing" onChanged={desk.clearStatus} />
         </>
       )}
-      <SourceNote><KeptWhere shared="Listings are kept with your agency: everyone on your team sees and can change them." here="Listings are kept in this browser only: not backed up, and not visible on another device or to a colleague." /> Nothing here is sent to your clients.</SourceNote>
+      <SourceNote><KeptWhere shared="Listings are kept with your agency: everyone on your team sees and can change them." apart={(scope) => <>Listings are kept with your agency. {WHO_SEES[scope]}</>} here="Listings are kept in this browser only: not backed up, and not visible on another device or to a colleague." /> Nothing here is sent to your clients.</SourceNote>
     </div>
   );
 }

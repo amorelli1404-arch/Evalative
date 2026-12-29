@@ -16,7 +16,7 @@ export const AGENCY: readonly Topic[] = [
     group: "agency",
     question: "How does the shared workspace work?",
     asks: ["agency workspace", "shared workspace", "work with my team", "do my colleagues see my clients", "set up our agency", "create a workspace", "team access", "who sees my listings"],
-    answer: ["Everyone in your agency sees the same clients, listings and valuations, each with their own login. An owner sets the workspace up in Settings and invites the agents. What an agent adds belongs to the agency and stays there when they leave."],
+    answer: ["Everyone in your agency sees the same clients, listings and valuations, each with their own login, unless an owner has chosen that agents see only their own. An owner sets the workspace up in Settings and invites the agents. What an agent adds belongs to the agency and stays there when they leave."],
     links: [{ label: "Open Settings", view: "profile" }],
     next: ["add-an-agent", "branding", "how-many-agents", "export-our-data"],
   },
@@ -54,8 +54,8 @@ export const AGENCY: readonly Topic[] = [
     asks: ["is my data safe", "is my data private", "privacy", "who can see my information", "do you store my data", "do you sell my data", "is it secure", "will my work be lost", "see my work on another device", "sync between devices", "are my clients details safe"],
     answer: whenServiceIsOn(
       [
-        "In an agency's workspace, your clients, listings, valuations and reports are saved with your agency, and your team sees them on any computer. Photos stay in the browser.",
-        "In the sample dashboard, and until your agency has a workspace, they stay in your own browser. A property you look up by its address is saved in your account, and in an agency's workspace your colleagues see it too.",
+        "In an agency's workspace, your clients, listings, valuations and reports are saved with your agency, and your team sees them on any computer. An owner can choose that agents see only their own clients and work, a manager their team's, and an owner everything. Photos stay in the browser.",
+        "In the sample dashboard, and until your agency has a workspace, they stay in your own browser. A property you look up by its address is saved in your account, and in an agency's workspace the colleagues who may see your work see it too.",
         "We don't run analytics, and we don't use ad-tracking cookies.",
       ],
       [

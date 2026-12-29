@@ -10,6 +10,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CONTACT_KINDS, type ContactKind, type Lead } from "../../../lib/api/leads";
 import { CONTACT_LABELS, isUnanswered } from "../../../lib/leads";
+import KeptWhere from "../agency/KeptWhere";
 import SlidingTabs from "../SlidingTabs";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE, PrimaryButton } from "../ui";
@@ -17,6 +18,8 @@ import type { RunLeadChange } from "./useLeadDesk";
 
 const MAX_NOTE_LENGTH = 1000;
 const OPTIONS = CONTACT_KINDS.map((key) => ({ key, label: CONTACT_LABELS[key].choice }));
+const EACH_FOR_TEAM = "Add each call, email or meeting, so your team knows where things stand.";
+const EACH_APART = "Add each call, email or meeting, so whoever looks after this client knows where things stand.";
 /** No choice is made yet: none of the tabs is this one. */
 const NOT_CHOSEN = "" as ContactKind;
 
@@ -57,7 +60,7 @@ export default function RecordContact({ lead, run, isFocusedOnOpen, onDone }: Re
   return (
     <form ref={formRef} noValidate onSubmit={(event) => { event.preventDefault(); if (!isBusy) void save(); }} className="flex flex-col gap-4">
       <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-        {isFirst ? "Record it once you have called, emailed or met this person yourself. That stops the timer. The automatic reply does not count." : "Add each call, email or meeting, so your team knows where things stand."}
+        {isFirst ? "Record it once you have called, emailed or met this person yourself. That stops the timer. The automatic reply does not count." : <KeptWhere shared={EACH_FOR_TEAM} apart={() => EACH_APART} here={EACH_FOR_TEAM} />}
       </p>
       <SlidingTabs label="How you got in touch" options={OPTIONS} active={kind} onChange={(next) => { setKind(next); setProblem(null); }} className="max-w-md" />
       <div>

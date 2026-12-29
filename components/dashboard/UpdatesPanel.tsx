@@ -22,6 +22,7 @@ import { orderUpdates, whyNotificationMatters, type FeedItem, type FeedKind } fr
 import { formatMonthLabel } from "../../lib/marketHistory";
 import { isAlertKind, notificationLabel, notificationTarget } from "../../lib/notifications";
 import { formatAsOf, formatMoment } from "../../lib/sourceMeta";
+import { useWorkScope } from "./agency/useWorkScope";
 import { useIntelligenceFeed } from "./home/useIntelligenceFeed";
 import { EASE_EDITORIAL, seconds } from "./motion";
 import type { TabKey } from "./PremiumDashboard";
@@ -151,6 +152,7 @@ export default function UpdatesPanel({ titleId, onOpen }: UpdatesPanelProps) {
   const list = orderUpdates(notifications, feed.items);
   const shown = isExpanded ? list : list.slice(0, SHOWN);
   const unread = updates.data?.unread_count ?? 0;
+  const isApart = useWorkScope() !== null;
 
   const run = (action: () => Promise<void>, done: string) => {
     setMessage(null);
@@ -183,7 +185,7 @@ export default function UpdatesPanel({ titleId, onOpen }: UpdatesPanelProps) {
           {item.change_pct !== null && <span className="ml-2" style={{ ...TYPE.figure, fontSize: "14px", color: changeColor(item) }}>{formatSignedPercent(item.change_pct)}</span>}
         </>}
         detail={item.body}
-        whyItMatters={whyNotificationMatters(item.kind)}
+        whyItMatters={whyNotificationMatters(item.kind, isApart)}
         source={isAlertKind(item.kind) ? "An alert you set, checked by the server" : "Your agency's workspace"}
         date={formatMoment(item.created_at) ?? "Date not recorded"}
         isUnread={isUnread}

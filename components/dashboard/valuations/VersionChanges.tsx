@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { changesBetween, versionSteps, type ContentChange, type VersionStep } from "../../../lib/valuationChanges";
 import type { Valuation } from "../../../lib/valuations";
 import { useAgency } from "../agency/AgencyProvider";
+import { useCanBeElsewhere } from "../agency/useWorkScope";
 import { Card } from "../cards";
 import { dayText } from "../listings/listingText";
 import { COLORS, TYPE } from "../theme";
@@ -27,10 +28,11 @@ const titleOf = ({ on, since }: VersionStep): string => (on === null ? `Since yo
 
 export default function VersionChanges({ valuation }: { valuation: Valuation }) {
   const { clients } = useAgency();
+  const gone = useCanBeElsewhere() ? "A client not on your list" : "A client no longer on your list";
   const steps = useMemo(() => {
-    const nameOf = (id: string | null): string => (id === null ? "None" : clients.find((client) => client.id === id)?.name ?? "A client no longer on your list");
+    const nameOf = (id: string | null): string => (id === null ? "None" : clients.find((client) => client.id === id)?.name ?? gone);
     return versionSteps(valuation).map((step) => ({ step, changes: changesBetween(step.before, step.after, nameOf) }));
-  }, [valuation, clients]);
+  }, [valuation, clients, gone]);
   if (steps.length === 0) return null;
   return (
     <Card title="What changed" titleId="version-changes-title" description="Only you and your agency see this.">

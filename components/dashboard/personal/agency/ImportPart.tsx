@@ -50,7 +50,7 @@ function RemoveCopy({ work, agencyName, onStatus }: { work: BrowserWorkState; ag
   );
 }
 
-export default function ImportPart({ work, agencyName, saved, onStatus }: { work: BrowserWorkState; agencyName: string; saved: string | null; onStatus: (text: string) => void }) {
+export default function ImportPart({ work, agencyName, isPrivate, saved, onStatus }: { work: BrowserWorkState; agencyName: string; /** Agents see only their own clients and work. */ isPrivate: boolean; saved: string | null; onStatus: (text: string) => void }) {
   const { waiting, homesWaiting, apart, unsure, hasCopy, isBusy, problem, bringIn } = work;
   const isWaiting = waiting.length > 0 || homesWaiting > 0;
   if (!isWaiting && !hasCopy && apart === 0 && unsure.length === 0 && problem === null) return null;
@@ -61,7 +61,7 @@ export default function ImportPart({ work, agencyName, saved, onStatus }: { work
       {unsure.length > 0 && <ChooseOwn work={work} />}
       {isWaiting && (
         <>
-          <p style={BODY}>You have {what}. Bring them into {agencyName} so your colleagues can work on them too. The copy in this browser stays until you remove it. Photos are not moved.</p>
+          <p style={BODY}>You have {what}. Bring them into {agencyName}{isPrivate ? ", where you look after them" : " so your colleagues can work on them too"}. The copy in this browser stays until you remove it. Photos are not moved.</p>
           <div><PrimaryButton isBusy={isBusy} onClick={async () => { if (await bringIn()) onStatus(`Your work is in ${agencyName}.`); }}>{isBusy ? "Bringing it in…" : `Bring my work into ${agencyName}`}</PrimaryButton></div>
         </>
       )}

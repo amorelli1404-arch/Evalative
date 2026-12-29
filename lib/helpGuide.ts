@@ -35,6 +35,8 @@ export interface HelpQuestion {
   answer: readonly string[];
   /** For somebody whose work is kept in this browser, where that changes the answer. */
   answerInBrowser?: readonly string[];
+  /** For an agency that keeps work apart, where that changes the answer. True for an agent, a manager and an owner. */
+  answerApart?: readonly string[];
   link?: { label: string; opens: HelpTarget };
   /** True where an agency's service has to offer it, which an earlier version of the service does not. */
   needsRemovals?: boolean;
@@ -46,6 +48,10 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     question: "Where is my work kept?",
     about: "Who can see it, and on which device",
     answer: ["Your clients, listings, valuations and reports are kept with your agency. Everyone on your team sees them, on any computer. Photos stay in this browser."],
+    answerApart: [
+      "Your clients, listings, valuations and reports are kept with your agency, on any computer. An agent sees only their own clients and work, a manager also their team's, and an owner everybody's.",
+      "To pass work to a colleague, open the client and choose Give to. Their listings, valuations and properties go along. Colleagues who work on the same property both see its details. Photos stay in this browser.",
+    ],
     answerInBrowser: ["Your clients, listings and valuations are kept in this browser, on this computer. Clearing this site's data removes them. To keep them with your agency and share them with your team, sign in to your own dashboard, then set up or join its workspace in Settings."],
     link: { label: "Open Settings", opens: "profile" },
   },
@@ -54,6 +60,10 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     question: "How do I add an agent?",
     about: "Invitations and seats",
     answer: ["An owner of the agency enters the agent's email address in Settings, under Team. Evalative does not send an email, so let them know yourself. They sign up with exactly that address and find the invitation in their own Settings."],
+    answerApart: [
+      "An owner of the agency enters the agent's email address in Settings, under Team. Evalative does not send an email, so let them know yourself. They sign up with exactly that address and find the invitation in their own Settings.",
+      "A new agent sees only their own clients and work. An owner can put them in a team and give them clients.",
+    ],
     answerInBrowser: ["Sign in to your own dashboard and set up your agency's workspace in Settings first. Then you invite agents there, under Team."],
     link: { label: "Open Settings", opens: "team" },
   },
@@ -64,6 +74,10 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     answer: [
       "Somebody who writes through the form on your website becomes a lead. It goes to one agent, with a time to answer. If nobody records a call, an email or a meeting in time, it goes to the next agent. After ten agents, or when none is left, the owners are told.",
       "The automatic reply does not count as an answer. An owner sets up the form, the time and the reply in Settings.",
+    ],
+    answerApart: [
+      "Somebody who writes through the form on your website becomes a lead. If they are a client already, it goes first to whoever looks after them. Otherwise it goes to one agent, with a time to answer. If nobody records a call, an email or a meeting in time, it goes to the next agent. After ten agents, or when none is left, the owners are told.",
+      "Whoever records the first contact with somebody new looks after that client from then on. The automatic reply does not count as an answer. An owner sets up the form, the time and the reply in Settings.",
     ],
     answerInBrowser: ["Leads need your agency's workspace. Sign in to your own dashboard and set it up in Settings first."],
     link: { label: "Open Leads", opens: "leads" },
@@ -91,6 +105,10 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     question: "Can I download my data?",
     about: "A copy of what is saved",
     answer: ["Yes, from your own dashboard. Open Settings and look for Download your data. In an agency's workspace, an owner downloads the data of the whole agency. Settings lists what is not included, such as photos."],
+    answerApart: [
+      "An owner downloads the data of the whole agency in Settings, under Download your data. Settings lists what is not included, such as photos.",
+      "Everybody can use Download CSV on Clients, Leads, Pipeline, Valuations and Opportunities. The file holds only what you can see there.",
+    ],
     link: { label: "Open Settings", opens: "profile" },
   },
   {

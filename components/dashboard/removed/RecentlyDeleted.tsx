@@ -12,6 +12,7 @@ import { useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { AccountServiceContext } from "../../../lib/api/accountService";
 import { KEEP_DAYS, type RemovableKind, type RemovedRecord } from "../../../lib/removedRecords";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import { useCanBeElsewhere } from "../agency/useWorkScope";
 import { SecondaryButton } from "../cards";
 import Fold from "../Fold";
 import { missingTitle } from "../listings/listingText";
@@ -40,11 +41,12 @@ interface Naming {
 function useNamingOf(): (record: RemovedRecord) => Naming {
   const { recordOf } = useAgencyProperties();
   const workspace = useWorkspace();
+  const canBeElsewhere = useCanBeElsewhere();
   return (record) => {
     if (record.kind === "client") return { title: record.data.name, subject: record.data.name };
     if (record.kind === "valuation") return { title: record.data.property.address, subject: `the valuation of ${record.data.property.address}` };
     const property = recordOf(record.data.propertyId)?.title;
-    return property === undefined ? { title: missingTitle(record.data.propertyId, workspace), subject: "the listing" } : { title: property, subject: `the listing for ${property}` };
+    return property === undefined ? { title: missingTitle(record.data.propertyId, workspace, canBeElsewhere), subject: "the listing" } : { title: property, subject: `the listing for ${property}` };
   };
 }
 

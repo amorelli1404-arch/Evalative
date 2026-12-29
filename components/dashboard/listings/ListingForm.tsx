@@ -9,12 +9,14 @@
  */
 
 import { useEffect, useId, useRef, useState } from "react";
+import { missingClientChoice } from "../../../lib/agency/workScope";
 import { clientOfProperty, type Client } from "../../../lib/clients";
 import {
   EMPTY_LISTING, LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, MAX_AGENT_LENGTH, MAX_LISTING_NOTES_LENGTH, MAX_NEXT_TASK_LENGTH,
   listingErrors, propertyFigures, type Listing, type ListingDetails, type ListingErrors, type ListingStage,
 } from "../../../lib/listings";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
+import { useCanBeElsewhere, useClientPeople } from "../agency/useWorkScope";
 import { SecondaryButton } from "../cards";
 import ClientHomeForm from "../clients/ClientHomeForm";
 import ReturnedNote from "../clients/ReturnedNote";
@@ -97,6 +99,8 @@ interface ListingFormProps {
 export default function ListingForm({ draftName, listings, listing, records, clients, defaultAgent, start, canAddProperty, startsWithProperty = false, today, onSave, onCancel }: ListingFormProps) {
   const workspace = useWorkspace();
   const shelf = useDraftShelf();
+  const { scope, labelOf } = useClientPeople();
+  const canBeElsewhere = useCanBeElsewhere();
   const { opened: { details: opened }, draft: { details: draft, priceText, hasTypedAgent, oldFigures }, setDraft: setTyped, isReturned, isFresh, forget } = useKeptDraft<Typed>(draftName, () => {
     const details = listing ?? { ...EMPTY_LISTING, agent: defaultAgent, ...start };
     return { details, priceText: amountText(details.listPrice), hasTypedAgent: listing !== null, oldFigures: "" };
@@ -150,8 +154,8 @@ export default function ListingForm({ draftName, listings, listing, records, cli
 
   if (isAddingProperty) return <NewProperty draftName={propertyDraftName} onCancel={() => setIsAddingProperty(false)} onAdded={(id) => { chooseProperty(id); setIsAddingProperty(false); }} />;
 
-  const propertyOptions = withChosen(records.map((record) => ({ value: record.id, label: [record.title, record.locality].filter(Boolean).join(", ") })), draft.propertyId, missingTitle(draft.propertyId, workspace));
-  const clientOptions = withChosen(clients.map((client) => ({ value: client.id, label: client.name })), draft.clientId, "Client no longer in your list");
+  const propertyOptions = withChosen(records.map((record) => ({ value: record.id, label: [record.title, record.locality].filter(Boolean).join(", ") })), draft.propertyId, missingTitle(draft.propertyId, workspace, canBeElsewhere));
+  const clientOptions = withChosen(clients.map((client) => ({ value: client.id, label: labelOf(client) })), draft.clientId, missingClientChoice(scope));
   return (
     // A saved form is closed by whoever opened it.
     <StepForm submitLabel={listing ? "Save changes" : "Add listing"} skipLabel="Cancel" onSubmit={save} onSaved={() => undefined} onNext={cancel} onBack={null} problem={problem}>

@@ -21,14 +21,17 @@ import { readPropertyFacts, type EnteredFacts } from "../../../lib/propertyFacts
 import { buildPropertyRecords, ownRecords, recordPortfolioValues, type PropertyRecord } from "../../../lib/propertyRecords";
 import { readValuationHistory, writeValuationHistory, type ValuationHistory } from "../../../lib/valuationHistory";
 import { DEFAULT_PREFS, WORKSPACE_PREFS_KEY, overStored, parsePrefs, type WorkspacePrefs } from "../../../lib/workspacePrefs";
+import { withAgentWhereShared } from "../../../lib/agency/workScope";
 import { withClientNames } from "../../../lib/clients";
 import type { PortfolioSummary } from "../../../lib/api/client";
 import { ASSUMPTION_FIELDS, useAssumptions } from "../AssumptionsContext";
 import { useAgency } from "../agency/AgencyProvider";
+import { useClientPeople } from "../agency/useWorkScope";
 import { useLocalPortfolio } from "../useLocalPortfolio";
 import { browserStore } from "../usePersistedAssumptions";
 import { FACTS_CHANGED_EVENT, factStore } from "../usePropertyFacts";
 import { useNotificationsSource, usePortfolioSource, usePropertiesSource } from "../usePropertyData";
+import { useMissingHomes } from "./useMissingHomes";
 
 export type CommandScope = "all" | "properties";
 
@@ -184,6 +187,9 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   const notifications = useNotificationsSource({ limit: 20 });
   const own = useLocalPortfolio();
   const { clients } = useAgency();
+  const { agentOf } = useClientPeople();
+  // Two agents can each have a client of one name.
+  const namedClients = useMemo(() => withAgentWhereShared(clients, agentOf), [clients, agentOf]);
   const { ownId, rememberOwnId } = useOpenOwnId();
   const factsVersion = useFactsVersion();
   const [history, setHistory] = useState<ValuationHistory>(NO_HISTORY);
@@ -206,9 +212,9 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     [saved, portfolio, propertyId, history, notices, factsVersion],
   );
   const records = useMemo(
-    () => withClientNames([...accountRecords, ...ownRecords(own.rows, activeOwnId, readFacts, readConfirmed)], clients),
+    () => withClientNames([...accountRecords, ...ownRecords(own.rows, activeOwnId, readFacts, readConfirmed)], namedClients),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
-    [accountRecords, own.rows, activeOwnId, clients, factsVersion],
+    [accountRecords, own.rows, activeOwnId, namedClients, factsVersion],
   );
 
   // Remember today's values, so the next visit can say how they moved.
@@ -314,6 +320,8 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     // A failure here is not lost: it comes back through the hooks' own error values.
     await Promise.allSettled([actions.current.refreshProperties(), actions.current.refreshPortfolio()]);
   }, []);
+
+  useMissingHomes(saved, refresh);
 
   const isAccountUnavailable = saved === undefined && Boolean(properties.liveError);
   const isLoading = properties.isLoading && saved === undefined && !isAccountUnavailable;

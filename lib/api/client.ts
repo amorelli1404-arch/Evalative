@@ -246,6 +246,8 @@ const PropertyPayloadSchema = z.object({
   last_sync_error: z.string().nullable().optional(),
   // False for a home that belongs to the account's agency.
   is_only_yours: z.boolean().optional(),
+  // The member of the agency who looks after it; null for nobody. Absent on backends from before 2026-12-29.
+  assigned_to: z.string().nullable().optional(),
 });
 export type Property = z.infer<typeof PropertyPayloadSchema>;
 export const PropertySchema = PropertyPayloadSchema.transform((property): Property => ({ ...property, property_type: propertyTypeLabel(property) }));

@@ -17,6 +17,7 @@ import type { PropertyRecord } from "../../../lib/propertyRecords";
 import type { Valuation } from "../../../lib/valuations";
 
 export const NO_PROPERTY = "Property not available";
+const NO_CLIENT = "No client linked";
 /** The date sorts after every real one. */
 const NO_DAY = "9999";
 
@@ -53,6 +54,8 @@ export interface AttentionInput {
   typicalOf: (listing: Listing) => TypicalDays | null;
   /** The day on the market from which a listing is marked (lib/opportunitySettings.ts). */
   staleAfterDays: number;
+  /** In place of a client who is named and not on the list, where a colleague may have them. */
+  missingClient?: string;
   today: string;
 }
 
@@ -98,9 +101,9 @@ export function dueItems({ rows, listings, clients, followUps, recordOf, today }
 }
 
 export function attentionList(input: AttentionInput): AttentionList {
-  const { clients, listings, valuations, recordOf, typicalOf, staleAfterDays, today } = input;
+  const { clients, listings, valuations, recordOf, typicalOf, staleAfterDays, today, missingClient } = input;
   const titleOf = (listing: Listing) => recordOf(listing.propertyId)?.title ?? NO_PROPERTY;
-  const clientOf = (listing: Listing) => clients.find((client) => client.id === listing.clientId)?.name ?? "No client linked";
+  const clientOf = (listing: Listing) => clients.find((client) => client.id === listing.clientId)?.name ?? (listing.clientId === null ? NO_CLIENT : missingClient ?? NO_CLIENT);
   const reviews = listings.map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today, staleAfterDays) }));
 
   const toReview = reviews.flatMap(({ listing, review }): AttentionItem[] => (review.status !== "review" ? [] : [{

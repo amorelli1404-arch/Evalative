@@ -10,6 +10,7 @@
 
 import { BRANDING_FIELDS, BRANDING_LABELS, BRANDING_MAX_LENGTH, NOTES_MAX_LENGTH, type BrandingField } from "../../lib/reportPersonalisation";
 import { useIsShared } from "./agency/AgencyAccountProvider";
+import { useWorkScope } from "./agency/useWorkScope";
 import styles from "./reportStudio.module.css";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { INPUT_STYLE, SourceNote } from "./ui";
@@ -29,6 +30,7 @@ export interface ReportClient {
 export default function ReportPersonalisationForm({ state, client }: { state: ReportPersonalisationState; client: ReportClient | null }) {
   const { draft, setField, result, notes, setNotes, includeNotes, setIncludeNotes, isKept } = state;
   const isShared = useIsShared();
+  const isApart = useWorkScope() !== null;
   return (
     <div>
       {client && (
@@ -90,7 +92,8 @@ export default function ReportPersonalisationForm({ state, client }: { state: Re
 
       <SourceNote>
         {isKept
-          ? isShared ? "Notes belong to this property. Your colleagues see them here; your client only when you check the box."
+          ? isApart ? "Notes belong to this property. Colleagues who can open it see them here; your client only when you check the box."
+          : isShared ? "Notes belong to this property. Your colleagues see them here; your client only when you check the box."
           : "Kept in this browser only. The agency details appear on your reports; notes belong to this property and stay private unless you check the box."
           : "Your browser is not allowing these to be kept, so they apply to this visit only."}
       </SourceNote>

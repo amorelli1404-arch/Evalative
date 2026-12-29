@@ -11,6 +11,7 @@
  * valuation.
  */
 
+import { WHO_SEES } from "../../../lib/agency/workScope";
 import { settingsOf } from "../../../lib/opportunitySettings";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import KeptWhere from "../agency/KeptWhere";
@@ -118,7 +119,7 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
           {isOwner && <MonthSummary listings={listings} valuations={valuations} today={today} isSample={isSample} onOpenProfit={() => onNavigate("profit")} />}
         </>
       )}
-      <SourceNote><KeptWhere shared="Clients, listings, valuations and follow-ups are kept with your agency, and shared with your team." here="Clients, listings, valuations and follow-ups are kept in this browser only: not backed up, and not visible on another device or to a colleague." />{canSetUpAgency && " Set up your agency's workspace in Settings to keep them there and share them with your team."}</SourceNote>
+      <SourceNote><KeptWhere shared="Clients, listings, valuations and follow-ups are kept with your agency, and shared with your team." apart={(scope) => <>Clients, listings, valuations and follow-ups are kept with your agency. {WHO_SEES[scope]}</>} here="Clients, listings, valuations and follow-ups are kept in this browser only: not backed up, and not visible on another device or to a colleague." />{canSetUpAgency && " Set up your agency's workspace in Settings to keep them there and share them with your team."}</SourceNote>
     </>
   );
 }

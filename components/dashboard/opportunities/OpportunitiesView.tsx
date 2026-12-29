@@ -10,12 +10,14 @@
 
 import { useRef, useState } from "react";
 import { OPPORTUNITY_KINDS, OPPORTUNITY_RULES, type DecidedOpportunity } from "../../../lib/agencyOpportunities";
+import { WHO_SEES } from "../../../lib/agency/workScope";
 import { markContacted } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
 import { settingsOf } from "../../../lib/opportunitySettings";
 import { isDecided, isGivenTo, type DecisionChange } from "../../../lib/opportunityDecisions";
 import { useAgency } from "../agency/AgencyProvider";
 import KeptWhere from "../agency/KeptWhere";
+import { useWhoseWork } from "../agency/useWorkScope";
 import WaitingForAccount from "../agency/WaitingForAccount";
 import { SecondaryButton } from "../cards";
 import DownloadCsv from "../DownloadCsv";
@@ -84,6 +86,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
   const { items, forSaleElsewhere, uncheckedCount, restingCount, isLoading, isPastUnchecked, save } = useOpportunities(today);
   const assignees = useAssignees();
   const myId = useMyId();
+  const whoseWork = useWhoseWork();
   const open = useOpenOpportunity(onNavigate);
   const [list, setList] = useState<ListKey>("open");
   const [person, setPerson] = useState("");
@@ -153,7 +156,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <SectionHeader level="view" className="" title="Opportunities" description="What you could act on, from your own records and the files you import." action={<DownloadCsv page="opportunities" hasRows={items.length > 0 || decisions.some(isDecided)} onSaid={(text, isError) => setSaid({ text, isError, undo: null })} />} />
+      <SectionHeader level="view" className="" eyebrow={whoseWork} title="Opportunities" description="What you could act on, from your own records and the files you import." action={<DownloadCsv page="opportunities" hasRows={items.length > 0 || decisions.some(isDecided)} onSaid={(text, isError) => setSaid({ text, isError, undo: null })} />} />
       {isSample && <DemoNotice>These homes, clients and sales are made up. Your own records replace all sample data.</DemoNotice>}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <SlidingTabs label="Show" options={LIST_KEYS.map((key) => ({ key, label: `${LISTS[key].label} (${theirs.filter(LISTS[key].has).length})` }))} active={list} onChange={setList} />
@@ -182,7 +185,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
       {restingCount > 0 && <SourceNote>{restingCount === 1 ? "1 past client was" : `${restingCount} past clients were`} contacted in the last {contactEveryDays === 1 ? "day" : `${contactEveryDays} days`}, so no reminder is shown for them.</SourceNote>}
       {isPastUnchecked && !isLoading && <SourceNote>The properties in your account could not be loaded, so past clients could not be checked against your listings and are left out. Reload the page to try again.</SourceNote>}
       <Rules />
-      <SourceNote><KeptWhere shared="What you assign, save or dismiss is kept with your agency, and shared with your team." here="What you assign, save or dismiss is kept in this browser only." /></SourceNote>
+      <SourceNote><KeptWhere shared="What you assign, save or dismiss is kept with your agency, and shared with your team." apart={(scope) => <>What you assign, save or dismiss is kept with your agency. {WHO_SEES[scope]} What is decided about an ended listing is seen by everyone.</>} here="What you assign, save or dismiss is kept in this browser only." /></SourceNote>
     </div>
   );
 }

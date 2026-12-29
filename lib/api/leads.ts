@@ -54,6 +54,9 @@ const LeadSchema = z.object({
   client_key: z.string().nullable(),
   /** The record key of the listing made from it. */
   listing_key: z.string().nullable(),
+  /** It has a client or a listing that this person does not see, so its key is left out. */
+  is_client_with_colleague: z.boolean().optional(),
+  is_listing_with_colleague: z.boolean().optional(),
   /** Whether the automatic reply went out. It never counts as an answer. */
   reply_status: z.enum(["none", "waiting", "sent", "failed"]),
   /** Sent to owners only. */

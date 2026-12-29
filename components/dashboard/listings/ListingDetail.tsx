@@ -9,6 +9,7 @@
  */
 
 import { useState, type ReactNode, type RefObject } from "react";
+import { missingClient } from "../../../lib/agency/workScope";
 import type { Client } from "../../../lib/clients";
 import { LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, type Listing } from "../../../lib/listings";
 import { isLocalId } from "../../../lib/localPortfolio";
@@ -17,6 +18,7 @@ import { ANALYZABLE_SAMPLE_ID, isSampleId } from "../../../lib/sampleAgency";
 import { valuationForListing, valuationToOpen } from "../../../lib/presentedValuation";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import { useCanBeElsewhere, useWorkScope } from "../agency/useWorkScope";
 import WorkPerson from "../agency/WorkPerson";
 import { useListingMarket } from "../agency/useListingMarket";
 import { Card, Notice, SecondaryButton } from "../cards";
@@ -60,12 +62,13 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 const Missing = ({ children }: { children: ReactNode }) => <span style={{ color: COLORS.inkMuted }}>{children}</span>;
 
 function Facts({ listing, client, onOpenClient }: { listing: Listing; client: Client | null; onOpenClient: (id: string) => void }) {
+  const scope = useWorkScope();
   const dates = LISTING_DATE_KEYS.filter((key) => listing[key] !== null);
   return (
     <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
       <Fact label="List price">{listing.listPrice === null ? <Missing>Not set</Missing> : <span style={{ ...TYPE.figure, fontWeight: 600 }}>{formatCurrency(listing.listPrice)}</span>}</Fact>
       <Fact label="Client">
-        {client ? <TextAction className="min-h-[44px] max-w-full text-left break-words" onClick={() => onOpenClient(client.id)}>{client.name}</TextAction> : <Missing>{listing.clientId === null ? "None chosen" : "No longer in your list"}</Missing>}
+        {client ? <TextAction className="min-h-[44px] max-w-full text-left break-words" onClick={() => onOpenClient(client.id)}>{client.name}</TextAction> : <Missing>{listing.clientId === null ? "None chosen" : missingClient(scope)}</Missing>}
       </Fact>
       <Fact label="Agent">{listing.agent || <Missing>Not entered</Missing>}</Fact>
       {dates.length === 0 ? <Fact label="Dates"><Missing>None entered</Missing></Fact> : dates.map((key) => <Fact key={key} label={LISTING_DATES[key]}>{dayText(listing[key] ?? "")}</Fact>)}
@@ -123,8 +126,9 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
   // Open again where something was typed and not saved.
   const [mode, setMode] = useState<"view" | "edit" | "remove">(() => (shelf.find(draftName) === null ? "view" : "edit"));
   const record = recordOf(listing.propertyId);
+  const canBeElsewhere = useCanBeElsewhere();
   const market = useListingMarket(listing, record);
-  const title = record?.title ?? missingTitle(listing.propertyId, { isLoading, isAccountUnavailable });
+  const title = record?.title ?? missingTitle(listing.propertyId, { isLoading, isAccountUnavailable }, canBeElsewhere);
   // Kept in an account that did not answer, which is not the same as gone.
   const isNotLoaded = isAccountUnavailable && !isLocalId(listing.propertyId);
   const onPatch: PatchListing = (change, message) => desk.patch(listing.id, change, message);
@@ -192,7 +196,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
             />
           )}
           {record === null && !isLoading && isNotLoaded && <Notice tone="warning" title="The property of this listing could not be loaded">The properties in your account did not answer. The listing itself is still here. Reload the page to try again.</Notice>}
-          {record === null && !isLoading && !isNotLoaded && <Notice tone="warning" title="The property of this listing is no longer saved">Choose it again, or another one, under Edit details. Everything else about the listing is still here.</Notice>}
+          {record === null && !isLoading && !isNotLoaded && <Notice tone="warning" title={canBeElsewhere ? "The property of this listing is not available" : "The property of this listing is no longer saved"}>Choose it again, or another one, under Edit details. Everything else about the listing is still here.</Notice>}
           <Card title="Listing" titleId="listing-facts-title" action={<div className="no-print"><OpenAnalysis propertyId={listing.propertyId} record={record} onNavigate={onNavigate} /></div>}>
             <div className="flex flex-col gap-5">
               <StageControl listing={listing} listings={desk.listings} today={today} onPatch={onPatch} />

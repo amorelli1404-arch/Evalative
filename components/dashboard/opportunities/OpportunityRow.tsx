@@ -4,11 +4,14 @@
 
 import { OPPORTUNITY_RULES, type DecidedOpportunity, type OpportunityTarget } from "../../../lib/agencyOpportunities";
 import type { Assignee, DecisionChange } from "../../../lib/opportunityDecisions";
+import { useWorkScope } from "../agency/useWorkScope";
 import { SecondaryButton } from "../cards";
 import { dayText } from "../listings/listingText";
 import { SelectField } from "../personal/fields";
 import { COLORS, TYPE } from "../theme";
+import HomeInUseNotice from "./HomeInUseNotice";
 import ReminderDetail from "./ReminderDetail";
+import { useHomeInUse } from "./useHomeInUse";
 
 export type AssigneeOption = Assignee & { isYou: boolean };
 
@@ -49,6 +52,16 @@ export default function OpportunityRow({ item, assignees, onOpen, onDecide, onCo
   const { kind, property, client, reason, evidence, source, asOf, nextStep, target, isSaved, isDismissed, evidenceKey, reminder } = item;
   // Who comes first for a past client, and the home for everything else.
   const [title, subtitle] = reminder === undefined ? [property, client] : [reminder.clientName, property];
+  const isApart = useWorkScope() !== null;
+  // A past client can have several homes. Asked about once, wherever the row is opened first.
+  const homes = reminder === undefined ? [property] : Array.from(new Set(reminder.reasons.map(({ home }) => home)));
+  const check = useHomeInUse();
+  /** The first press asks, and goes on when nobody works on the home. After a warning it opens. */
+  const openChecked = async (open: () => void) => {
+    if ((kind !== "ended" && reminder === undefined) || !check.isNeeded || check.answer !== null) return open();
+    if (check.isAsking) return undefined;
+    return (await check.ask(homes)) === "free" ? open() : undefined;
+  };
   const about = <span className="sr-only">: {title}</span>;
   return (
     <li className="ws-panel grid gap-x-8 gap-y-4 p-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_240px]">
@@ -64,13 +77,15 @@ export default function OpportunityRow({ item, assignees, onOpen, onDecide, onCo
         )}
         {reminder !== undefined && isDismissed && <p className="mt-2" style={{ ...TYPE.body, color: COLORS.ink }}>{evidence}</p>}
         {reminder === undefined && <p className="mt-2" style={{ ...TYPE.body, color: COLORS.ink }}><span style={{ fontWeight: 600 }}>Next step:</span> {nextStep}</p>}
-        {reminder !== undefined && !isDismissed && <ReminderDetail reminder={reminder} nextStep={nextStep} />}
+        {reminder !== undefined && !isDismissed && <ReminderDetail reminder={reminder} nextStep={nextStep} isPhoneHeld={check.isNeeded && check.answer === null} onOpen={() => { if (check.isNeeded) void check.ask(homes); }} />}
+        {(kind === "ended" || reminder !== undefined) && check.isNeeded && <HomeInUseNotice said={check.said} />}
       </div>
       <div className="flex min-w-0 flex-col gap-3">
         {reminder !== undefined && !isDismissed && <SecondaryButton size="md" onClick={onContacted}>Mark as contacted{about}</SecondaryButton>}
-        <SecondaryButton size="md" onClick={onOpen}>{openText(item)}{about}</SecondaryButton>
-        {reminder !== undefined && item.target.kind !== "client" && <SecondaryButton size="md" onClick={() => onOpenClient(reminder.clientId)}>{OPENS.client}{about}</SecondaryButton>}
-        {assignees.length > 0 && !isDismissed && <AssignField item={item} assignees={assignees} onDecide={onDecide} />}
+        <SecondaryButton size="md" isBusy={check.isAsking} onClick={() => void openChecked(onOpen)}>{openText(item)}{about}</SecondaryButton>
+        {reminder !== undefined && item.target.kind !== "client" && <SecondaryButton size="md" onClick={() => void openChecked(() => onOpenClient(reminder.clientId))}>{OPENS.client}{about}</SecondaryButton>}
+        {/* Where work is kept apart, what is about a client or listing stays with whoever looks after it. */}
+        {assignees.length > 0 && !isDismissed && (!isApart || kind === "ended") && <AssignField item={item} assignees={assignees} onDecide={onDecide} />}
         <div className="grid grid-cols-2 gap-2">
           {!isDismissed && <SecondaryButton size="md" onClick={() => onDecide({ isSaved: !isSaved })}>{isSaved ? "Unsave" : "Save"}{about}</SecondaryButton>}
           <SecondaryButton size="md" className={isDismissed ? "col-span-2" : ""} onClick={() => onDecide({ dismissedKey: isDismissed ? null : evidenceKey })}>{isDismissed ? "Bring back" : "Dismiss"}{about}</SecondaryButton>

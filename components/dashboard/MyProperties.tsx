@@ -28,6 +28,8 @@ import ConnectPropertyCard from "./ConnectPropertyCard";
 import PortfolioManager from "./PortfolioManager";
 import PropertyFactsEditor from "./PropertyFactsEditor";
 import PropertyManagement from "./PropertyManagement";
+import { useWhoseWork, useWorkScope } from "./agency/useWorkScope";
+import { isYours } from "../../lib/agency/workScope";
 import SavedProperties from "./SavedProperties";
 import PropertyCollection from "./PropertyCollection";
 import type { OpenRecord } from "./PropertyCards";
@@ -44,6 +46,8 @@ export default function MyProperties(props: PanelProps) {
   const workspace = useWorkspace();
   const open = useOpenProperty();
   const { isSample } = useAgency();
+  const scope = useWorkScope();
+  const whoseWork = useWhoseWork();
   const properties = usePropertiesSource();
   const portfolio = usePortfolioSource();
 
@@ -95,8 +99,8 @@ export default function MyProperties(props: PanelProps) {
         <SectionHeader
           id="my-properties-title"
           level="view"
-          eyebrow="All properties"
-          title="Your clients' properties"
+          eyebrow={["All properties", whoseWork].filter(Boolean).join(" · ")}
+          title={isYours(scope) ? "Your clients' properties" : "Clients' properties"}
           description="Open one and every analysis switches to it."
           className="mb-0"
         />

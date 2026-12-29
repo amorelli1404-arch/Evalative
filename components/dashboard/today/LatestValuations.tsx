@@ -2,8 +2,10 @@
 
 /** components/dashboard/today/LatestValuations.tsx: the valuations worked on last, each opening where the agent left off. */
 
+import { missingClient } from "../../../lib/agency/workScope";
 import type { Client } from "../../../lib/clients";
 import { sortValuations, type Valuation } from "../../../lib/valuations";
+import { useWorkScope } from "../agency/useWorkScope";
 import { Card } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { DataTable, TextAction } from "../ui";
@@ -24,7 +26,8 @@ interface LatestValuationsProps {
 }
 
 export default function LatestValuations({ valuations, leftOut, clients, today, isSample, actions }: LatestValuationsProps) {
-  const columns = valuationColumns(clients, today, actions.openValuation, COLUMN_KEYS).map((column) => ({ ...column, sortValue: undefined }));
+  const scope = useWorkScope();
+  const columns = valuationColumns(clients, today, actions.openValuation, missingClient(scope), COLUMN_KEYS).map((column) => ({ ...column, sortValue: undefined }));
   const rows = sortValuations(valuations.filter(({ id }) => !leftOut.includes(id))).slice(0, SHOWN);
   return (
     <Card

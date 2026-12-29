@@ -1,10 +1,11 @@
 "use client";
 
-/** components/dashboard/today/AgencyHeader.tsx: whose dashboard it is, the area it looks at and the page's one main button. */
+/** components/dashboard/today/AgencyHeader.tsx: whose dashboard it is and whose work it shows, the area it looks at and the page's one main button. */
 
 import { useId } from "react";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
+import { useWhoseWork } from "../agency/useWorkScope";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE, PrimaryButton } from "../ui";
 
@@ -40,12 +41,13 @@ interface AgencyHeaderProps {
 export default function AgencyHeader({ now, choice, onNewValuation }: AgencyHeaderProps) {
   const { branding } = useAgencyIdentity();
   const { state } = useAgencyAccount();
+  const whoseWork = useWhoseWork();
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <h2 className="break-words" style={{ ...TYPE.viewTitle, color: COLORS.ink }}>{branding?.agency_name || state?.agency?.agency_name || "Your agency"}</h2>
         {/* Keeps its line while the date is not known, so that nothing below it moves. */}
-        <p className="mt-1" style={{ ...TYPE.body, minHeight: `${TYPE.body.lineHeight}em`, color: COLORS.inkMuted }}>{now && formatDay(now)}</p>
+        <p className="mt-1" style={{ ...TYPE.body, minHeight: `${TYPE.body.lineHeight}em`, color: COLORS.inkMuted }}>{[whoseWork, now && formatDay(now)].filter(Boolean).join(" · ")}</p>
       </div>
       <div className="no-print flex w-full flex-wrap items-center gap-x-4 gap-y-3 sm:w-auto">
         {choice && <AreaSelect {...choice} />}

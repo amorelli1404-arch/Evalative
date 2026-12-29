@@ -16,6 +16,7 @@ import { SAMPLE_PROPERTIES } from "../../../lib/sampleAgency";
 import { useConnectedProperty } from "../AssumptionsContext";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
+import { useClientPeople } from "../agency/useWorkScope";
 import { Card, Notice, SecondaryButton } from "../cards";
 import { SelectField } from "../personal/fields";
 import PresentationPaper, { PresentationPrintLayer } from "../presentation/PresentationPaper";
@@ -63,6 +64,7 @@ function CheckFirst({ inputs, gaps }: { inputs: DealInputs; gaps: readonly strin
 function Studio({ property, inputs, onNavigate }: { property: ReportProperty; inputs: DealInputs } & Pick<PanelProps, "onNavigate">) {
   const { clients, isSample: isSampleAgency } = useAgency();
   const identity = useAgencyIdentity();
+  const { labelOf } = useClientPeople();
   const [clientId, setClientId] = useState<string | null>(null);
   const [generatedOn, setGeneratedOn] = useState(() => new Date());
   const [isPrinting, setIsPrinting] = useState(false);
@@ -86,7 +88,7 @@ function Studio({ property, inputs, onNavigate }: { property: ReportProperty; in
       <div className={`no-print min-w-0 ${SPACE.block} ${styles.settings}`}>
         <Card title={property.title} titleId="investor-settings-title" description={property.locality}>
           <div className="flex flex-col gap-4">
-            {known.length > 0 && <SelectField label="Prepared for" value={chosenId} onChange={setClientId} options={known.map(({ id, name }) => ({ value: id, label: name }))} emptyLabel="No name on the report" hint={client?.isUnnamed ? "This client's name is left off reports." : undefined} />}
+            {known.length > 0 && <SelectField label="Prepared for" value={chosenId} onChange={setClientId} options={known.map((one) => ({ value: one.id, label: labelOf(one) }))} emptyLabel="No name on the report" hint={client?.isUnnamed ? "This client's name is left off reports." : undefined} />}
             <PrimaryButton onClick={print}>Print or save as PDF</PrimaryButton>
             <SecondaryButton size="md" onClick={() => onNavigate("financial")}>Change the figures</SecondaryButton>
             <SourceNote>Choose “Save as PDF” in the print window to keep a file.</SourceNote>

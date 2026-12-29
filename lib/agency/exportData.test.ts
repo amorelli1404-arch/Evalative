@@ -34,7 +34,7 @@ function agencySource(): ExportSource {
     ...NOTHING,
     agency: {
       agency: { id: "a1", agency_name: "Test Street Realty" },
-      team: [{ id: "m1", name: "Test Owner", email: "owner@example.com", role: "owner", joined_at: "2026-12-01T15:00:00Z", is_you: true }],
+      team: [{ id: "m1", name: "Test Owner", email: "owner@example.com", role: "owner", joined_at: "2026-12-01T15:00:00Z", is_you: true, is_manager: false }],
     },
     records: [...records("client", clients), ...records("property", local), ...records("valuation", valuations)],
     homes: [HOME],

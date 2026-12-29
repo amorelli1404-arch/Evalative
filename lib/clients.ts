@@ -96,29 +96,36 @@ function tidyDetails(details: ClientDetails): ClientDetails {
 
 export type ClientErrors = Partial<Record<"name" | "email" | "phone" | "list", string>>;
 
-/** One message per field that cannot be saved. `id` is the client being changed, or null for a new one. */
-export function clientErrors(list: readonly Client[], details: ClientDetails, id: string | null): ClientErrors {
+/** Whether a client on the list is looked after by the same person as the one being saved. */
+export type IsSamePerson = (client: Client) => boolean;
+const everybody: IsSamePerson = () => true;
+
+/**
+ * One message per field that cannot be saved. `id` is the client being changed, or null for a new one.
+ * `isSamePerson`: where work is kept apart, two agents can each have a client of one name.
+ */
+export function clientErrors(list: readonly Client[], details: ClientDetails, id: string | null, isSamePerson: IsSamePerson = everybody): ClientErrors {
   const { name, email, phone } = tidyDetails(details);
   const errors: ClientErrors = {};
   if (name === "") errors.name = "Enter the client's name.";
   // The property list filters by name, so two clients cannot share one.
-  else if (list.some((client) => client.id !== id && client.name.toLowerCase() === name.toLowerCase())) errors.name = "You already have a client with this name. Add something to tell them apart.";
+  else if (list.some((client) => client.id !== id && client.name.toLowerCase() === name.toLowerCase() && isSamePerson(client))) errors.name = "You already have a client with this name. Add something to tell them apart.";
   if (email !== "" && !EMAIL_SHAPE.test(email)) errors.email = "This does not look like an email address.";
   if (phone !== "" && phone.replace(/\D/g, "").length < FEWEST_PHONE_DIGITS) errors.phone = "This does not look like a phone number.";
   if (id === null && list.length >= MAX_CLIENTS) errors.list = `You can keep up to ${MAX_CLIENTS.toLocaleString("en-US")} clients. Remove one to add another.`;
   return errors;
 }
 
-const isValid = (list: readonly Client[], details: ClientDetails, id: string | null): boolean => Object.keys(clientErrors(list, details, id)).length === 0;
+const isValid = (...client: Parameters<typeof clientErrors>): boolean => Object.keys(clientErrors(...client)).length === 0;
 
 /** The list with a client added. Call clientErrors first; one that cannot be saved leaves it unchanged. */
-export function addClient(list: readonly Client[], details: ClientDetails, id: string, now: Date): Client[] {
-  if (!isValid(list, details, null)) return [...list];
+export function addClient(list: readonly Client[], details: ClientDetails, id: string, now: Date, isSamePerson?: IsSamePerson): Client[] {
+  if (!isValid(list, details, null, isSamePerson)) return [...list];
   return [...list, { ...tidyDetails(details), id, propertyIds: [], addedAt: now.toISOString() }];
 }
 
-export function updateClient(list: readonly Client[], id: string, details: ClientDetails): Client[] {
-  if (!isValid(list, details, id)) return [...list];
+export function updateClient(list: readonly Client[], id: string, details: ClientDetails, isSamePerson?: IsSamePerson): Client[] {
+  if (!isValid(list, details, id, isSamePerson)) return [...list];
   return list.map((client) => (client.id === id ? { ...client, ...tidyDetails(details) } : client));
 }
 

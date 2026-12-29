@@ -5,8 +5,10 @@
  *
  * Leads: the people who wrote to the agency and wait for an answer. An agent
  * sees their own and those open to anyone; an owner sees all of them, who has
- * been slow, and what was held as spam. The service hands them out and passes
- * them on (lib/api/leads.ts); this page only asks and shows.
+ * been slow, and what was held as spam. Where work is kept apart, an agent
+ * also sees the leads of their clients, and a manager those of their team. The
+ * service hands them out and passes them on (lib/api/leads.ts); this page only
+ * asks and shows.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -57,8 +59,19 @@ interface ListProps {
   onTake: (lead: Lead) => void;
 }
 
-function AgentLists({ leads, now, busyId, onOpen, onRecord, onTake }: ListProps) {
-  const { yours, forAnyone, passedOn } = agentLeads(leads);
+/** The leads with somebody else that this person never had, where work is kept apart. */
+const WITH_OTHERS = {
+  team: { title: "Your team", description: "These are with your team, or from your team's clients." },
+  own: { title: "From your clients", description: "Your clients wrote these, and a colleague has them now." },
+} as const;
+
+function AgentLists({ leads, now, busyId, onOpen, onRecord, onTake, account }: ListProps & { account: LeadAccount }) {
+  const { yours, forAnyone, passedOn: withOthers } = agentLeads(leads);
+  const hadIt = (lead: Lead) => !account.isApart || lead.held_by.some(({ id }) => id === account.myId);
+  const passedOn = withOthers.filter(hadIt);
+  const neverMine = withOthers.filter((lead) => !hadIt(lead));
+  const words = WITH_OTHERS[account.managedTeam === undefined ? "own" : "team"];
+  const withWhom = (lead: Lead) => (lead.holder?.name ? `With ${lead.holder.name}` : lead.holder === null && account.isApart ? "Nobody has it yet" : "With a colleague");
   return (
     <>
       <Card headingLevel={3} titleId="leads-yours" title="Yours">
@@ -73,7 +86,12 @@ function AgentLists({ leads, now, busyId, onOpen, onRecord, onTake }: ListProps)
       )}
       {passedOn.length > 0 && (
         <Card headingLevel={3} titleId="leads-passed" title="Passed on" description="You had these, and they are with a colleague now.">
-          <ul>{passedOn.map((lead) => <LeadRow key={lead.id} lead={lead} onOpen={onOpen}>{lead.holder?.name ? `With ${lead.holder.name}` : "With a colleague"}</LeadRow>)}</ul>
+          <ul>{passedOn.map((lead) => <LeadRow key={lead.id} lead={lead} onOpen={onOpen}>{withWhom(lead)}</LeadRow>)}</ul>
+        </Card>
+      )}
+      {neverMine.length > 0 && (
+        <Card headingLevel={3} titleId="leads-others" title={words.title} description={words.description}>
+          <ul>{neverMine.map((lead) => <LeadRow key={lead.id} lead={lead} onOpen={onOpen}>{withWhom(lead)} <TimeLeftText dueAt={lead.due_at} now={now} /></LeadRow>)}</ul>
         </Card>
       )}
     </>
@@ -210,8 +228,8 @@ function LeadsDesk({ account, agencyId, list, onNavigate }: Navigate & { account
       <UrgentNote leads={list.leads} now={now} />
       {!isQuiet && <TellMeByEmail isOwner={account.isOwner} onDone={say} />}
       {isQuiet && <LeadsOff isOwner={account.isOwner} onSetUp={() => onNavigate("leads_settings")} />}
-      {(!isQuiet || list.leads.length > 0) && (account.isOwner ? <UnansweredTable {...lists} myId={account.myId} /> : <AgentLists {...lists} />)}
-      {account.isOwner && <OwnerSummary agencyId={agencyId} myId={account.myId} isQuiet={isQuiet} />}
+      {(!isQuiet || list.leads.length > 0) && (account.isOwner ? <UnansweredTable {...lists} myId={account.myId} /> : <AgentLists {...lists} account={account} />)}
+      {(account.isOwner || account.managedTeam !== undefined) && <OwnerSummary agencyId={agencyId} myId={account.myId} isQuiet={isQuiet} isTeam={!account.isOwner} />}
       {account.isOwner && <LeadHistory agencyId={agencyId} status="spam" myId={account.myId} isQuiet={isQuiet} onOpen={open} />}
       <LeadHistory agencyId={agencyId} status="answered" myId={account.myId} isQuiet={isQuiet} onOpen={open} />
     </>

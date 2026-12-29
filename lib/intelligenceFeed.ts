@@ -66,8 +66,10 @@ const WHY_NOTICE_MATTERS: Readonly<Record<string, string | undefined>> = {
   lead_message: "The lead has changed since you last saw it. Read it before you get in touch.",
 };
 
-/** Empty for a kind this page does not know. */
-export const whyNotificationMatters = (kind: string): string => WHY_NOTICE_MATTERS[kind] ?? "";
+const WHY_JOINED_APART = "They see their own clients and work, and the work you give them. Owners see everybody's.";
+
+/** Empty for a kind this page does not know. `isApart`: agents see only their own clients and work. */
+export const whyNotificationMatters = (kind: string, isApart = false): string => (isApart && kind === "member_joined" ? WHY_JOINED_APART : WHY_NOTICE_MATTERS[kind] ?? "");
 
 /** What is known about the open property from its last sync. Never sample data. */
 export interface OpenHome {

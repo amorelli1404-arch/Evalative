@@ -8,6 +8,7 @@
  * reach the day the agency set.
  */
 
+import { missingClient } from "../../../lib/agency/workScope";
 import type { Client } from "../../../lib/clients";
 import { dueState } from "../../../lib/followUps";
 import { LISTING_STAGES, LISTING_STAGE_KEYS, daysOnMarket, pipeline, priceReview, sortListings, type Listing, type StageFilter } from "../../../lib/listings";
@@ -16,6 +17,7 @@ import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { useAgency } from "../agency/AgencyProvider";
 import NotChecked from "../agency/NotChecked";
 import { useTypicalDays } from "../agency/useListingMarket";
+import { useCanBeElsewhere, useWorkScope } from "../agency/useWorkScope";
 import DueText from "../clients/DueText";
 import { COLORS, TYPE, alpha } from "../theme";
 import { DataTable, formatCurrency, type DataTableColumn } from "../ui";
@@ -122,23 +124,25 @@ interface ListingListProps {
   onOpen: (id: string) => void;
 }
 
-function clientName(listing: Listing, clients: readonly Client[]): string {
+function clientName(listing: Listing, clients: readonly Client[], missing: string): string {
   if (listing.clientId === null) return "None chosen";
-  return clients.find((client) => client.id === listing.clientId)?.name ?? "No longer in your list";
+  return clients.find((client) => client.id === listing.clientId)?.name ?? missing;
 }
 
 export default function ListingList({ listings, clients, records, isLoading, isAccountUnavailable, today, filter, onFilter, onOpen }: ListingListProps) {
   const { typicalOf, isUnread, retry } = useTypicalDays(listings, records);
   const { staleAfterDays } = settingsOf(useAgency().opportunitySettings);
+  const scope = useWorkScope();
+  const canBeElsewhere = useCanBeElsewhere();
   const rows = sortListings(listings)
     .filter((listing) => filter === "all" || listing.stage === filter)
     .map<Row>((listing) => {
       const record = records.find((entry) => entry.id === listing.propertyId);
       return {
         listing,
-        title: record?.title ?? missingTitle(listing.propertyId, { isLoading, isAccountUnavailable }),
+        title: record?.title ?? missingTitle(listing.propertyId, { isLoading, isAccountUnavailable }, canBeElsewhere),
         locality: record?.locality ?? "",
-        client: clientName(listing, clients),
+        client: clientName(listing, clients, missingClient(scope)),
         days: listing.stage === "active" ? daysOnMarket(listing, today) : null,
         needsReview: priceReview(listing, typicalOf(listing), today, staleAfterDays).status === "review",
         today,

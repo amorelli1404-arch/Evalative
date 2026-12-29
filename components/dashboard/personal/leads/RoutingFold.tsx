@@ -3,6 +3,7 @@
 /** components/dashboard/personal/leads/RoutingFold.tsx: who gets a lead, and how long they have to answer it. Saved as it is chosen. */
 
 import { updateLeadSettings, type LeadSettings, type LeadSettingsChange } from "../../../../lib/api/leads";
+import { useWorkScope } from "../../agency/useWorkScope";
 import Fold from "../../Fold";
 import { SelectField } from "../fields";
 import { BODY, Choices, Problem } from "./controls";
@@ -22,10 +23,12 @@ export default function RoutingFold({ settings, onStatus }: { settings: LeadSett
   const minutes = useInstant(settings.answer_minutes, (value) => saving(time)({ answer_minutes: value }));
   const afterHours = useInstant(settings.after_hours, (value) => saving(closed)({ after_hours: value }));
   const label = RULES.find(({ value }) => value === rule.value)?.label ?? "";
+  const isApart = useWorkScope() !== null;
   const countsEveryHour = afterHours.value === "run";
   return (
     <Fold headingLevel={3} title="Who gets a lead" detail={`${label}, ${minutesText(minutes.value)} to answer`}>
       <Choices legend="Who gets a new lead" choices={RULES} value={rule.value} onChoose={rule.choose} />
+      {isApart && <p style={BODY}>Your agents see only their own clients. So a lead from a client goes first to whoever looks after them, and only that agent, their manager, the owners and whoever is given the lead see it.</p>}
       <p style={BODY}>{RULE_PROMISE}</p>
       <Problem>{routing.problem}</Problem>
       <div className="max-w-xs">

@@ -9,7 +9,7 @@
  */
 
 import { useUser } from "@clerk/nextjs";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { dialNumber, mailDraft } from "../../../lib/clients";
 import { REASON_LABELS, type Reminder } from "../../../lib/pastClients";
 import { draftMessage } from "../../../lib/pastClientMessage";
@@ -70,11 +70,32 @@ function Message({ reminder }: { reminder: Reminder }) {
   );
 }
 
-export default function ReminderDetail({ reminder, nextStep }: { reminder: Reminder; nextStep: string }) {
+interface ReminderDetailProps {
+  reminder: Reminder;
+  nextStep: string;
+  /** Called when a message is open, also one that was kept from before. */
+  onOpen: () => void;
+  /** Whether a colleague works on the home was not asked yet. The number waits for the answer. */
+  isPhoneHeld: boolean;
+}
+
+/** The number, or a button that asks first. It then takes the button's place, and the keyboard with it. */
+function Phone({ reminder, isHeld, onAsk }: { reminder: Reminder; isHeld: boolean; onAsk: () => void }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  const [isAsked, setIsAsked] = useState(false);
+  useEffect(() => { if (isAsked && !isHeld) line.current?.focus(); }, [isAsked, isHeld]);
+  if (reminder.phone === "") return null;
+  if (isHeld) return <TextAction className="min-h-[44px]" onClick={() => { setIsAsked(true); onAsk(); }}>Show the phone number<span className="sr-only"> of {reminder.clientName}</span></TextAction>;
+  const dial = dialNumber(reminder.phone);
+  return <p ref={line} tabIndex={-1} className="mt-1" style={BODY}>Phone: {dial ? <a href={`tel:${dial}`} className="ws-link">{reminder.phone}</a> : reminder.phone}</p>;
+}
+
+export default function ReminderDetail({ reminder, nextStep, onOpen, isPhoneHeld }: ReminderDetailProps) {
   const shelf = useDraftShelf();
   const [isWriting, setIsWriting] = useState(() => shelf.find(draftKey("message", reminder.clientId)) !== null);
-  const dial = dialNumber(reminder.phone);
   const homes = new Set(reminder.reasons.map(({ home }) => home));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time it opens
+  useEffect(() => { if (isWriting) onOpen(); }, [isWriting]);
   return (
     <>
       <ul className="mt-2 flex flex-col gap-2">
@@ -86,7 +107,7 @@ export default function ReminderDetail({ reminder, nextStep }: { reminder: Remin
         ))}
       </ul>
       <p className="mt-2" style={BODY}><span style={{ fontWeight: 600 }}>Next step:</span> {nextStep}</p>
-      {reminder.phone !== "" && <p className="mt-1" style={BODY}>Phone: {dial ? <a href={`tel:${dial}`} className="ws-link">{reminder.phone}</a> : reminder.phone}</p>}
+      <Phone reminder={reminder} isHeld={isPhoneHeld} onAsk={onOpen} />
       <div className="mt-3">
         <SecondaryButton size="md" ariaExpanded={isWriting} onClick={() => setIsWriting((is) => !is)}>{isWriting ? "Hide the message" : "Write a message"}<span className="sr-only"> to {reminder.clientName}</span></SecondaryButton>
         {isWriting && <Message reminder={reminder} />}

@@ -51,7 +51,7 @@ function Question({ item, onOpen }: { item: HelpQuestion; onOpen: Open }) {
   return (
     <Fold title={item.question} detail={item.about} headingLevel={3}>
       <div className="px-4 flex flex-col items-start gap-3">
-        <KeptWhere shared={<Paragraphs lines={item.answer} />} here={<Paragraphs lines={item.answerInBrowser ?? item.answer} />} />
+        <KeptWhere shared={<Paragraphs lines={item.answer} />} apart={() => <Paragraphs lines={item.answerApart ?? item.answer} />} here={<Paragraphs lines={item.answerInBrowser ?? item.answer} />} />
         {link && <TextAction className="no-print min-h-[44px]" onClick={() => onOpen(link.opens)}>{link.label}</TextAction>}
       </div>
     </Fold>

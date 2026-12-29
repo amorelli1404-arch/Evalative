@@ -15,10 +15,12 @@ import { describeSyncError } from "../../../lib/agency/sharedSession";
 import { workspaceStorage } from "../../../lib/agency/workspaceStorage";
 import type { AgencyApi } from "../../../lib/api/agency";
 import { ApiError } from "../../../lib/api/client";
+import type { IsSamePerson } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
 import { forgetRemoved, readRemoved, readRemovedRecord, restoreClient, restoreListing, restoreValuation, type RemovableKind, type RemovedRecord, type Restored } from "../../../lib/removedRecords";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import { useAgency } from "../agency/AgencyProvider";
+import { useClientPeople } from "../agency/useWorkScope";
 import { useProfile } from "../workspace/ProfileProvider";
 
 const NOT_KEPT = "This browser refused to keep the change, so nothing was brought back. Its storage may be full or blocked.";
@@ -78,6 +80,7 @@ export interface RemovedRecords extends Found {
 export function useRemovedRecords(kind: RemovableKind, isOpen: boolean): RemovedRecords {
   const { state, session, api } = useAgencyAccount();
   const { accountId } = useProfile();
+  const { clientsOf } = useClientPeople();
   const { clients, listings, valuations, isSample, updateClients, updateListings, updateValuations } = useAgency();
   const [found, setFound] = useState<Found | null>(null);
   const turn = useRef(0);
@@ -124,13 +127,19 @@ export function useRemovedRecords(kind: RemovableKind, isOpen: boolean): Removed
     }
   };
 
+  /** The removed client's agent, where this page still knows who that was. Otherwise every name counts. */
+  const sameAgent = (clientId: string): IsSamePerson | undefined => {
+    const personId = session?.personOf({ kind: "client", key: encodeURIComponent(clientId) });
+    return personId === undefined ? undefined : clientsOf(personId);
+  };
+
   const restore = async (listed: RemovedRecord): Promise<Outcome> => {
     const record = await readAgain(listed);
     if ("problem" in record) return record;
     // The samples make way for the person's own first record, so they are nothing to compare it with.
     const own = <T>(list: readonly T[]): readonly T[] => (isSample ? [] : list);
     const outcome =
-      record.kind === "client" ? putBack(updateClients, (list) => restoreClient(own(list), record.data))
+      record.kind === "client" ? putBack(updateClients, (list) => restoreClient(own(list), record.data, sameAgent(record.id)))
       : record.kind === "listing" ? putBack(updateListings, (list) => restoreListing(own(list), record.data, localDay(new Date())))
       : putBack(updateValuations, (list) => restoreValuation(own(list), record.data));
     if ("problem" in outcome) return outcome;

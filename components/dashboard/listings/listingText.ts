@@ -7,10 +7,11 @@
 
 import { isLocalId } from "../../../lib/localPortfolio";
 
-/** What stands for a property that is not on hand. One in the account that did not load is not gone. */
-export function missingTitle(propertyId: string, state: { isLoading: boolean; isAccountUnavailable: boolean }): string {
+/** What stands for a property that is not on hand. One in the account that did not load is not gone, and neither is one that a colleague may have (`canBeElsewhere`). */
+export function missingTitle(propertyId: string, state: { isLoading: boolean; isAccountUnavailable: boolean }, canBeElsewhere = false): string {
   if (state.isLoading) return "Loading the property";
-  return state.isAccountUnavailable && !isLocalId(propertyId) ? "Property not loaded" : "Property no longer saved";
+  if (state.isAccountUnavailable && !isLocalId(propertyId)) return "Property not loaded";
+  return canBeElsewhere ? "Property not available" : "Property no longer saved";
 }
 
 /** "Dec 3, 2026" for a stored YYYY-MM-DD. */

@@ -35,6 +35,10 @@ const PersonSchema = z.object({
   role: z.enum(["owner", "agent"]),
   joined_at: z.string(),
   is_you: z.boolean(),
+  /** The one team they are in, if any. */
+  team_id: z.string().nullish(),
+  /** An agent who also sees and changes the work of their team, while the agency keeps work apart. */
+  is_manager: z.boolean().default(false),
 });
 
 const InvitationSchema = z.object({ id: z.string(), email: z.string(), created_at: z.string(), expires_at: z.string() });
@@ -52,11 +56,17 @@ const BillingSchema = z.object({
 });
 const PaymentPageSchema = z.object({ url: z.string() });
 
+const TeamSchema = z.object({ id: z.string(), name: z.string() });
+
 export const AgencyStateSchema = z.object({
   agency: AgencySchema.nullable(),
   role: z.enum(["owner", "agent"]).nullable(),
   contact: Contact,
   team: z.array(PersonSchema),
+  /** Its teams or offices, by name. */
+  teams: z.array(TeamSchema).default([]),
+  /** Agents see only their own clients and work, managers their team's, owners everything. */
+  is_private: z.boolean().default(false),
   invitations: z.array(InvitationSchema),
   invitations_for_you: z.array(z.object({ id: z.string(), agency_name: z.string() })),
   /** Null: as many people as they like. */
@@ -105,11 +115,41 @@ const SaveResultSchema = z.object({
 });
 /** `with_colleague`: left out, because a colleague looks after them or works on their home. */
 const ImportResultSchema = z.object({ added: z.number(), already_there: z.number(), with_colleague: z.number().default(0) });
+/** What a "home" is in the two below: one that was looked up, by its id. The others are records, by their key. */
+const WORK_KINDS = ["client", "listing", "valuation", "task", "property", "home"] as const;
+const PrivacyPlanSchema = z.object({
+  is_private: z.boolean(),
+  /** What has no client to go with, and who the server proposes for it. */
+  work: z.array(z.object({
+    kind: z.enum(WORK_KINDS),
+    key: z.string(),
+    /** A client's name, a home's address, a task's text. */
+    title: z.string(),
+    /** A member's id, or null when nobody fits: then only owners see it. */
+    person_id: z.string().nullable(),
+    /** Why: looks after it now, named on its open listings, answered its lead, added it, or nobody fits. */
+    reason: z.enum(["now", "listing", "lead", "added", "nobody"]),
+    /** The homes that this opens to its person, by id: a client's, and those of the client's listings and valuations. */
+    homes: z.array(z.string()),
+  })),
+  /** The address of each of those homes, by id. */
+  addresses: z.record(z.string(), z.string()),
+});
+const HomeInUseSchema = z.object({ is_in_use: z.boolean() });
 const MoveResultSchema = z.object({ moved: z.number() });
 const HomesResultSchema = z.object({ homes: z.number(), reports: z.number() });
 
 export type AgencyState = z.infer<typeof AgencyStateSchema>;
 export type AgencyPerson = z.infer<typeof PersonSchema>;
+export type AgencyTeam = z.infer<typeof TeamSchema>;
+/** Before work is kept apart: whose everything will be. */
+export type PrivacyPlan = z.infer<typeof PrivacyPlanSchema>;
+export type PlannedWork = PrivacyPlan["work"][number];
+export type WorkKind = PlannedWork["kind"];
+export interface WorkItem {
+  kind: WorkKind;
+  key: string;
+}
 export type AgencyInvitation = z.infer<typeof InvitationSchema>;
 export type AgencyBilling = z.infer<typeof BillingSchema>;
 export type RecordState = z.infer<typeof RecordStateSchema>;
@@ -143,10 +183,29 @@ export function agencyApi(getToken: GetToken) {
     invite: (email: string) => change("/agency/invitations", "POST", { email }),
     withdraw: (invitationId: string) => change(`/agency/invitations/${one(invitationId)}`, "DELETE"),
     accept: (invitationId: string) => change(`/agency/invitations/${one(invitationId)}/accept`, "POST"),
-    /** An owner removes somebody, or an agent leaves. */
-    removePerson: (personId: string) => change(`/agency/members/${one(personId)}`, "DELETE"),
+    /**
+     * An owner removes somebody, or an agent leaves. Their work goes to `giveTo`. Left out, it goes
+     * to their team's manager or else an owner while work is kept apart, and otherwise to nobody.
+     */
+    removePerson: (personId: string, giveTo?: string) => change(`/agency/members/${one(personId)}${giveTo === undefined ? "" : `?give_to=${one(giveTo)}`}`, "DELETE"),
     /** Owners only. The agency's only owner stays one. */
     setRole: (personId: string, role: AgencyPerson["role"]) => change(`/agency/members/${one(personId)}`, "PATCH", { role }),
+    /** Owners only. Null takes them out of their team, and out of managing it. */
+    setTeam: (personId: string, teamId: string | null) => change(`/agency/members/${one(personId)}`, "PATCH", { team_id: teamId }),
+    /** Owners only, for somebody in a team. */
+    setManager: (personId: string, isManager: boolean) => change(`/agency/members/${one(personId)}`, "PATCH", { is_manager: isManager }),
+    // Teams: owners only. Deleting one leaves its people without a team.
+    addTeam: (name: string) => change("/agency/teams", "POST", { name }),
+    renameTeam: (teamId: string, name: string) => change(`/agency/teams/${one(teamId)}`, "PATCH", { name }),
+    deleteTeam: (teamId: string) => change(`/agency/teams/${one(teamId)}`, "DELETE"),
+    /** Owners only. Changes nothing. */
+    readPrivacyPlan: (agencyId: string): Promise<PrivacyPlan> => request<PrivacyPlan>(getToken, `/agency/privacy?agency_id=${one(agencyId)}`, PrivacyPlanSchema),
+    /** Owners only. `people` is what differs from the plan or was confirmed; the rest follows the server's proposal. */
+    keepWorkApart: (agencyId: string, people: readonly (WorkItem & { person_id: string | null })[]) => change("/agency/privacy", "POST", { agency_id: agencyId, people }),
+    /** Owners only. Everybody sees everything again; whose work it is stays. */
+    shareAllWork: (agencyId: string) => change(`/agency/privacy?agency_id=${one(agencyId)}`, "DELETE"),
+    /** Whether a colleague already works on the home at this address. Never says who. False while everybody sees everything. */
+    isHomeInUse: (agencyId: string, address: string) => request(getToken, "/agency/work/home-in-use", HomeInUseSchema, send("POST", { agency_id: agencyId, address })),
     // The agency on screen is named only so that a page left open is refused once the person works elsewhere.
     listRecords: (agencyId: string, after: number, view: string): Promise<RecordPage> => request<RecordPage>(getToken, `/agency/records?after=${after}&agency_id=${one(agencyId)}&view=${one(view)}`, RecordPageSchema),
     saveRecords: (agencyId: string, changes: readonly RecordChange[]) => request(getToken, "/agency/records", SaveResultSchema, send("POST", { changes, agency_id: agencyId })),
@@ -156,7 +215,7 @@ export function agencyApi(getToken: GetToken) {
     deleteRemoved: (agencyId: string, kind: RecordKind, key: string) => deleteResource(getToken, `/agency/records/removed?kind=${one(kind)}&key=${one(key)}&agency_id=${one(agencyId)}`),
     importRecords: (agencyId: string, records: readonly NewRecord[]) => request(getToken, "/agency/import", ImportResultSchema, send("POST", { records, agency_id: agencyId })),
     /** Gives work to one member, with all that goes along. All of it or none. */
-    moveWork: (agencyId: string, personId: string, items: readonly RecordName[]) => request(getToken, "/agency/work/move", MoveResultSchema, send("POST", { agency_id: agencyId, to: personId, items })),
+    moveWork: (agencyId: string, personId: string, items: readonly WorkItem[]) => request(getToken, "/agency/work/move", MoveResultSchema, send("POST", { agency_id: agencyId, to: personId, items })),
     /** Shares the homes this account looked up, and its saved reports. */
     importHomes: () => request(getToken, "/agency/import/homes", HomesResultSchema, send("POST")),
     /** Records the owner's request. Nothing is deleted by it. */

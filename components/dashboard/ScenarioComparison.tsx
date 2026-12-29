@@ -27,6 +27,7 @@ import {
 } from "../../lib/scenarioCompare";
 import { useAssumptions } from "./AssumptionsContext";
 import { useIsShared } from "./agency/AgencyAccountProvider";
+import { useWorkScope } from "./agency/useWorkScope";
 import { Card } from "./cards";
 import { useInputProvenance } from "./Lever";
 import SaveScenarioForm from "./SaveScenarioForm";
@@ -140,6 +141,7 @@ function InputSources() {
 
 export default function ScenarioComparison({ saved }: { saved: SavedScenarios }) {
   const isShared = useIsShared();
+  const isApart = useWorkScope() !== null;
   const { assumptions, applyAssumptions } = useAssumptions();
   const { scenarios, save, remove, storageWarning } = saved;
   const columns = buildScenarioComparison(assumptions, scenarios);
@@ -163,7 +165,7 @@ export default function ScenarioComparison({ saved }: { saved: SavedScenarios })
     <Card
       titleId="scenario-comparison-title"
       title="Compare plans side by side"
-      description={`Save the numbers as they stand, change something, and the saved version stays here to compare against. Up to ${MAX_SCENARIOS} per property, ${isShared ? "shared with your team" : "kept in this browser"}.`}
+      description={`Save the numbers as they stand, change something, and the saved version stays here to compare against. Up to ${MAX_SCENARIOS} per property, ${isApart ? "kept with your agency" : isShared ? "shared with your team" : "kept in this browser"}.`}
     >
       <SaveScenarioForm id={SAVE_CURRENT_FIELD_ID} label="Save these figures as" placeholder="e.g. 30% down payment" onSave={(name) => save(name, assumptions)} />
       {storageWarning && <p role="alert" className="mb-4" style={{ ...TYPE.caption, color: COLORS.ochre }}>{storageWarning}</p>}

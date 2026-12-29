@@ -12,6 +12,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import KeptWhere from "../agency/KeptWhere";
+import { WHO_SEES, isYours } from "../../../lib/agency/workScope";
+import type { AgencyPerson } from "../../../lib/api/agency";
 import { CLIENT_GOALS, addClient, allowContact, assignProperty, clientRows, clientTotals, markContacted, removeDeal, searchClients, updateClient, type ClientDetails, type ClientRow } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
 import { listingsOfClient } from "../../../lib/listings";
@@ -21,6 +23,8 @@ import { isSampleId } from "../../../lib/sampleAgency";
 import type { SellerChoice } from "../../../lib/viewUrl";
 import { useAgency, type Removal } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import { useGiveWork } from "../agency/useGiveWork";
+import { useClientPeople, useWhoseWork, useWorkScope } from "../agency/useWorkScope";
 import { useWorkPeople } from "../agency/WorkPerson";
 import { Card, SecondaryButton, StatGrid, StatTile } from "../cards";
 import DownloadCsv from "../DownloadCsv";
@@ -34,6 +38,7 @@ import { PrimaryButton, SectionHeader, SourceNote, TextAction, formatEstimate } 
 import { newDraftKey, useDraftShelf } from "../useKeptDraft";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import ClientDetail from "./ClientDetail";
+import { useClientFor } from "./ClientFor";
 import ClientForm from "./ClientForm";
 import DueText from "./DueText";
 import PastDealImport from "./PastDealImport";
@@ -93,6 +98,8 @@ function ClientList({ rows, chosenId, onChoose }: { rows: readonly ClientRow[]; 
 function useClientDesk() {
   const { clients, listings, isReady, isSample, updateClients, removeRecord, repository, chosenId, setChosenId, setChosenListingId, requestListing } = useAgency();
   const { records, recordOf } = useAgencyProperties();
+  const { myId, nameOf, personIdOf, clientsOf } = useClientPeople();
+  const giveWork = useGiveWork();
   const [status, setStatus] = useState("");
   // Read on every render, so a list left open overnight marks what is due by the new day.
   const today = localDay(new Date());
@@ -103,25 +110,38 @@ function useClientDesk() {
     setStatus(isKept ? message : NOT_KEPT);
     return isKept ? null : NOT_KEPT;
   };
-  const add = (details: ClientDetails): string | null => {
-    const id = crypto.randomUUID();
-    const problem = change((list) => addClient(list, details, id, new Date()), `${details.name.trim()} was added.`);
-    if (problem === null) setChosenId(id);
-    return problem;
+  /** A client is always added as one's own first, so nothing is lost when they cannot be given to the colleague. */
+  const giveNew = async (id: string, name: string, person: AgencyPerson): Promise<void> => {
+    const problem = await giveWork({ kind: "client", key: encodeURIComponent(id) }, person.id, true);
+    setStatus(problem === null
+      ? `${name} was added for ${nameOf(person)}.`
+      : `${name} was added, but could not be given to ${nameOf(person)}, so you look after them for now. ${problem} Use "Give to..." to try again.`);
   };
-  const save = (id: string, details: ClientDetails) => change((list) => updateClient(list, id, details), `${details.name.trim()} was saved.`);
+  const add = (details: ClientDetails, person: AgencyPerson | null): string | null => {
+    const id = crypto.randomUUID();
+    const name = details.name.trim();
+    const problem = change((list) => addClient(list, details, id, new Date(), clientsOf(person?.id ?? myId)), person === null ? `${name} was added.` : `${name} was added. Giving them to ${nameOf(person)}…`);
+    if (problem !== null) return problem;
+    setChosenId(id);
+    if (person !== null) void giveNew(id, name, person);
+    return null;
+  };
+  const save = (id: string, details: ClientDetails) => change((list) => updateClient(list, id, details, clientsOf(personIdOf(id))), `${details.name.trim()} was saved.`);
   const assign = (propertyId: string, clientId: string | null, message: string) => change((list) => assignProperty(list, propertyId, clientId), message);
   /** Worked out before it is stored: what cannot be added must not look like a full browser. */
   const addPastDeals = (deals: readonly NewDeal[]): string | null => {
     const now = new Date();
     const newId = () => crypto.randomUUID();
-    const own = isSample ? [] : clients;
+    // A colleague's client of the same name is somebody else.
+    const isMine = clientsOf(myId);
+    const own = isSample ? [] : clients.filter(isMine);
     const result = addDeals(own, deals, now, newId);
     if ("error" in result) return result.error;
     const newCount = result.clients.length - own.length;
     return change((list) => {
-      const added = addDeals(isSample ? [] : list, deals, now, newId);
-      return "error" in added ? [...list] : added.clients;
+      const current = isSample ? [] : list;
+      const added = addDeals(current.filter(isMine), deals, now, newId);
+      return "error" in added ? [...list] : [...current.filter((client) => !isMine(client)), ...added.clients];
     }, `${deals.length} past ${deals.length === 1 ? "deal was" : "deals were"} added${newCount === 0 ? "" : `, with ${newCount} new ${newCount === 1 ? "client" : "clients"}`}. Reasons to be in touch are under Opportunities.`);
   };
   const deskOf = (client: Pick<ClientRow["client"], "id" | "name">) => ({
@@ -141,7 +161,7 @@ function useClientDesk() {
     setChosenId(null);
     return removal;
   };
-  return { clients, listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, setChosenListingId, requestListing, status, say: (text: string) => setStatus(text), clearStatus: () => setStatus(""), today, addPastDeals, deskOf, add, save, assign, remove };
+  return { clients, ownClients: isSample ? [] : clients.filter(clientsOf(myId)), listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, setChosenListingId, requestListing, status, say: (text: string) => setStatus(text), clearStatus: () => setStatus(""), today, addPastDeals, deskOf, add, save, assign, remove };
 }
 
 /** The ways from a client to a tool, a property or a listing. */
@@ -196,6 +216,9 @@ export default function ClientsView({ onNavigate }: PanelProps) {
   const { clients, listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, status } = desk;
   const { leaveFrom, openHome, openListing } = useWaysOut(desk, onNavigate);
   const shelf = useDraftShelf();
+  const scope = useWorkScope();
+  const whoseWork = useWhoseWork();
+  const forPerson = useClientFor();
   // Open again where something was typed and not saved.
   const [isAdding, setIsAdding] = useState(() => shelf.find(newDraftKey("client", null)) !== null);
   const [isImporting, setIsImporting] = useState(false);
@@ -238,8 +261,9 @@ export default function ClientsView({ onNavigate }: PanelProps) {
     window.requestAnimationFrame(() => statusRef.current?.focus());
   };
   const addNew = (details: ClientDetails): string | null => {
-    const problem = desk.add(details);
+    const problem = desk.add(details, forPerson.person);
     if (problem === null) {
+      forPerson.choose("");
       shouldFocusClient.current = true;
       setIsAdding(false);
     }
@@ -252,14 +276,15 @@ export default function ClientsView({ onNavigate }: PanelProps) {
       <SectionHeader
         level="view"
         className=""
-        title="Your clients"
+        title={isYours(scope) ? "Your clients" : "Clients"}
+        eyebrow={scope === "own" ? undefined : whoseWork}
         description="Each client with their properties and listings, what they want to do and your next step."
         action={rows.length > 0 && !isAdding && !isImporting ? <div className="flex flex-wrap items-center gap-3"><DownloadCsv page="clients" hasRows onSaid={desk.say} /><SecondaryButton size="md" onClick={() => setIsImporting(true)}>Import past deals</SecondaryButton><PrimaryButton onClick={() => setIsAdding(true)}>Add a client</PrimaryButton></div> : undefined}
       />
       {isSample && <DemoNotice>These clients, properties and listings are made up. Your own first client or listing replaces them.</DemoNotice>}
       <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : ""} style={{ ...TYPE.body, color: COLORS.ink }}>{status}</p>
-      {isAdding && <Card title="Add a client" titleId="add-client-title"><ClientForm clients={clients} client={null} onSave={addNew} onCancel={cancelAdding} /></Card>}
-      {isImporting && <Card title="Import past deals" titleId="import-deals-title"><PastDealImport clients={isSample ? [] : clients} today={desk.today} onAdd={desk.addPastDeals} onClose={closeImport} /></Card>}
+      {isAdding && <Card title="Add a client" titleId="add-client-title"><ClientForm clients={clients} client={null} onSave={addNew} onCancel={cancelAdding} forPerson={forPerson} /></Card>}
+      {isImporting && <Card title="Import past deals" titleId="import-deals-title"><PastDealImport clients={desk.ownClients} today={desk.today} onAdd={desk.addPastDeals} onClose={closeImport} /></Card>}
       {rows.length === 0 && !isAdding && !isImporting && <FirstClient onAdd={() => setIsAdding(true)} onImport={() => setIsImporting(true)} />}
       {rows.length > 0 && <Totals rows={rows} />}
       {shown && (
@@ -292,7 +317,7 @@ export default function ClientsView({ onNavigate }: PanelProps) {
         </div>
       )}
       <RecentlyDeleted kind="client" onChanged={desk.clearStatus} className={chosen ? "hidden xl:block" : ""} />
-      <SourceNote><KeptWhere shared="Clients are kept with your agency: everyone on your team sees and can change them." here="The clients you add are kept in this browser only: not backed up, and not visible on another device or to a colleague." /> Nothing here is sent to your clients.</SourceNote>
+      <SourceNote><KeptWhere shared="Clients are kept with your agency: everyone on your team sees and can change them." apart={(seen) => <>Clients are kept with your agency. {WHO_SEES[seen]}</>} here="The clients you add are kept in this browser only: not backed up, and not visible on another device or to a colleague." /> Nothing here is sent to your clients.</SourceNote>
     </div>
   );
 }

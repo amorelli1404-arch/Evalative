@@ -5,13 +5,16 @@
  *
  * One slim line under the property header: which client the open property
  * belongs to and how its listing stands, with a button to each. Without an
- * open listing it offers to create one.
+ * open listing it offers to create one. Where an agency keeps work apart, a
+ * property without a client also says who looks after it.
  */
 
 import { clientOfProperty } from "../../lib/clients";
 import { LISTING_STAGES, listingOfProperty, type Listing } from "../../lib/listings";
 import { useAgency } from "./agency/AgencyProvider";
 import { useOpenAgencyPropertyId } from "./agency/useOpenAgencyPropertyId";
+import { useCanBeElsewhere } from "./agency/useWorkScope";
+import { HomePerson } from "./agency/WorkPerson";
 import { SecondaryButton } from "./cards";
 import type { PanelProps } from "./PremiumDashboard";
 import { DataTag } from "./states";
@@ -27,6 +30,8 @@ function listingText(listing: Listing | null): string {
 export default function PropertyClientLine({ onNavigate }: Pick<PanelProps, "onNavigate">) {
   const { clients, listings, isReady, isSample, setChosenId, setChosenListingId, requestListing } = useAgency();
   const propertyId = useOpenAgencyPropertyId();
+  // A colleague may have the client, out of sight here.
+  const noClient = useCanBeElsewhere() ? "No client in your list." : "No client yet.";
   if (!isReady || propertyId === null) return null;
 
   const listing = listingOfProperty(listings, propertyId);
@@ -46,10 +51,11 @@ export default function PropertyClientLine({ onNavigate }: Pick<PanelProps, "onN
   return (
     <section aria-label="Client and listing" className="ws-panel mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 md:px-5">
       <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 break-words" style={{ ...TYPE.body, color: COLORS.ink }}>
-        <span className="min-w-0 break-words">{client === null ? "No client yet." : `Client: ${client.name}.`}</span>
+        <span className="min-w-0 break-words">{client === null ? noClient : `Client: ${client.name}.`}</span>
         <span>{listingText(listing)}</span>
         {isSampleRecord && <DataTag kind="Sample data" />}
       </p>
+      {client === null && !isSampleRecord && <div className="order-last w-full empty:hidden"><HomePerson key={propertyId} propertyId={propertyId} /></div>}
       <div className="no-print flex flex-wrap gap-2">
         {client !== null && <SecondaryButton size="md" onClick={() => openClient(client.id)}>Open client</SecondaryButton>}
         {listing === null

@@ -12,7 +12,7 @@ import type { LegalSection } from "../marketing/page/LegalDocument";
  */
 
 /** The day the policy changed. Set the first one to the day the service is switched on. */
-export const PRIVACY_UPDATED = whenServiceIsOn("December 28, 2026", "December 23, 2026");
+export const PRIVACY_UPDATED = whenServiceIsOn("December 29, 2026", "December 23, 2026");
 
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {
@@ -96,7 +96,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         "We keep your account information for as long as your account is active. Today we don't store your evaluations. Once we do, we'll keep them for the same time. If you delete your account, we remove your personal information and any property data we hold within a reasonable period, except, once the paid plan opens, limited billing records we're required to keep for legal or tax purposes.",
       ),
       ...whenServiceIsOn(
-        ["What members add to an agency workspace belongs to the agency. Everyone in the agency can see it, except the commissions, agent splits, pay and costs entered under Agent profit, which only its owners can see. It stays with the agency when a member leaves or deletes their account. A record that is removed can be brought back for 30 days. After that, its content is deleted. A deal, split or cost removed from Agent profit is deleted right away."],
+        ["What members add to an agency workspace belongs to the agency. Everyone in the agency can see it, unless an owner has chosen that agents see only their own clients and work. Then an agent sees their own, a manager sees their team's, and an owner sees everything. Colleagues who work on the same home both see that home's details. Imported market sales, what is decided about ended listings, watched areas and new leads that nobody has taken are seen by everyone. The commissions, agent splits, pay and costs entered under Agent profit are an exception: only the agency's owners can see them. What members add stays with the agency when a member leaves or deletes their account. A record that is removed can be brought back for 30 days. After that, its content is deleted. A deal, split or cost removed from Agent profit is deleted right away."],
         [] as string[],
       ),
     ],

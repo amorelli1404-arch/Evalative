@@ -10,7 +10,9 @@
  */
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { WHO_SEES, isYours } from "../../../lib/agency/workScope";
 import { useIsShared } from "../agency/AgencyAccountProvider";
+import { useWorkScope } from "../agency/useWorkScope";
 import WorkPerson from "../agency/WorkPerson";
 import { MAX_FOLLOW_UPS, MAX_FOLLOW_UP_LENGTH, addFollowUp, dueState, removeFollowUp, sortFollowUps, type FollowUp } from "../../../lib/followUps";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
@@ -105,10 +107,12 @@ interface FollowUpsProps {
 
 export default function FollowUps({ items, hasDue, isFull, isKept, today, records, update, onToggle, onOpenProperty, onSay }: FollowUpsProps) {
   const isShared = useIsShared();
+  const scope = useWorkScope();
   const [isAdding, setIsAdding] = useState(false);
   const addRef = useRef<HTMLDivElement>(null);
   const sorted = sortFollowUps(items);
   const later = sorted.filter((item) => !item.isDone);
+  const isOnlyMine = isYours(scope);
   const finished = sorted.filter((item) => item.isDone);
 
   const add: AddFormProps["onAdd"] = (input) => {
@@ -148,7 +152,7 @@ export default function FollowUps({ items, hasDue, isFull, isKept, today, record
     <section aria-labelledby="follow-ups-title" className="mt-4 pt-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <div ref={addRef}>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <h3 id="follow-ups-title" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{hasDue ? "Your other follow-ups" : "Your follow-ups"}</h3>
+          <h3 id="follow-ups-title" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{isOnlyMine ? (hasDue ? "Your other follow-ups" : "Your follow-ups") : hasDue ? "Other follow-ups" : "Follow-ups"}</h3>
           {!isAdding && <SecondaryButton size="md" className="no-print" onClick={open} disabled={isFull}>Add a follow-up</SecondaryButton>}
         </div>
         {isAdding && <AddForm records={records} onAdd={add} onCancel={cancel} />}
@@ -156,7 +160,7 @@ export default function FollowUps({ items, hasDue, isFull, isKept, today, record
       {later.length > 0 && <div className="mt-3">{renderList(later)}</div>}
       {finished.length > 0 && <Disclosure summary={`Finished (${finished.length})`}>{renderList(finished)}</Disclosure>}
       <p className="mt-2" style={{ ...TYPE.caption, color: isKept ? COLORS.inkMuted : COLORS.clay }}>
-        {!isKept ? "This browser is blocking storage, so your follow-ups will be gone when you leave." : isFull ? `You can keep up to ${MAX_FOLLOW_UPS.toLocaleString("en-US")}. Remove one to add another.` : isShared ? "Shared with your team. No reminder is sent." : "Follow-ups are for you only. No reminder is sent."}
+        {!isKept ? "This browser is blocking storage, so your follow-ups will be gone when you leave." : isFull ? `You can keep up to ${MAX_FOLLOW_UPS.toLocaleString("en-US")}. Remove one to add another.` : scope !== null ? `${WHO_SEES[scope]} No reminder is sent.` : isShared ? "Shared with your team. No reminder is sent." : "Follow-ups are for you only. No reminder is sent."}
       </p>
     </section>
   );

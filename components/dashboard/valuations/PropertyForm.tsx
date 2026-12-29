@@ -9,10 +9,12 @@
  */
 
 import { useRef, useState } from "react";
+import { missingClientChoice } from "../../../lib/agency/workScope";
 import { clientOfProperty, type Client } from "../../../lib/clients";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { isSameHome } from "../../../lib/sameHome";
 import { FIRST_YEAR_BUILT, MAX_ADDRESS_LENGTH, MAX_AGENT_LENGTH, MAX_LOCALITY_LENGTH, MAX_ROOMS, type ValuationDetails, type ValuationProperty } from "../../../lib/valuations";
+import { useCanBeElsewhere, useClientPeople } from "../agency/useWorkScope";
 import ReturnedNote from "../clients/ReturnedNote";
 import { SQFT_RULE, amountText, readRuled, type AmountRule } from "../listings/fields";
 import { SelectField, TextField, type SelectOption } from "../personal/fields";
@@ -160,8 +162,10 @@ export default function PropertyForm({ start, records, clients, submitLabel, can
     onCancel();
   };
 
-  const propertyOptions = withChosen(records.map((record) => ({ value: record.id, label: [record.title, record.locality].filter(Boolean).join(", ") })), draft.propertyId, "Property no longer saved");
-  const clientOptions = withChosen(clients.map((client) => ({ value: client.id, label: client.name })), draft.clientId, "Client no longer in your list");
+  const { scope, labelOf } = useClientPeople();
+  const canBeElsewhere = useCanBeElsewhere();
+  const propertyOptions = withChosen(records.map((record) => ({ value: record.id, label: [record.title, record.locality].filter(Boolean).join(", ") })), draft.propertyId, canBeElsewhere ? "Property not available" : "Property no longer saved");
+  const clientOptions = withChosen(clients.map((client) => ({ value: client.id, label: labelOf(client) })), draft.clientId, missingClientChoice(scope));
   return (
     <div onBlur={autosave}>
       <StepForm submitLabel={submitLabel} skipLabel={cancelLabel} onSubmit={save} onSaved={onSaved} onNext={cancel} onBack={null} problem={problem} isFocusedOnOpen={isFocusedOnOpen && isFresh}>

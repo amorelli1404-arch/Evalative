@@ -4,7 +4,7 @@
  * components/dashboard/today/Attention.tsx
  *
  * The list on Tasks (TasksView.tsx): what needs the agent today (./attentionItems.ts), each row opening what it is
- * about, and below it their own follow-ups: the ones that are due stand in
+ * about, and below it the follow-ups: the ones that are due stand in
  * the list and are finished there, the rest wait under it.
  */
 
@@ -13,6 +13,8 @@ import { MAX_FOLLOW_UPS, toggleFollowUp, type FollowUp } from "../../../lib/foll
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import NotChecked from "../agency/NotChecked";
 import { useTypicalDays } from "../agency/useListingMarket";
+import { isYours, missingClientChoice } from "../../../lib/agency/workScope";
+import { useWorkScope } from "../agency/useWorkScope";
 import { Card, TONE } from "../cards";
 import FollowUps, { FollowUpCheck } from "../home/FollowUps";
 import { useFollowUps } from "../home/useFollowUps";
@@ -47,7 +49,7 @@ function OpenableRow({ item, onOpen }: { item: OpenableItem; onOpen: () => void 
 function DueFollowUpRow({ entry, records, onToggle, onOpenProperty }: { entry: FollowUpItem; records: readonly PropertyRecord[]; onToggle: (item: FollowUp) => void; onOpenProperty: (id: string) => void }) {
   return (
     <div className={`px-2 py-1 ${ROW_GRID}`}>
-      <KindLabel>Your follow-up</KindLabel>
+      <KindLabel>{isYours(useWorkScope()) ? "Your follow-up" : "Follow-up"}</KindLabel>
       <FollowUpCheck item={entry.item} record={records.find((record) => record.id === entry.item.propertyId) ?? null} onToggle={onToggle} onOpenProperty={onOpenProperty} />
       <DueText due={entry.due} />
     </div>
@@ -76,11 +78,12 @@ interface AttentionProps extends Omit<AttentionInput, "followUps"> {
 
 export default function Attention({ ownRecords, isSample, isLoadingTypical, actions, ...input }: AttentionProps) {
   const followUps = useFollowUps();
+  const scope = useWorkScope();
   const [isShowingAll, setIsShowingAll] = useState(false);
   const [status, setStatus] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
   const listId = useId();
-  const { items, unchecked } = attentionList({ ...input, followUps: followUps.items });
+  const { items, unchecked } = attentionList({ ...input, followUps: followUps.items, missingClient: scope === null ? undefined : missingClientChoice(scope) });
   // The same request as the page's own, so nothing is loaded twice.
   const { isUnread, retry } = useTypicalDays(input.listings, ownRecords);
   const unread = input.listings.filter(isUnread).flatMap((listing) => input.recordOf(listing.propertyId)?.title ?? []);

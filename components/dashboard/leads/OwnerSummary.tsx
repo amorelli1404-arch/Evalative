@@ -4,8 +4,8 @@
  * components/dashboard/leads/OwnerSummary.tsx
  *
  * What an owner sees beyond their own leads: every lead that nobody has
- * answered, and how fast each agent answers. A middle value of one or two
- * answers says nothing about a person, so it is not shown.
+ * answered, and how fast each agent answers. A manager sees the times of their
+ * own team. A middle value of one or two answers says nothing about a person, so it is not shown.
  */
 
 import type { Lead, LeadSummary } from "../../../lib/api/leads";
@@ -81,13 +81,21 @@ function timesColumns(myId: string | null): DataTableColumn<AgentTimes>[] {
   ];
 }
 
-/** `isQuiet`: says nothing until there is something to say, for an agency that takes no leads. */
-export default function OwnerSummary({ agencyId, myId, isQuiet }: { agencyId: string; myId: string | null; isQuiet: boolean }) {
+interface OwnerSummaryProps {
+  agencyId: string;
+  myId: string | null;
+  /** Says nothing until there is something to say, for an agency that takes no leads. */
+  isQuiet: boolean;
+  /** For a manager, who gets the times of their team only. */
+  isTeam: boolean;
+}
+
+export default function OwnerSummary({ agencyId, myId, isQuiet, isTeam }: OwnerSummaryProps) {
   const { summary, error, isLoading, refresh } = useLeadSummary(agencyId);
   const hasTimes = summary?.agents.some((agent) => agent.answered > 0 || agent.missed > 0) ?? false;
   if (isQuiet && !hasTimes) return null;
   return (
-    <Card headingLevel={3} titleId="leads-times" title="Response times" description={`From getting a lead to the first recorded contact, in office hours. The middle value${summary ? ` of the last ${summary.days} days` : ""}.`}>
+    <Card headingLevel={3} titleId="leads-times" title={isTeam ? "Your team's response times" : "Response times"} description={`From getting a lead to the first recorded contact, in office hours. The middle value${summary ? ` of the last ${summary.days} days` : ""}.`}>
       {summary === undefined && isLoading && <LoadingState label="Loading response times" lines={3} />}
       {summary === undefined && error !== undefined && <ErrorState message="Response times could not be loaded." onRetry={() => void refresh()}>{describeSyncError(error)}</ErrorState>}
       {summary && !hasTimes && <EmptyState title="No response times yet">They appear once your agents record their first contacts.</EmptyState>}

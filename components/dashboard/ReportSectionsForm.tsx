@@ -97,7 +97,7 @@ export default function ReportSectionsForm({ state }: { state: ReportLayoutState
       <div className="mt-3">
         <SourceNote>
           {state.isKept
-            ? <KeptWhere shared="These choices and notes are shared with your team, for this property only." here="These choices and notes are kept in this browser, for this property only." />
+            ? <KeptWhere shared="These choices and notes are shared with your team, for this property only." apart={() => "These choices and notes are for this property only. Everybody at your agency who can open it sees them."} here="These choices and notes are kept in this browser, for this property only." />
             : "Your browser is not allowing these to be kept, so they apply to this visit only."}
         </SourceNote>
       </div>

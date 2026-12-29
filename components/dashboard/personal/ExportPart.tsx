@@ -11,6 +11,7 @@
 import { useAccountService } from "../../../lib/api/accountService";
 import { isApiConfigured } from "../../../lib/api/config";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
+import { useWorkScope } from "../agency/useWorkScope";
 import { SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import Part from "./Part";
@@ -22,10 +23,11 @@ const TITLE = "Download your data";
 export default function ExportPart({ saved, onStatus }: { saved: string | null; onStatus: (text: string | null) => void }) {
   const { state } = useAgencyAccount();
   const { isOn } = useAccountService();
+  const scope = useWorkScope();
   const { download, isBusy, problem } = useDataExport();
   if (isApiConfigured() && !isOn) return null;
   if (state?.agency && state.role !== "owner") {
-    return <Part title={TITLE}><p style={BODY}>An owner of the agency can download all of its data. To download one list, use Download CSV on its page: Clients, Leads, Pipeline, Valuations or Opportunities.</p></Part>;
+    return <Part title={TITLE}><p style={BODY}>An owner of the agency can download all of its data. To download one list, use Download CSV on its page: Clients, Leads, Pipeline, Valuations or Opportunities.{scope === "own" && " Each file holds your own work."}{scope === "team" && " Each file holds your own work and your team's."}</p></Part>;
   }
   const save = async () => {
     onStatus(null);
