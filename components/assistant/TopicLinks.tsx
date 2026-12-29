@@ -87,6 +87,8 @@ export default function TopicLinks({ links, pathname, onWalk, onLeave }: TopicLi
     const { href, label } = link;
     // A mail address is no page at all.
     if (href.startsWith("mailto:")) return <a href={href}>{label}</a>;
+    // The 3D flight is a page of its own, outside the app (public/flight).
+    if (href === "/flight") return <a href={href}>{label}</a>;
     const hash = href.startsWith("/#") ? href.slice(2) : null;
     return (
       <Link

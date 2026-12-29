@@ -1,0 +1,202 @@
+/* The chapter "The 3D flight" (chapters/ChFlight.tsx): its name and one line, then the stage (flight/FlightStage.tsx).
+   The stage is one link, as high as the window. With motion it stands still while the page scrolls on under it. */
+
+.flight {
+  position: relative;
+  padding-block: 148px 0; /* the header floats over the top */
+}
+.flight__in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 var(--gutter) clamp(40px, 7vh, 72px);
+  text-align: center;
+}
+.flight .title--chapter {
+  justify-content: center;
+}
+.flight .title__no {
+  text-align: left;
+}
+.flight .lede {
+  width: 46ch;
+  max-width: 100%;
+  text-wrap: balance;
+}
+
+/* ---- The stage --------------------------------------------------------------- */
+.flight-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100vh;
+  height: 100svh;
+  min-height: 420px;
+  padding-bottom: clamp(20px, 4.4vh, 44px);
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #0b1013;
+  color: var(--light);
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.flight-stage__pictures,
+.flight-stage__house,
+.flight-stage__lines,
+.flight-stage__room {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.flight-stage__pictures {
+  z-index: -1;
+}
+.flight-stage__room {
+  object-fit: cover;
+}
+.flight-stage__house {
+  transform-origin: 0 0;
+}
+/* The front door's place in the photo; FlightStage.tsx reckons with the same numbers. */
+.flight-stage__house img {
+  object-fit: cover;
+  object-position: 49% 56.3%;
+}
+.flight-stage__porch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 853.33px;
+  transform-origin: 0 0;
+  perspective: 1100px;
+  perspective-origin: 48.2% 43.8%;
+}
+.flight-stage__porch img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+.flight-stage__porch .flight-stage__door {
+  inset: 181.33px auto auto 533.33px;
+  width: 168px;
+  height: 376px;
+  transform-origin: 3px 50%; /* its hinges */
+}
+.flight-stage__lines {
+  z-index: 1; /* before the ground of the words, and gone where they stand */
+  -webkit-mask-image: linear-gradient(#000 68%, transparent 80%);
+  mask-image: linear-gradient(#000 68%, transparent 80%);
+  fill: none;
+  stroke: var(--light);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.flight-stage__lines path {
+  stroke-dasharray: 1;
+}
+.flight-stage__lines .is-behind {
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+.flight-stage__lines rect {
+  fill: var(--button);
+  stroke: none;
+}
+.flight-stage__lines text {
+  fill: var(--button-ink);
+  stroke: none;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+/* Pale ground under the words, in front of the house as in the room. */
+.flight-stage__pictures::after {
+  content: "";
+  position: absolute;
+  inset: 44% 0 0;
+  background: linear-gradient(to top, rgb(9 10 12 / 0.82), rgb(9 10 12 / 0.6) 42%, rgb(9 10 12 / 0));
+}
+.flight-stage__label {
+  font-family: var(--letters);
+  font-size: clamp(2.625rem, 12.4vw, 9.5rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.032em;
+  white-space: nowrap;
+  transition: scale 160ms var(--ease-ui);
+}
+.flight-stage:active .flight-stage__label {
+  scale: 0.97;
+}
+.flight-stage__note {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.flight-stage:focus-visible {
+  outline: 3px solid var(--light);
+  outline-offset: -10px;
+}
+@media (max-aspect-ratio: 3/4) {
+  .flight-stage__house img {
+    object-position: 50.1% 48.6%;
+  }
+}
+/* Wide and low: the words leave the door free. */
+@media (min-aspect-ratio: 3/4) and (max-height: 900px) {
+  .flight-stage__label {
+    font-size: min(12.4vw, 17vh);
+  }
+}
+
+/* ---- Without motion: the house and the words -------------------------------------- */
+html:not(.motion-ok) .flight-stage :is([data-stage="room"], [data-stage="porch"], [data-stage="lines"]) {
+  display: none;
+}
+@media screen {
+  html.motion-ok .flight-track {
+    height: 290vh;
+    height: 290svh;
+  }
+  html.motion-ok .flight-stage {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+  }
+  /* Until the page scrolls (FlightStage.tsx). */
+  html.motion-ok .flight-stage :is([data-stage="room"], [data-stage="porch"], [data-stage="lines"]) {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-stage:active .flight-stage__label {
+    scale: 1;
+  }
+}
+/* On paper: the words alone, dark. */
+@media print {
+  .flight-stage {
+    height: auto;
+    min-height: 0;
+    background: none;
+    color: var(--ink);
+  }
+  .flight-stage__pictures {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .flight-stage__label,
+  .flight-stage__note {
+    background-color: Canvas;
+    color: LinkText;
+  }
+}

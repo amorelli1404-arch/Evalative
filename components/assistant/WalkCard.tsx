@@ -18,6 +18,7 @@ import { flyTo } from "../marketing/light/scroll";
 const ABOUT: Record<ChapterId, string> = {
   "our-purpose": "What Evalative is for: three questions every agency hears, and how your agents answer them.",
   dashboard: "Five pages of the sample dashboard, from today's list to the presentation for your client. It opens without an account, and you can type in your own figures.",
+  flight: "A house whose front door opens while you scroll. Press it to fly through a furnished home in 3D. The home and the prices on the furniture are samples.",
   agency: "Your agents share clients, listings and valuations, and your presentations and reports carry your agency's name and logo.",
   pricing: `One plan: ${PLAN_LINE}. ${PLAN_CUSTOM_LINE}. To start, book a demo.`,
   faq: "The questions agents ask most. For anything else, press the speech bubble.",

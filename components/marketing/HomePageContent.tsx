@@ -6,6 +6,7 @@ import ProgressRail from "./ProgressRail";
 import ChAgency from "./chapters/ChAgency";
 import ChDashboard from "./chapters/ChDashboard";
 import ChFaq from "./chapters/ChFaq";
+import ChFlight from "./chapters/ChFlight";
 import ChMethod from "./chapters/ChMethod";
 import ChPricing from "./chapters/ChPricing";
 import LastPage from "./closing/LastPage";
@@ -24,9 +25,10 @@ import "./evening.css";
  *   cover (Hero)     Los Angeles at first light, unnumbered, with the status line
  *   1 our-purpose   ChMethod      what it is for: the questions an agency gets
  *   2 dashboard      ChDashboard   pages of the sample dashboard
- *   3 agency         ChAgency      one workspace for the whole agency
- *   4 pricing        ChPricing     the one plan
- *   5 faq            ChFaq         questions, at night
+ *   3 flight         ChFlight      a house whose door opens: the way into the 3D flight (/flight)
+ *   4 agency         ChAgency      one workspace for the whole agency
+ *   5 pricing        ChPricing     the one plan
+ *   6 faq            ChFaq         questions, at night
  *   last page        LastPage      one house with its lights on: the invitation and the footer
  *
  * Every part keeps its own state; nothing is handed from one to another.
@@ -44,6 +46,7 @@ export default function HomePageContent() {
           <Hero />
           <ChMethod />
           <ChDashboard />
+          <ChFlight />
           <ChAgency />
           <ChPricing />
           <ChFaq />

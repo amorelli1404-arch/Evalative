@@ -164,6 +164,19 @@ export const MORE: readonly Topic[] = [
     next: ["contact-a-person", "find-my-way"],
   },
   {
+    id: "the-3d-flight",
+    group: "more",
+    question: "What is the 3D flight?",
+    asks: ["3d flight", "drone", "fly through a home", "3d tour", "virtual tour", "is the house in the flight real", "3d homes", "can you scan my home", "video of a house", "where do the furniture prices come from"],
+    answer: [
+      "A 39-second flight through a 3D scan of a furnished home. Each of twelve pieces gets a box with its size and a price. The prices are samples and the sizes are approximate.",
+      "It is a showcase and not part of the dashboard: Evalative doesn't scan homes or price furniture. It downloads about 11 MB, so Wi-Fi is best.",
+    ],
+    links: [{ label: "Open the 3D flight", href: "/flight" }],
+    next: ["what-is-evalative", "can-i-try-it-first"],
+    isPublicOnly: true,
+  },
+  {
     id: "photos-on-the-site",
     group: "more",
     question: "Are the homes in the photos real listings?",

@@ -1,6 +1,6 @@
 // components/marketing/site-header/navItems.ts
 //
-// The five links of the header and of its menu below 1280px. Homepage anchors
+// The six links of the header and of its menu below 1280px. Homepage anchors
 // are written as "/#..." so they work from every page.
 
 import type { MouseEvent } from "react";
@@ -18,6 +18,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/#our-purpose", label: "Our purpose", chapter: "our-purpose" },
   { href: "/#dashboard", label: "Dashboard", chapter: "dashboard" },
+  { href: "/#flight", label: "3D flight", chapter: "flight" },
   { href: "/#pricing", label: "Pricing", chapter: "pricing", page: "/pricing" },
   { href: "/faq", label: "Questions", chapter: "faq", page: "/faq" },
   { href: "/about", label: "About", page: "/about" },

@@ -95,6 +95,7 @@ const SAME: Record<string, string> = Object.fromEntries(
     invite: "invite invitation",
     brand: "brand branding logo",
     client: "client customer",
+    flight: "flight fly flying drone 3d",
   }).flatMap(([name, words]) => words.split(" ").map((word) => [word, name])),
 );
 

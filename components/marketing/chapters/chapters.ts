@@ -1,25 +1,26 @@
 // components/marketing/chapters/chapters.ts
 //
 // THE single source for the homepage chapters: what Evalative is for first,
-// then the dashboard, the whole agency, the plan and the questions. The names are the menu's own (site-header/navItems.ts), so that a
-// link and the place it leads to are called the same. The chapter number ("01"), the count ("of 05"), the rail labels, the
+// then the dashboard, the 3D flight, the whole agency, the plan and the questions. The names are the menu's own (site-header/navItems.ts), so that a
+// link and the place it leads to are called the same. The chapter number ("01"), the count ("of 06"), the rail labels, the
 // header chapter label, the mobile menu list and every opener's text all
 // read from this array. Numbers come from ARRAY ORDER: to move a chapter,
 // move its entry (and swap the wrapper in HomePageContent).
 //
 // Order: cover (hero, unnumbered) -> 01 our-purpose -> 02 dashboard
-// -> 03 agency -> 04 pricing -> 05 faq.
+// -> 03 flight -> 04 agency -> 05 pricing -> 06 faq.
 //
 // Wording: short, plain and sure of itself, spoken to the agent; the owner is
 // "your client". Say what the dashboard does today, and nothing it can't do
 // yet. Sample figures are always tagged. Results are comparative market
-// analyses or estimates, never appraisals.
+// analyses or estimates, never appraisals. The 3D flight is a showcase and no
+// page of the dashboard: its text says so.
 //
 // Plain data: safe to import from server or client code.
 
 import { PLAN_CUSTOM_LINE, PLAN_LINE } from "../../../lib/plan";
 
-export type ChapterId = "our-purpose" | "dashboard" | "agency" | "pricing" | "faq";
+export type ChapterId = "our-purpose" | "dashboard" | "flight" | "agency" | "pricing" | "faq";
 export type ChapterTheme = "ivory" | "white" | "ink";
 /** One day: first light on the cover, the evening through the chapters, midnight at the end. */
 export type ChapterHour = "dawn" | "ember" | "dusk" | "blue" | "night" | "deep" | "late" | "midnight";
@@ -56,6 +57,14 @@ export const CHAPTERS: readonly ChapterDef[] = [
     layout: "split",
   },
   {
+    id: "flight",
+    name: "The 3D flight",
+    promise: "Fly through a furnished home in 3D and see what is in it. The home and its prices are samples. This is a showcase, not a page of the dashboard.",
+    theme: "ink",
+    hour: "dusk",
+    layout: "full",
+  },
+  {
     id: "agency",
     name: "For your agency",
     promise: "Your agents work from the same clients, listings and valuations.",
@@ -83,7 +92,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** Two-digit count, "05". */
+/** Two-digit count, "06". */
 export const CHAPTER_COUNT_LABEL: string = pad2(CHAPTERS.length);
 
 /** Zero-based position in CHAPTERS (-1 if unknown). */
@@ -106,7 +115,7 @@ export function chapterSrPrefix(id: ChapterId): string {
   return `Chapter ${chapterIndex(id) + 1}: `;
 }
 
-/** Header/rail label, "02/05 · The dashboard". */
+/** Header/rail label, "02/06 · The dashboard". */
 export function chapterLabel(id: ChapterId): string {
   return `${chapterNumber(id)}/${CHAPTER_COUNT_LABEL} · ${getChapter(id).name}`;
 }

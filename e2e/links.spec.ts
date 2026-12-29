@@ -23,8 +23,7 @@ const OLD_ADDRESSES = {
   "/demo-dashboard-pro": "/sample-dashboard",
   "/contact-sales": "/book-a-demo",
   "/property-report": "/pricing",
-  "/flight": "/",
-  "/tours/x": "/",
+  "/tours/x": "/flight",
 };
 
 test("each old address leads to the page that took its place", async ({ request, baseURL }) => {

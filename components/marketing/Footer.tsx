@@ -31,7 +31,7 @@ type FooterLink = { label: string; href: string };
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Product",
-    links: [{ label: "Our purpose", href: "/#our-purpose" }, { label: "Pricing", href: "/pricing" }, SEE_SAMPLE, BOOK_DEMO],
+    links: [{ label: "Our purpose", href: "/#our-purpose" }, { label: "Pricing", href: "/pricing" }, SEE_SAMPLE, { label: "3D flight", href: "/flight" }, BOOK_DEMO],
   },
   {
     title: "Company",
@@ -69,7 +69,8 @@ export default function Footer() {
                 <p className="site-footer__name">{col.title}</p>
                 <ul>
                   {col.links.map((l) => {
-                    const To = l.href === SEE_SAMPLE.href ? DashboardLink : Link;
+                    // The 3D flight is a page of its own, outside the app (public/flight): a plain link.
+                    const To = l.href === SEE_SAMPLE.href ? DashboardLink : l.href === "/flight" ? "a" : Link;
                     return (
                       <li key={l.label}>
                         <To href={l.href}>{l.label}</To>
@@ -95,7 +96,8 @@ export default function Footer() {
           <div>
             <p>
               Evalative is not a real estate brokerage, lender or appraiser and does not provide financial, legal or tax advice. Its results are
-              estimates and comparative market analyses, not appraisals. The clients, listings and figures shown on this site are sample data.
+              estimates and comparative market analyses, not appraisals. The clients, listings and figures shown on this site are sample data. The 3D flight
+              shows a sample home with sample prices.
             </p>
             <p>© {COPYRIGHT_YEAR} Evalative</p>
           </div>

@@ -9,6 +9,7 @@ const PUBLIC_PATHS = [
   "/pricing",
   "/about",
   "/faq",
+  "/flight",
   "/privacy",
   "/terms",
 ] as const;

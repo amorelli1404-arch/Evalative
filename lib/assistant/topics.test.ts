@@ -72,6 +72,8 @@ const ASKED: readonly [string, string | readonly string[]][] = [
   ["explain cash on cash return", "word-cashOnCash"],
   ["i want to talk to a real person", "contact-a-person"],
   ["are you a bot?", "are-you-a-robot"],
+  ["how do i start the 3d flight", "the-3d-flight"],
+  ["can i fly through a house", "the-3d-flight"],
   ["i forgot my password", "cannot-log-in"],
   ["hi!", "hello"],
   ["thanks!!", "thanks"],
@@ -165,7 +167,7 @@ describe("the answers themselves", () => {
     for (const said of priced) expect(said).toMatch(new RegExp(`: \\${PLAN_PRICE}$`));
   });
   it("lead only to pages the site has", () => {
-    const pages = ["/", "/about", "/pricing", "/faq", "/book-a-demo", "/sample-dashboard", "/sign-in", "/sign-up", "/privacy", "/terms"];
+    const pages = ["/", "/about", "/pricing", "/faq", "/book-a-demo", "/sample-dashboard", "/sign-in", "/sign-up", "/privacy", "/terms", "/flight"];
     for (const { id, links = [] } of TOPICS) {
       for (const link of links) {
         if (!("href" in link) || link.href.startsWith("mailto:")) continue;

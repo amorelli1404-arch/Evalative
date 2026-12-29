@@ -9,10 +9,10 @@ test.beforeEach(({}, info) => {
 const label = (page: Page) => page.locator("[data-chapter-label]");
 const list = (page: Page) => page.locator("#chapter-list");
 
-test("the chapter label opens the five chapters, with the current one marked", async ({ page }) => {
+test("the chapter label opens the six chapters, with the current one marked", async ({ page }) => {
   await page.goto("/");
   await scrollIntoChapter(page, "dashboard", 300);
-  await expect(label(page)).toHaveText(/02\/05\s*·\s*The dashboard/);
+  await expect(label(page)).toHaveText(/02\/06\s*·\s*The dashboard/);
   await expect(label(page)).toHaveAttribute("aria-expanded", "false");
   expect((await label(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await label(page).click();
@@ -41,11 +41,11 @@ test("Previous and Next move one chapter at a time, and each end of the page has
   const step = (way: "previous" | "next") => list(page).locator(`[data-chapter-step="${way}"]`);
   await label(page).click();
   await expect(step("previous")).toHaveAccessibleName(/^Previous\s*: Our purpose$/);
-  await expect(step("next")).toHaveAccessibleName(/^Next\s*: For your agency$/);
+  await expect(step("next")).toHaveAccessibleName(/^Next\s*: The 3D flight$/);
   await step("next").click();
   await expect(list(page)).toHaveCount(0);
-  await expect(label(page)).toHaveText(/03\/05/, { timeout: 8000 });
-  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("agency-title");
+  await expect(label(page)).toHaveText(/03\/06/, { timeout: 8000 });
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("flight-title");
 
   await scrollIntoChapter(page, "our-purpose", 300);
   await label(page).click();
@@ -81,7 +81,7 @@ test("the chapter list closes on Escape, on a press outside, and when the menu o
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.locator("#mobile-menu")).toBeVisible();
   await expect(list(page)).toHaveCount(0);
-  await expect(page.locator("#mobile-menu .menu-row")).toHaveText(["Our purpose", "Dashboard", "Pricing", "Questions", "About"]);
+  await expect(page.locator("#mobile-menu .menu-row")).toHaveText(["Our purpose", "Dashboard", "3D flight", "Pricing", "Questions", "About"]);
   await label(page).click();
   await expect(list(page)).toBeVisible();
   await expect(page.locator("#mobile-menu")).toHaveCount(0);
