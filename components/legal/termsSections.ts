@@ -44,7 +44,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "4. Subscriptions & billing",
     body: [
-      "Evalative for Agencies, our one paid plan, is $499 a month per agency, for up to 10 agents. For a bigger agency, we agree a price with you. The plan can't be bought on this site: we arrange it with you after a demo. Nothing is charged today. Renewal, cancellation and refund terms will be published here before anyone is charged.",
+      "Evalative for Agencies, our one paid plan, is $499 a month per agency. For a bigger agency, we agree a price with you. The plan can't be bought on this site: we arrange it with you after a demo. Nothing is charged today. Renewal, cancellation and refund terms will be published here before anyone is charged.",
     ],
   },
   {

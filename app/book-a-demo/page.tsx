@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import DashboardLink from "../../components/marketing/DashboardLink";
 import InquiryPage, { InquiryLines } from "../../components/marketing/inquiry/InquiryPage";
-import { BOOK_DEMO, PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_MAX_AGENTS, PLAN_PERIOD, PLAN_PRICE, SEE_SAMPLE } from "../../lib/plan";
+import { BOOK_DEMO, PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_PERIOD, PLAN_PRICE, SEE_SAMPLE } from "../../lib/plan";
 import { pageMetadata } from "../../lib/site";
 
 /**
@@ -31,7 +31,7 @@ export default function BookADemoPage() {
       photo="city"
       title={BOOK_DEMO.label}
       price={PLAN_PRICE}
-      priceNote={`${PLAN_PERIOD}, up to ${PLAN_MAX_AGENTS} agents. ${PLAN_CUSTOM_LINE}.`}
+      priceNote={`${PLAN_PERIOD}. ${PLAN_CUSTOM_LINE}.`}
       lede="See how Evalative helps you win a listing with a price you can defend. Tell us about your agency, and we reply by email."
       formTitle="About your agency"
     >

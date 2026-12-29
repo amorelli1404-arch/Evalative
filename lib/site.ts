@@ -11,7 +11,7 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.evalati
 export const SITE_NAME = "Evalative";
 export const SITE_TITLE = "Evalative | Advanced Real Estate Software for Agencies";
 export const SITE_DESCRIPTION =
-  "Advanced real estate software, made only for agencies. Evalative turns comparable sales into a value range, three list prices and a listing presentation your client can follow. $499 a month per agency, up to 10 agents, and custom pricing for bigger agencies.";
+  "Advanced real estate software, made only for agencies. Evalative turns comparable sales into a value range, three list prices and a listing presentation your client can follow. $499 a month per agency, and custom pricing for bigger agencies.";
 export const SITE_SOCIAL_DESCRIPTION =
   "Advanced real estate software, made only for agencies: price a listing with proof, present it to the client and keep every lead, client and listing in one place.";
 // For JSON-LD and other structured descriptions of the product.

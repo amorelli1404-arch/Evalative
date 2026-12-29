@@ -125,7 +125,7 @@ export const PLAN: readonly Topic[] = [
   {
     ...faq("how-many-agents"),
     group: "plan",
-    asks: ["number of agents", "how many users", "how many people can use it", "seats", "maximum number of agents", "user limit", "is there a price per user", "more than 10 agents", "unlimited agents", "we are a big agency", "enterprise plan"],
+    asks: ["number of agents", "how many users", "how many people can use it", "seats", "maximum number of agents", "user limit", "is there a price per user", "we have many agents", "unlimited agents", "we are a big agency", "enterprise plan"],
     links: [BOOK_DEMO],
     next: ["add-an-agent", "agency-workspace", "what-does-it-cost"],
   },

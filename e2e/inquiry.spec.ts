@@ -20,7 +20,7 @@ test("the pricing sheet has the one plan, and its button leads from the homepage
   const sheet = page.locator(".tiers");
   await expect(sheet.locator("h3")).toHaveText(["Evalative for Agencies"]);
   await expect(sheet.locator(".tier__price")).toHaveText(/^\$499 per month, per agency$/);
-  await expect(sheet.locator(".tier__for")).toHaveText("Up to 10 agents");
+  await expect(sheet.locator(".tier__for")).toHaveText("Bigger agencies get custom pricing");
   await sheet.getByRole("link", { name: "Book a demo", exact: true }).click();
   await expect(page).toHaveURL(/\/book-a-demo$/);
   await expect(page.locator("form.inquiry")).toBeVisible();

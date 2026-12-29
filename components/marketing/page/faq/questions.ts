@@ -10,7 +10,7 @@
 // The ids are addresses (/faq#is-this-an-appraisal): do not rename them.
 
 import { whenServiceIsOn } from "../../../../lib/api/config";
-import { PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_MAX_AGENTS, PLAN_NAME, PLAN_PRICE } from "../../../../lib/plan";
+import { PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_NAME } from "../../../../lib/plan";
 
 export interface Question {
   id: string;
@@ -135,7 +135,7 @@ export const GROUPS: Group[] = [
       {
         id: "how-many-agents",
         question: "How many agents can use it?",
-        answer: `Up to ${PLAN_MAX_AGENTS} people in one agency, the owner included, for the same ${PLAN_PRICE} a month. A bigger agency can have more, with custom pricing: book a demo and tell us how many agents you have. Each agent has their own login. Everyone sees the same clients, listings and valuations, unless an owner chooses that agents see only their own.`,
+        answer: `We agree that with your agency: book a demo and tell us how many agents you have. ${PLAN_CUSTOM_LINE}. Each agent has their own login. Everyone sees the same clients, listings and valuations, unless an owner chooses that agents see only their own.`,
       },
       {
         id: "what-about-cancellation-and-refunds",

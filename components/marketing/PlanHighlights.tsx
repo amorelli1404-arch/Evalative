@@ -1,5 +1,4 @@
 import { whenServiceIsOn } from "../../lib/api/config";
-import { PLAN_MAX_AGENTS } from "../../lib/plan";
 import ChapterBackdrop from "./chapters/ChapterBackdrop";
 import LineReveal from "./motion/LineReveal";
 
@@ -77,7 +76,7 @@ const PLAN_GROUPS: readonly PlanGroup[] = [
     id: "agency-workspace",
     title: "Your agency's workspace",
     lines: [
-      { title: `Up to ${PLAN_MAX_AGENTS} agents`, body: "The owner counts as one of them. A bigger agency can have more, with custom pricing. Each agent has their own login, and everyone sees the same clients, listings and valuations." },
+      { title: "A login for each agent", body: "Everyone sees the same clients, listings and valuations. A bigger agency gets custom pricing: tell us how many agents you have." },
       { title: "Your branding", body: "Set your agency's name and logo once. They are printed on your listing presentations, property reports, investor reports, market reports and client updates. Each agent can add their own contact details." },
       { title: "Monthly summary", body: "An owner sees the valuations approved, presentations created and listings won this month and the month before." },
       { title: "Know what each agent brings in", body: "Enter your deals, splits and costs. See what the agency keeps, by agent and by month. Only owners see it." },

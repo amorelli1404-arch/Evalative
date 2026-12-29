@@ -69,6 +69,7 @@ describe("what the public pages say about real property data", () => {
     expect(text).not.toMatch(/free plan|free account|evalative max|pro plan|one-time report|\$19\.99|\$14\.99/i);
     expect(text).toContain("$499");
     expect(text).toContain("Bigger agencies get custom pricing");
+    expect(`${text}\n${await legalWording()}`).not.toMatch(/\b(up to|more than) (\d+|ten) (agents|people)\b/i);
     const legal = await legalWording();
     expect(legal).not.toMatch(/free tier|free account|evalative max|one-time report|\$19\.99|\$14\.99/i);
     expect(legal).toContain("$499 a month per agency");

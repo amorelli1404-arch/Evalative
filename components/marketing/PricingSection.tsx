@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { BOOK_DEMO, PLAN_FEATURES, PLAN_MAX_AGENTS, PLAN_NAME, PLAN_PERIOD, PLAN_PRICE, SEE_SAMPLE } from "../../lib/plan";
+import { BOOK_DEMO, PLAN_CUSTOM_LINE, PLAN_FEATURES, PLAN_NAME, PLAN_PERIOD, PLAN_PRICE, SEE_SAMPLE } from "../../lib/plan";
 import DashboardLink from "./DashboardLink";
 import { useSeen } from "./cards/useSeen";
 import { buttonProps } from "./ui";
@@ -31,10 +31,8 @@ export default function PricingSection() {
           <p className="tier__price">
             <span className="figure">{PLAN_PRICE}</span> <span>{PLAN_PERIOD}</span>
           </p>
-          <p className="tier__for">Up to {PLAN_MAX_AGENTS} agents</p>
-          <p className="tier__more">
-            More than {PLAN_MAX_AGENTS}? You get custom pricing. Tell us how many agents you have.
-          </p>
+          <p className="tier__for">{PLAN_CUSTOM_LINE}</p>
+          <p className="tier__more">Tell us how many agents you have when you book a demo.</p>
           <div className="tier__foot">
             <Link href={BOOK_DEMO.href} {...buttonProps("main")}>
               <span>{BOOK_DEMO.label}</span>

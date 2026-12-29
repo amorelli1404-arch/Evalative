@@ -121,7 +121,7 @@ test("prices and answers are labelled as what they are", async ({ page }) => {
   await page.goto("/pricing");
   const pricing = await page.locator("main").innerText();
   expect(pricing).toMatch(/\$499\s+per month, per agency/i);
-  expect(pricing).toMatch(/up to 10 agents/i);
+  expect(pricing).not.toMatch(/up to \d+ agents|more than \d+/i); // how many agents is agreed with the agency
   expect(pricing).toMatch(/you can.t pay on this site/i);
   expect(pricing).toMatch(/not an appraisal/i);
 

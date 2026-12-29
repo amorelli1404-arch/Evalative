@@ -2,7 +2,8 @@
  * lib/plan.ts
  *
  * The one plan, what a bigger agency gets, and the two things a visitor can do about it. Every page that
- * names the price, the number of agents or a button reads it from here.
+ * names the price or a button reads it from here. No page says how many agents the plan is for: that is
+ * agreed with the agency.
  * Nothing can be bought on the site: a visitor books a demo.
  */
 
@@ -10,9 +11,8 @@ export const PLAN_NAME = "Evalative for Agencies";
 export const PLAN_PRICE = "$499";
 export const PLAN_PRICE_USD = 499;
 export const PLAN_PERIOD = "per month, per agency";
-export const PLAN_MAX_AGENTS = 10;
 /** The whole plan in one line. */
-export const PLAN_LINE = `${PLAN_PRICE} a month per agency, up to ${PLAN_MAX_AGENTS} agents`;
+export const PLAN_LINE = `${PLAN_PRICE} a month per agency`;
 /** Said after it. What a bigger agency pays is agreed with it, so no figure stands here. */
 export const PLAN_CUSTOM_LINE = "Bigger agencies get custom pricing";
 
