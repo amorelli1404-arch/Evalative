@@ -66,6 +66,14 @@ test("the room fills everything one sees through the door, at every width", asyn
   }
 });
 
+test("on a connection that loses the door's picture the house stays, and the way in works", async ({ page }) => {
+  await page.route("**/flight/stage/porch.webp", (route) => route.abort());
+  await page.goto("/", { waitUntil: "load" });
+  await walk(page, 1);
+  await expect.poll(() => seen(page)).toMatchObject({ house: "visible", porch: "hidden", room: "hidden", lines: "hidden" });
+  await expect(stage(page)).toHaveAttribute("href", "/flight#start");
+});
+
 test("without motion it is the house and the words, one window high", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "load" });

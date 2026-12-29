@@ -63,6 +63,8 @@ export default function FlightStage({ href, label }: { href: string; label: stri
     const stage = root?.querySelector<HTMLElement>(".flight-stage");
     const [room, house, porch, door, lines] = ["room", "house", "porch", "door", "lines"].map(pick);
     if (!root || !stage || !room || !house || !porch || !door || !lines) return;
+    // On a slow connection the walk ends in front of the house until these are here.
+    const pictures = [room, ...Array.from(porch.querySelectorAll("img"))] as HTMLImageElement[];
     const pieces = Array.from(lines.querySelectorAll<SVGElement>("g"));
 
     let width = 0;
@@ -94,7 +96,8 @@ export default function FlightStage({ href, label }: { href: string; label: stri
       // From where the porch fills the window the house behind it is not needed, and the door can open.
       const full = Math.max(width / 2 / (PORCH.w - DOOR.x), height / 2 / DOOR.y, height / 2 / (PORCH.h - DOOR.y)) * 1.06;
       const opening = clamp(Math.log(near / full) / Math.log(2.6));
-      const closeUp = smooth((zoom - 1.5) / 1.9);
+      const isLoaded = pictures.every((picture) => picture.complete && picture.naturalWidth > 0);
+      const closeUp = isLoaded ? smooth((zoom - 1.5) / 1.9) : 0;
 
       house.style.transform = `translate3d(${x - from[0] * zoom}px, ${y - from[1] * zoom}px, 0) scale(${zoom})`;
       house.style.visibility = near >= full && closeUp === 1 ? "hidden" : "visible";
@@ -110,7 +113,7 @@ export default function FlightStage({ href, label }: { href: string; label: stri
       room.style.transform = `translate3d(${x - width / 2}px, ${y - height / 2}px, 0) scale(${size})`;
 
       const measured = clamp((progress - WALK + 0.04) / 0.14) * (pieces.length + 1);
-      lines.style.visibility = measured > 0 ? "visible" : "hidden";
+      lines.style.visibility = isLoaded && measured > 0 ? "visible" : "hidden";
       pieces.forEach((piece, i) => {
         const k = clamp((measured - i) / 2);
         piece.style.strokeDashoffset = String(1 - smooth(k));
@@ -137,10 +140,13 @@ export default function FlightStage({ href, label }: { href: string; label: stri
       end: "bottom top",
       onToggle: ({ isActive }) => moving.forEach((el) => (el.style.willChange = isActive ? "transform" : "")),
     });
+    const redraw = () => show(trigger.progress);
+    pictures.forEach((picture) => picture.addEventListener("load", redraw));
     measure();
-    show(trigger.progress);
+    redraw();
 
     return () => {
+      pictures.forEach((picture) => picture.removeEventListener("load", redraw));
       trigger.kill();
       layers.kill();
       [...moving, door, lines].forEach((el) => el.removeAttribute("style"));
