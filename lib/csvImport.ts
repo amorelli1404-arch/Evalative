@@ -27,10 +27,20 @@ function delimiterOf(text: string): string {
   return DELIMITERS.reduce((best, sign) => (line.split(sign).length > line.split(best).length ? sign : best));
 }
 
-/** Rows of cells. A quoted cell may hold the separator, line breaks and doubled quotes. */
-export function parseCsv(raw: string): string[][] {
+/** Whether the quote at `start` has a closing one that ends its cell. Copied or typed rows can hold a stray quote, which would swallow every row after it. */
+function closesItsCell(text: string, start: number, delimiter: string): boolean {
+  let at = text.indexOf('"', start + 1);
+  while (at >= 0 && text[at + 1] === '"') at = text.indexOf('"', at + 2);
+  if (at < 0) return false;
+  let next = at + 1;
+  while (text[next] === " ") next += 1;
+  return next === text.length || [delimiter, "\r", "\n"].includes(text[next]);
+}
+
+/** Rows of cells. A quoted cell may hold the separator, line breaks and doubled quotes. `known` is the separator where it is known, and `isTyped` is for rows that no program wrote. */
+export function parseCsv(raw: string, known?: string, isTyped = false): string[][] {
   const text = raw.replace(/^\uFEFF/, "");
-  const delimiter = delimiterOf(text);
+  const delimiter = known ?? delimiterOf(text);
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -43,7 +53,7 @@ export function parseCsv(raw: string): string[][] {
       if (sign !== '"') cell += sign;
       else if (text[i + 1] === '"') { cell += '"'; i += 1; }
       else isQuoted = false;
-    } else if (sign === '"' && cell.trim() === "") { cell = ""; isQuoted = true; }
+    } else if (sign === '"' && cell.trim() === "" && ((delimiter !== "\t" && !isTyped) || closesItsCell(text, i, delimiter))) { cell = ""; isQuoted = true; }
     else if (sign === delimiter) endCell();
     else if (sign === "\n" || sign === "\r") { if (sign === "\r" && text[i + 1] === "\n") i += 1; endRow(); }
     else cell += sign;
@@ -58,10 +68,18 @@ export interface CsvTable {
   rows: { line: number; cells: string[] }[];
 }
 
+export const EXCEL_FILE = "This is an Excel workbook. Open it and save it as CSV first.";
+
+/** Why this is not the text of a CSV file, or null. */
+export function fileProblem(text: string): string | null {
+  if (text.startsWith("PK")) return EXCEL_FILE;
+  return text.includes("\u0000") ? "This file is not a CSV file that can be read." : null;
+}
+
 /** The headings and the rows under them, or why the file cannot be used. */
 export function readTable(text: string): CsvTable | { error: string } {
-  if (text.startsWith("PK")) return { error: "This is an Excel workbook. Open it and save it as CSV first." };
-  if (text.includes("\u0000")) return { error: "This file is not a CSV file that can be read." };
+  const problem = fileProblem(text);
+  if (problem !== null) return { error: problem };
   const [headers, ...body] = parseCsv(text);
   if (headers === undefined || headers.filter((header) => header !== "").length < 2) return { error: "No columns were found. The first row has to hold the column names." };
   const rows = body.map((cells, index) => ({ line: index + 2, cells })).filter(({ cells }) => cells.some((cell) => cell !== ""));

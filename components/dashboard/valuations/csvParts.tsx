@@ -34,9 +34,32 @@ export function Part({ title, children }: { title: string; children: ReactNode }
   );
 }
 
+/** The button that opens the computer's own window for choosing a file. */
+export function FileButton({ label, accept, children, onChoose }: { label: string; accept: string; children: ReactNode; onChoose: (file: File) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        aria-label={label}
+        tabIndex={-1}
+        className="sr-only"
+        onChange={(event) => {
+          const chosen = event.target.files?.[0];
+          // Cleared, so that choosing the same file again after changing it is noticed.
+          event.target.value = "";
+          if (chosen) onChoose(chosen);
+        }}
+      />
+      <SecondaryButton size="md" onClick={() => inputRef.current?.click()}>{children}</SecondaryButton>
+    </>
+  );
+}
+
 /** `template` is a blank file with the column names, to fill in. */
 export function FilePicker({ file, template, onOpen, onProblem }: { file: OpenFile | null; template: { headers: string; fileName: string }; onOpen: (file: OpenFile) => void; onProblem: (problem: string) => void }) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const read = async (chosen: File) => {
     if (chosen.size > MAX_FILE_BYTES) return onProblem("This file is larger than 2 MB. Export fewer homes and try again.");
     try {
@@ -50,21 +73,7 @@ export function FilePicker({ file, template, onOpen, onProblem }: { file: OpenFi
   };
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".csv,text/csv"
-        aria-label="CSV file"
-        tabIndex={-1}
-        className="sr-only"
-        onChange={(event) => {
-          const chosen = event.target.files?.[0];
-          // Cleared, so that choosing the same file again after changing it is noticed.
-          event.target.value = "";
-          if (chosen) void read(chosen);
-        }}
-      />
-      <SecondaryButton size="md" onClick={() => inputRef.current?.click()}>{file ? "Choose another file" : "Choose a CSV file"}</SecondaryButton>
+      <FileButton label="CSV file" accept=".csv,text/csv" onChoose={(chosen) => void read(chosen)}>{file ? "Choose another file" : "Choose a CSV file"}</FileButton>
       {file ? <p className="min-w-0 break-words" style={{ ...TYPE.body, color: COLORS.ink }}>{file.name}, {file.table.rows.length} {file.table.rows.length === 1 ? "row" : "rows"}</p> : <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(`${template.headers}\r\n`)}`} download={template.fileName} className="ws-link inline-flex items-center min-h-[44px]" style={{ ...TYPE.body, color: COLORS.ink }}>Download a blank template</a>}
     </div>
   );

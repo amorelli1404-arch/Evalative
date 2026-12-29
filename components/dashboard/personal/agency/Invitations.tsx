@@ -3,81 +3,86 @@
 /**
  * components/dashboard/personal/agency/Invitations.tsx
  *
- * Inviting somebody, and the invitations that are still open. No email is
- * sent from here, and the screen says so: the owner tells the person, and the
- * invitation waits for the address it was made for.
+ * The invitations that are still open. Each says where its email stands;
+ * where none was sent, the owner can write one in their own email program.
  */
 
-import Link from "next/link";
-import { useState } from "react";
-import type { AgencyInvitation } from "../../../../lib/api/agency";
-import { BOOK_DEMO } from "../../../../lib/plan";
-import { SITE_URL } from "../../../../lib/site";
-import { SecondaryButton } from "../../cards";
-import { COLORS, TYPE } from "../../theme";
+import { useRef, type Ref } from "react";
+import type { AgencyInvitation, AgencyState } from "../../../../lib/api/agency";
+import { COLORS, SPACE, TYPE } from "../../theme";
 import { TextAction } from "../../ui";
-import { TextField } from "../fields";
+import PeopleList from "../PeopleList";
+import { againText, emailsInvitations, invitationText, mailTo } from "./inviteWords";
 import { BODY, NAME, PROBLEM, ROW } from "./rows";
 import { useAgencyAction } from "./useAgencyAction";
 
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const day = (time: string): string => new Date(time).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-
-/** Opens the owner's own email program with the message written; nothing is sent from here. */
-function mailTo(email: string, agencyName: string): string {
-  const text = `You are invited to ${agencyName}'s workspace on Evalative.\n\nSign up or sign in at ${SITE_URL} with this email address (${email}), then open Settings and choose Join.`;
-  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Join ${agencyName} on Evalative`)}&body=${encodeURIComponent(text)}`;
+interface InvitationRowProps {
+  invitation: AgencyInvitation;
+  /** The team they start in, if any. */
+  teamName: string | undefined;
+  agencyName: string;
+  isEmailOn: boolean;
+  onStatus: (text: string) => void;
+  /** Said when the row is gone, which moves the keyboard to the list. */
+  onGone: (text: string) => void;
 }
 
-export function InvitationRow({ invitation, agencyName, onStatus }: { invitation: AgencyInvitation; agencyName: string; onStatus: (text: string) => void }) {
+function InvitationRow({ invitation, teamName, agencyName, isEmailOn, onStatus, onGone }: InvitationRowProps) {
   const { act, isBusy, problem } = useAgencyAction();
+  const row = useRef<HTMLLIElement>(null);
+  const { email, name, email_status: status } = invitation;
+  const about = [...(name === null ? [] : [email]), ...(teamName === undefined ? [] : [teamName])].join(" · ");
+  const isWritten = !isEmailOn || status === null || status === "failed";
   const withdraw = async () => {
-    if (await act((api) => api.withdraw(invitation.id))) onStatus("Invitation withdrawn.");
+    if (await act((api) => api.withdraw(invitation.id))) onGone("Invitation withdrawn.");
+  };
+  const sendAgain = async () => {
+    const after = await act((api) => api.sendInvitationAgain(invitation.id));
+    if (after === null) return;
+    onStatus(againText(email, after));
+    // The pressed button is gone, so the keyboard goes to the row.
+    row.current?.focus();
   };
   return (
-    <li className="py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" style={ROW}>
+    <li ref={row} tabIndex={-1} className="py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" style={ROW}>
       <div className="min-w-0">
-        <p className="break-words" style={NAME}>{invitation.email}</p>
-        <p style={BODY}>Invited, not joined yet. Open until {day(invitation.expires_at)}.</p>
+        <p className="break-words" style={NAME}>{name ?? email}</p>
+        {about !== "" && <p className="break-words" style={BODY}>{about}</p>}
+        <p style={BODY}>{invitationText(invitation, isEmailOn)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-4">
-        <a href={mailTo(invitation.email, agencyName)} className="ws-link inline-flex items-center min-h-[44px]" style={{ ...TYPE.body, color: COLORS.ink }}>Write the email<span className="sr-only"> to {invitation.email}</span></a>
-        <TextAction onClick={() => { if (!isBusy) void withdraw(); }}>Withdraw<span className="sr-only"> the invitation of {invitation.email}</span></TextAction>
+        {isEmailOn && invitation.can_send_again && <TextAction className="min-h-[44px]" onClick={() => { if (!isBusy) void sendAgain(); }}>Send again<span className="sr-only"> to {email}</span></TextAction>}
+        {isWritten && <a href={mailTo(email, agencyName)} className="ws-link inline-flex items-center min-h-[44px]" style={{ ...TYPE.body, color: COLORS.ink }}>Write the email<span className="sr-only"> to {email}</span></a>}
+        <TextAction className="min-h-[44px]" onClick={() => { if (!isBusy) void withdraw(); }}>Withdraw<span className="sr-only"> the invitation of {email}</span></TextAction>
       </div>
       {problem && <p role="alert" className="basis-full" style={PROBLEM}>{problem}</p>}
     </li>
   );
 }
 
-export function InviteForm({ isFull, seatLimit, onStatus }: { isFull: boolean; seatLimit: number | null; onStatus: (text: string) => void }) {
-  const { act, isBusy, problem } = useAgencyAction();
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | undefined>(undefined);
-  if (isFull) return <p style={BODY}>All {seatLimit} seats are taken. Remove someone or withdraw an invitation to invite another person. For more seats, <Link href={BOOK_DEMO.href} className="underline underline-offset-4" style={{ color: COLORS.ink }}>ask us for custom pricing</Link>.</p>;
-  const invite = async () => {
-    const address = email.trim();
-    if (!EMAIL_SHAPE.test(address)) return setError("Enter an email address like name@example.com.");
-    setError(undefined);
-    if (await act((api) => api.invite(address))) {
-      setEmail("");
-      onStatus(`${address} is invited. Let them know.`);
-    }
-  };
+interface InvitationsProps {
+  state: AgencyState;
+  agencyName: string;
+  listRef: Ref<HTMLUListElement>;
+  onStatus: (text: string) => void;
+  onGone: (text: string) => void;
+}
+
+export default function Invitations({ state, agencyName, listRef, onStatus, onGone }: InvitationsProps) {
+  const { invitations, teams } = state;
+  if (invitations.length === 0) return null;
+  const teamNames = new Map(teams.map(({ id, name }) => [id, name]));
   return (
-    <form noValidate className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void invite(); }}>
-      <div className="max-w-md">
-        <TextField
-          label="Invite an agent by email"
-          hint="Evalative does not send the email: tell them yourself. They sign up with exactly this address, and the invitation is waiting in their Settings."
-          error={error ?? problem ?? undefined}
-          isErrorAlert
-          inputMode="email"
-          value={email}
-          onChange={setEmail}
-          maxLength={200}
-        />
-      </div>
-      <div><SecondaryButton size="md" type="submit" isBusy={isBusy}>{isBusy ? "Inviting…" : "Invite"}</SecondaryButton></div>
-    </form>
+    <section aria-labelledby="open-invitations-title" className={`mt-2 ${SPACE.stack}`}>
+      <h4 id="open-invitations-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>Open invitations ({invitations.length.toLocaleString("en-US")})</h4>
+      <p style={BODY}>An invitation is open for 30 days.{state.sends_invitations !== undefined && " Add the same list again to invite everybody who has not joined by then."}</p>
+      <PeopleList
+        label="Open invitations"
+        listRef={listRef}
+        people={invitations}
+        teams={teams}
+        row={(invitation) => <InvitationRow key={invitation.id} invitation={invitation} teamName={teamNames.get(invitation.team_id ?? "")} agencyName={agencyName} isEmailOn={emailsInvitations(state)} onStatus={onStatus} onGone={onGone} />}
+      />
+    </section>
   );
 }

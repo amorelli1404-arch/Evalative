@@ -34,7 +34,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       ),
       ...whenServiceIsOn(
         [
-          "Agency workspaces: the agency's name, logo and contact details, each member's name and contact details for reports, the email addresses of people who are invited, and the clients, listings, valuations, tasks, reports and figures that members add or bring in from their browser. Client records can hold a client's name, contact details and income.",
+          "Agency workspaces: the agency's name, logo and contact details, each member's name and contact details for reports, the names, if given, and email addresses of people who are invited, and the clients, listings, valuations, tasks, reports and figures that members add or bring in from their browser. Client records can hold a client's name, contact details and income.",
           "Messages to an agency: when you write to an agency through its Evalative form or website, we store your contact details and message for that agency. Resend delivers any automatic reply. Spam is deleted after 30 days, other messages when the agency deletes them.",
         ],
         [] as string[],
@@ -79,6 +79,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         [] as string[],
       ),
       ...whenServiceIsOn(
+        ["If an agency invites you, we send your email address, the agency's name and its office email, if it has one, to Resend, which delivers the invitation."],
+        [] as string[],
+      ),
+      ...whenServiceIsOn(
         ["An agent can send a client a private link to a listing presentation. Anyone who has the link can open it until it expires or the agent turns it off. Mortgage payoff and net proceeds are left out unless the agent includes them."],
         [] as string[],
       ),
@@ -97,6 +101,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       ),
       ...whenServiceIsOn(
         ["What members add to an agency workspace belongs to the agency. Everyone in the agency can see it, unless an owner has chosen that agents see only their own clients and work. Then an agent sees their own, a manager sees their team's, and an owner sees everything. Colleagues who work on the same home both see that home's details. Imported market sales, what is decided about ended listings, watched areas and new leads that nobody has taken are seen by everyone. The commissions, agent splits, pay and costs entered under Agent profit are an exception: only the agency's owners can see them. What members add stays with the agency when a member leaves or deletes their account. A record that is removed can be brought back for 30 days. After that, its content is deleted. A deal, split or cost removed from Agent profit is deleted right away."],
+        [] as string[],
+      ),
+      ...whenServiceIsOn(
+        ["An invitation to an agency, with the name and email address in it, is deleted 90 days after it was used, withdrawn or ran out."],
         [] as string[],
       ),
     ],

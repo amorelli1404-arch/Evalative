@@ -24,8 +24,9 @@ export const AGENCY: readonly Topic[] = [
     id: "add-an-agent",
     group: "agency",
     question: "How do I add an agent?",
-    asks: ["invite an agent", "add a colleague", "invite my team", "add a user", "send an invitation", "join my agency", "i was invited"],
-    answer: helpAnswer("invite"),
+    asks: ["invite an agent", "add a colleague", "invite my team", "add a user", "send an invitation", "invite many people", "upload a list of agents", "join my agency", "i was invited"],
+    // The assistant does not know whether this server emails invitations, so it says where that is written.
+    answer: ["An owner of the agency invites agents in Settings, under Team: one by their email address, or many from a list. Settings says whether Evalative emails the invitation or you let them know yourself. They sign up with exactly the invited address and find the invitation in their own Settings."],
     links: [{ label: "Open Settings", view: "team" }],
     next: ["how-many-agents", "agency-workspace"],
   },

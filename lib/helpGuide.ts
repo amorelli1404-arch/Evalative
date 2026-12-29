@@ -35,12 +35,19 @@ export interface HelpQuestion {
   answer: readonly string[];
   /** For somebody whose work is kept in this browser, where that changes the answer. */
   answerInBrowser?: readonly string[];
+  /** In place of `answer` and `answerApart` where many people can be invited at once: whether the server emails them or not. */
+  withInviteList?: Record<"emailed" | "notEmailed", Pick<HelpQuestion, "answer" | "answerApart">>;
   /** For an agency that keeps work apart, where that changes the answer. True for an agent, a manager and an owner. */
   answerApart?: readonly string[];
   link?: { label: string; opens: HelpTarget };
   /** True where an agency's service has to offer it, which an earlier version of the service does not. */
   needsRemovals?: boolean;
 }
+
+const INVITE_YOURSELF = "An owner of the agency enters the agent's email address in Settings, under Team. Evalative does not send an email, so let them know yourself. They sign up with exactly that address and find the invitation in their own Settings.";
+const INVITE_BY_EMAIL = "An owner of the agency enters the agent's email address in Settings, under Team. Evalative emails them an invitation. They sign up with exactly that address and find the invitation in their own Settings.";
+const INVITE_MANY = "To invite many people at once, choose Add many people there and paste a list or choose a CSV file. You see who will be invited before anything is sent.";
+const NEW_AGENT_APART = "A new agent sees only their own clients and work. An owner can put them in a team and give them clients.";
 
 export const HELP_QUESTIONS: readonly HelpQuestion[] = [
   {
@@ -59,11 +66,15 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     id: "invite",
     question: "How do I add an agent?",
     about: "Invitations and seats",
-    answer: ["An owner of the agency enters the agent's email address in Settings, under Team. Evalative does not send an email, so let them know yourself. They sign up with exactly that address and find the invitation in their own Settings."],
+    answer: [INVITE_YOURSELF],
     answerApart: [
-      "An owner of the agency enters the agent's email address in Settings, under Team. Evalative does not send an email, so let them know yourself. They sign up with exactly that address and find the invitation in their own Settings.",
-      "A new agent sees only their own clients and work. An owner can put them in a team and give them clients.",
+      INVITE_YOURSELF,
+      NEW_AGENT_APART,
     ],
+    withInviteList: {
+      emailed: { answer: [INVITE_BY_EMAIL, INVITE_MANY], answerApart: [INVITE_BY_EMAIL, INVITE_MANY, NEW_AGENT_APART] },
+      notEmailed: { answer: [INVITE_YOURSELF, INVITE_MANY], answerApart: [INVITE_YOURSELF, INVITE_MANY, NEW_AGENT_APART] },
+    },
     answerInBrowser: ["Sign in to your own dashboard and set up your agency's workspace in Settings first. Then you invite agents there, under Team."],
     link: { label: "Open Settings", opens: "team" },
   },
