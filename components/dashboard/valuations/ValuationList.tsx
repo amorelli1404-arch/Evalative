@@ -35,7 +35,7 @@ const midpointOf = (valuation: Valuation): number | null => {
   return result.status === "ok" ? result.range.midpoint : null;
 };
 
-const allColumns = (clients: readonly Client[], today: string, onOpen: (id: string) => void, gone: string): DataTableColumn<Valuation>[] => [
+const allColumns = (clients: ReadonlyMap<string, string>, today: string, onOpen: (id: string) => void, gone: string): DataTableColumn<Valuation>[] => [
   {
     key: "property", label: "Property", isRowHeader: true, minWidth: 170, sortValue: ({ property }) => property.address,
     cell: ({ id, property }) => (
@@ -45,7 +45,7 @@ const allColumns = (clients: readonly Client[], today: string, onOpen: (id: stri
       </span>
     ),
   },
-  { key: "client", label: "Client", cell: ({ clientId }) => (clientId === null ? "None chosen" : clients.find(({ id }) => id === clientId)?.name ?? gone) },
+  { key: "client", label: "Client", cell: ({ clientId }) => (clientId === null ? "None chosen" : clients.get(clientId) ?? gone) },
   { key: "agent", label: "Agent", cell: ({ agent }) => agent || "Not entered" },
   { key: "progress", label: "Step", minWidth: 150, cell: progressText, sortValue: ({ approvedOn, step }) => (approvedOn === null ? stepIndex(step) : VALUATION_STEPS.length) },
   { key: "range", label: "Estimated value range", minWidth: 170, color: COLORS.ink, cell: rangeText, sortValue: midpointOf },
@@ -57,13 +57,13 @@ const LIST_COLUMNS: readonly string[] = ["property", "client", "progress", "rang
 
 /** The columns a table asks for, in the order they are kept here. `gone` stands for a client who is not on the list. */
 export const valuationColumns = (clients: readonly Client[], today: string, onOpen: (id: string) => void, gone: string, keys: readonly string[] = LIST_COLUMNS): DataTableColumn<Valuation>[] =>
-  allColumns(clients, today, onOpen, gone).filter(({ key }) => keys.includes(key));
+  allColumns(new Map(clients.map(({ id, name }) => [id, name])), today, onOpen, gone).filter(({ key }) => keys.includes(key));
 
 export default function ValuationList({ valuations, clients, today, onOpen }: { valuations: readonly Valuation[]; clients: readonly Client[]; today: string; onOpen: (id: string) => void }) {
   const gone = missingClient(useWorkScope());
   return (
     <div className="ws-panel min-w-0 p-4 md:p-5">
-      <div className="min-w-0 overflow-x-auto"><DataTable caption="Valuations" mobile="stack" columns={valuationColumns(clients, today, onOpen, gone)} rows={sortValuations(valuations)} rowKey={({ id }) => id} /></div>
+      <div className="min-w-0 overflow-x-auto"><DataTable caption="Valuations" isLong mobile="stack" columns={valuationColumns(clients, today, onOpen, gone)} rows={sortValuations(valuations)} rowKey={({ id }) => id} /></div>
     </div>
   );
 }

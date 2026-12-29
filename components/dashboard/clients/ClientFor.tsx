@@ -9,6 +9,7 @@
  */
 
 import { useState } from "react";
+import { personOptions } from "../../../lib/agency/teamNames";
 import { peopleToGiveTo } from "../../../lib/agency/workScope";
 import type { AgencyPerson } from "../../../lib/api/agency";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
@@ -32,7 +33,8 @@ export function useClientFor(): ClientForChoice {
 }
 
 export default function ClientFor({ person, people, choose }: ClientForChoice) {
+  const { state } = useAgencyAccount();
   const { nameOf } = useClientPeople();
   if (people.length === 0) return null;
-  return <SelectField label="For" value={person?.id ?? ""} onChange={choose} emptyLabel="Me" options={people.map((one) => ({ value: one.id, label: nameOf(one) }))} hint="Who looks after this client." />;
+  return <SelectField label="For" value={person?.id ?? ""} onChange={choose} emptyLabel="Me" options={personOptions(people, state?.teams ?? [], nameOf)} hint="Who looks after this client." />;
 }

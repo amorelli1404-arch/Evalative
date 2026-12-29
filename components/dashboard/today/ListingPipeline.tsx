@@ -7,6 +7,7 @@
  */
 
 import { pipeline, type Listing, type StageFilter, type StageSummary } from "../../../lib/listings";
+import { titled, usePeopleChoice } from "../agency/usePeopleChoice";
 import { Card } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { TextAction, formatCurrency } from "../ui";
@@ -35,14 +36,17 @@ function Stage({ summary, onOpen }: { summary: StageSummary; onOpen: () => void 
 
 interface ListingPipelineProps {
   listings: readonly Listing[];
+  /** There are some, whoever looks after them. */
+  hasAny: boolean;
   isSample: boolean;
   onOpenListings: (stage?: StageFilter) => void;
 }
 
-export default function ListingPipeline({ listings, isSample, onOpenListings }: ListingPipelineProps) {
+export default function ListingPipeline({ listings, hasAny, isSample, onOpenListings }: ListingPipelineProps) {
+  const { name, nothing } = usePeopleChoice();
   return (
-    <Card headingLevel={2} titleId="pipeline-title" title="Pipeline" tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={() => onOpenListings()}>Open the pipeline</TextAction>}>
-      {listings.length === 0 ? <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>No listings yet. Each one appears here by stage, with the total of the list prices.</p> : (
+    <Card headingLevel={2} titleId="pipeline-title" title={titled("Pipeline", name)} tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={() => onOpenListings()}>Open the pipeline</TextAction>}>
+      {listings.length === 0 ? <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{(hasAny ? nothing : null) ?? "No listings yet. Each one appears here by stage, with the total of the list prices."}</p> : (
         // The lines between the stages are the ground showing through.
         <ol className="grid grid-cols-2 gap-px overflow-hidden sm:grid-cols-3 xl:grid-cols-6" style={{ backgroundColor: COLORS.hairline, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)" }}>
           {pipeline(listings).map((summary) => <Stage key={summary.stage} summary={summary} onOpen={() => onOpenListings(summary.stage)} />)}

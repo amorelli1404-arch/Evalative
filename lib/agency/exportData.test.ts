@@ -5,7 +5,7 @@ import type { Property } from "../api/client";
 import type { Lead } from "../api/leads";
 import { EMPTY_CLIENT, addClient, assignProperty } from "../clients";
 import { parseCsv } from "../csvImport";
-import { EMPTY_LISTING, addListing } from "../listings";
+import { EMPTY_LISTING, addListing, type Listing } from "../listings";
 import { addLocalProperty } from "../localPortfolio";
 import { DECISIONS_NAME, decide } from "../opportunityDecisions";
 import { DEFAULT_ASSUMPTIONS } from "../premiumTypes";
@@ -16,7 +16,7 @@ import { COMPLETE_FILE, exportFiles, isNothingSaved, pageFile, type ExportSource
 import type { RecordKind } from "./sharedKeys";
 
 const NOW = new Date("2026-12-27T15:00:00Z");
-const NOTHING: ExportSource = { exportedAt: NOW.toISOString(), agency: null, branding: null, records: [], homes: [], portfolio: null, alerts: [], decisions: [], reports: [], profit: null, leads: null };
+const NOTHING: ExportSource = { exportedAt: NOW.toISOString(), agency: null, branding: null, records: [], homes: [], portfolio: null, alerts: [], decisions: [], reports: [], profit: null, leads: null, people: null };
 const HOME: Property = {
   id: "h1", address_line1: "100 Test Street", city: "Austin", state: "TX", zip_code: "78701", data_sync_status: "synced", primary_goal: "undecided",
   estimated_mortgage_balance: null, estimated_mortgage_rate: null, living_area_sqft: 1840, bedrooms: 3, bathrooms: 2, year_built: 1996,
@@ -35,7 +35,9 @@ function agencySource(): ExportSource {
     agency: {
       agency: { id: "a1", agency_name: "Test Street Realty" },
       team: [{ id: "m1", name: "Test Owner", email: "owner@example.com", role: "owner", joined_at: "2026-12-01T15:00:00Z", is_you: true, is_manager: false }],
+      teams: [],
     },
+    people: {},
     records: [...records("client", clients), ...records("property", local), ...records("valuation", valuations)],
     homes: [HOME],
   };
@@ -99,6 +101,28 @@ test("opportunities: the open list with its evidence, then what was decided abou
   expect(rows[0]).toMatchObject({ Opportunity: "Contact a past client", Client: "Ann Ortiz", Evidence: open.evidence, "As of": "2024-12-27", "Next step": open.nextStep });
   const files = exportFiles(source, [open]);
   for (const page of ["clients", "valuations", "opportunities"] as const) expect(files).toContainEqual(pageFile(source, page, [open]));
+});
+
+test("an agency's files say who looks after what and their team, last; nobody, unsaved and gone stay empty", () => {
+  const base = agencySource();
+  const [owner] = base.agency?.team ?? [];
+  // Two people of one name are told apart, as they are on screen.
+  const team = [owner, { ...owner, id: "m2", name: "Ann Lee", email: "ann1@example.com", role: "agent" as const, team_id: "t1", is_manager: true }, { ...owner, id: "m3", name: "Ann Lee", email: "ann2@example.com", role: "agent" as const, team_id: null }];
+  const listings = ["l0", "l 1", "l2", "l3"].reduce<Listing[]>((list, id) => addListing(list, { ...EMPTY_LISTING, propertyId: HOME.id, clientId: "c1" }, id, NOW), []);
+  const source: ExportSource = {
+    ...base,
+    agency: { agency: { id: "a1", agency_name: "Test Street Realty" }, team, teams: [{ id: "t1", name: "North office" }] },
+    records: [...base.records, ...records("listing", listings), ...records("task", [{ id: "t1", text: "Call back", dueOn: null, propertyId: null, isDone: false }])],
+    homes: [{ ...HOME, assigned_to: "m2" }],
+    people: { "client~c1": "m2", "listing~l%201": "m2", "listing~l2": null, "listing~l3": "left", "task~t1": "m3" },
+  };
+  const cells = (name: string) => tableOf(source, name).map((row) => [row["Looked after by"], row.Team]);
+  expect(cells("clients.csv")).toEqual([["Ann Lee (ann1@example.com)", "North office"]]);
+  expect(Object.fromEntries(tableOf(source, "listings.csv").map((row) => [row["Listing ID"], [row["Looked after by"], row.Team]]))).toEqual({ l0: ["", ""], "l 1": ["Ann Lee (ann1@example.com)", "North office"], l2: ["", ""], l3: ["", ""] });
+  expect(cells("tasks.csv")).toEqual([["Ann Lee (ann2@example.com)", ""]]);
+  expect(cells("properties.csv")).toEqual([["", ""], ["Ann Lee (ann1@example.com)", "North office"]]);
+  expect(Object.keys(tableOf(source, "valuations.csv")[0]).slice(-2)).toEqual(["Looked after by", "Team"]);
+  expect(tableOf(source, "team.csv").map((row) => [row.Team, row.Manager])).toEqual([["", "no"], ["North office", "yes"], ["", "no"]]);
 });
 
 test("a browser's work has only the tables it has something for", () => {

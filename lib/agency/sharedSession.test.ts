@@ -286,6 +286,9 @@ describe("the agency's shared records", () => {
     expect(ann.session.personOf(client)).toBe("ben");
     expect(heard).toHaveBeenCalled();
     expect(ann.session.getPeopleVersion()).toBe(1);
+    ann.write(added(ann.read(), "Ortiz", "two"));
+    // The new one is not saved yet, so nobody is known for it.
+    expect(ann.session.peopleOf()).toEqual({ "client~one": "ben" });
   });
 
   test("only the person's own work is taken from the browser, which keeps its copy", () => {

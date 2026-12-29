@@ -8,6 +8,7 @@
  * reach the day the agency set.
  */
 
+import { useMemo } from "react";
 import { missingClient } from "../../../lib/agency/workScope";
 import type { Client } from "../../../lib/clients";
 import { dueState } from "../../../lib/followUps";
@@ -124,25 +125,28 @@ interface ListingListProps {
   onOpen: (id: string) => void;
 }
 
-function clientName(listing: Listing, clients: readonly Client[], missing: string): string {
-  if (listing.clientId === null) return "None chosen";
-  return clients.find((client) => client.id === listing.clientId)?.name ?? missing;
+function clientName(listing: Listing, names: ReadonlyMap<string, string>, missing: string): string {
+  return listing.clientId === null ? "None chosen" : names.get(listing.clientId) ?? missing;
 }
 
 export default function ListingList({ listings, clients, records, isLoading, isAccountUnavailable, today, filter, onFilter, onOpen }: ListingListProps) {
-  const { typicalOf, isUnread, retry } = useTypicalDays(listings, records);
-  const { staleAfterDays } = settingsOf(useAgency().opportunitySettings);
+  const { listings: everyListing, opportunitySettings } = useAgency();
+  // Asked for all of them at once, so choosing whose listings to see loads nothing again.
+  const { typicalOf, isUnread, retry } = useTypicalDays(everyListing, records);
+  const { staleAfterDays } = settingsOf(opportunitySettings);
+  const recordsById = useMemo(() => new Map(records.map((record) => [record.id, record])), [records]);
+  const clientNames = useMemo(() => new Map(clients.map(({ id, name }) => [id, name])), [clients]);
   const scope = useWorkScope();
   const canBeElsewhere = useCanBeElsewhere();
   const rows = sortListings(listings)
     .filter((listing) => filter === "all" || listing.stage === filter)
     .map<Row>((listing) => {
-      const record = records.find((entry) => entry.id === listing.propertyId);
+      const record = recordsById.get(listing.propertyId);
       return {
         listing,
         title: record?.title ?? missingTitle(listing.propertyId, { isLoading, isAccountUnavailable }, canBeElsewhere),
         locality: record?.locality ?? "",
-        client: clientName(listing, clients, missingClient(scope)),
+        client: clientName(listing, clientNames, missingClient(scope)),
         days: listing.stage === "active" ? daysOnMarket(listing, today) : null,
         needsReview: priceReview(listing, typicalOf(listing), today, staleAfterDays).status === "review",
         today,
@@ -155,7 +159,7 @@ export default function ListingList({ listings, clients, records, isLoading, isA
         {rows.length === 0 ? (
           <p role="status" style={{ ...TYPE.body, color: COLORS.inkMuted }}>No listing is at this stage.</p>
         ) : (
-          <div className="min-w-0 overflow-x-auto"><DataTable caption="Listings" mobile="stack" columns={columnsFor(onOpen)} rows={rows} rowKey={(row) => row.listing.id} /></div>
+          <div className="min-w-0 overflow-x-auto"><DataTable caption="Listings" isLong mobile="stack" columns={columnsFor(onOpen)} rows={rows} rowKey={(row) => row.listing.id} /></div>
         )}
       </div>
       <NotChecked titles={rows.filter((row) => isUnread(row.listing)).map((row) => row.title)} onRetry={retry} />

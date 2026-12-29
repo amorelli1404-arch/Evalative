@@ -2,7 +2,8 @@
 
 /** components/dashboard/today/TodayList.tsx: the first of what is due today or overdue. What needs doing without a date, such as a price to review or a draft report, is on Tasks with the rest (TasksView.tsx). */
 
-import { isYours, missingClientChoice } from "../../../lib/agency/workScope";
+import { missingClientChoice } from "../../../lib/agency/workScope";
+import { titled, usePeopleChoice } from "../agency/usePeopleChoice";
 import { useWorkScope } from "../agency/useWorkScope";
 import { useFollowUps } from "../home/useFollowUps";
 import { Card, TONE } from "../cards";
@@ -31,7 +32,7 @@ const rowOf = (item: AttentionItem, followUpLabel: string): TodayRow =>
 /** Says how many there are when some of them are not here. */
 function allTasksText(total: number, shown: number): string {
   if (total <= shown) return "All tasks";
-  return total === 1 ? "1 task without a date" : `All ${total} tasks`;
+  return total === 1 ? "1 task without a date" : `All ${total.toLocaleString("en-US")} tasks`;
 }
 
 interface TodayListProps extends Omit<AttentionInput, "followUps"> {
@@ -42,15 +43,16 @@ interface TodayListProps extends Omit<AttentionInput, "followUps"> {
 export default function TodayList({ isSample, actions, ...input }: TodayListProps) {
   const followUps = useFollowUps();
   const scope = useWorkScope();
-  const everything = { ...input, followUps: followUps.items, missingClient: scope === null ? undefined : missingClientChoice(scope) };
+  const { name, isYours, isShown } = usePeopleChoice();
+  const everything = { ...input, followUps: followUps.items.filter(({ id }) => isShown("task", id)), missingClient: scope === null ? undefined : missingClientChoice(scope) };
   const items = dueItems(everything).slice(0, SHOWN);
   const total = attentionList(everything).items.length;
   return (
-    <Card headingLevel={2} titleId="today-title" title="Today" tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openTasks}>{allTasksText(total, items.length)}</TextAction>}>
+    <Card headingLevel={2} titleId="today-title" title={titled("Today", name)} tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openTasks}>{allTasksText(total, items.length)}</TextAction>}>
       {items.length === 0 && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing is due today.</p>}
       <ul>
         {items.map((item) => {
-          const { key, label, title, detail, flag, tone } = rowOf(item, isYours(scope) ? "Your follow-up" : "Follow-up");
+          const { key, label, title, detail, flag, tone } = rowOf(item, isYours ? "Your follow-up" : "Follow-up");
           return (
             <li key={key} className="-mx-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
               <button type="button" onClick={() => (item.kind === "followUp" ? actions.openTasks() : openAttentionItem(item, actions))} className="ws-row block min-h-[44px] w-full px-2 py-2.5 text-left">

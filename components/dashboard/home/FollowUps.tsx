@@ -9,9 +9,10 @@
  * nothing is sent, and the screen says so.
  */
 
-import { useId, useRef, useState, type FormEvent } from "react";
-import { WHO_SEES, isYours } from "../../../lib/agency/workScope";
+import { useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { WHO_SEES } from "../../../lib/agency/workScope";
 import { useIsShared } from "../agency/AgencyAccountProvider";
+import { usePeopleChoice } from "../agency/usePeopleChoice";
 import { useWorkScope } from "../agency/useWorkScope";
 import WorkPerson from "../agency/WorkPerson";
 import { MAX_FOLLOW_UPS, MAX_FOLLOW_UP_LENGTH, addFollowUp, dueState, removeFollowUp, sortFollowUps, type FollowUp } from "../../../lib/followUps";
@@ -20,7 +21,7 @@ import { SecondaryButton } from "../cards";
 import DueText from "../clients/DueText";
 import { SelectField, TextField } from "../personal/fields";
 import { COLORS, TYPE } from "../theme";
-import { Disclosure, INPUT_STYLE, TextAction } from "../ui";
+import { Disclosure, INPUT_STYLE, TextAction, useShowMore } from "../ui";
 import { Icon } from "../workspace/icons";
 
 interface FollowUpCheckProps {
@@ -112,12 +113,16 @@ export default function FollowUps({ items, hasDue, isFull, isKept, today, record
   const addRef = useRef<HTMLDivElement>(null);
   const sorted = sortFollowUps(items);
   const later = sorted.filter((item) => !item.isDone);
-  const isOnlyMine = isYours(scope);
+  const { isYours: isOnlyMine, showOwn } = usePeopleChoice();
   const finished = sorted.filter((item) => item.isDone);
+  const moreLater = useShowMore(later);
+  const moreFinished = useShowMore(finished);
+  const byId = useMemo(() => new Map(records.map((record) => [record.id, record])), [records]);
 
   const add: AddFormProps["onAdd"] = (input) => {
     const id = `follow-${Date.now().toString(36)}`;
     update((list) => addFollowUp(list, input, id));
+    showOwn();
     setIsAdding(false);
     onSay("Follow-up saved.");
   };
@@ -139,7 +144,7 @@ export default function FollowUps({ items, hasDue, isFull, isKept, today, record
         const due = dueState(item, today);
         return (
           <li key={item.id} className="flex items-start gap-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-            <div className="min-w-0 flex-1"><FollowUpCheck item={item} record={records.find((record) => record.id === item.propertyId) ?? null} onToggle={onToggle} onOpenProperty={onOpenProperty} /></div>
+            <div className="min-w-0 flex-1"><FollowUpCheck item={item} record={byId.get(item.propertyId ?? "") ?? null} onToggle={onToggle} onOpenProperty={onOpenProperty} /></div>
             {due && !item.isDone && <div className="shrink-0 py-2.5"><DueText due={due} /></div>}
             <button type="button" aria-label={`Remove: ${item.text}`} onClick={() => remove(item)} className="ws-icon-button no-print" style={{ width: 44, height: 44 }}><Icon name="close" size={14} /></button>
           </li>
@@ -157,8 +162,8 @@ export default function FollowUps({ items, hasDue, isFull, isKept, today, record
         </div>
         {isAdding && <AddForm records={records} onAdd={add} onCancel={cancel} />}
       </div>
-      {later.length > 0 && <div className="mt-3">{renderList(later)}</div>}
-      {finished.length > 0 && <Disclosure summary={`Finished (${finished.length})`}>{renderList(finished)}</Disclosure>}
+      {later.length > 0 && <div className="mt-3">{renderList(moreLater.shown)}{moreLater.more}</div>}
+      {finished.length > 0 && <Disclosure summary={`Finished (${finished.length.toLocaleString("en-US")})`}>{renderList(moreFinished.shown)}{moreFinished.more}</Disclosure>}
       <p className="mt-2" style={{ ...TYPE.caption, color: isKept ? COLORS.inkMuted : COLORS.clay }}>
         {!isKept ? "This browser is blocking storage, so your follow-ups will be gone when you leave." : isFull ? `You can keep up to ${MAX_FOLLOW_UPS.toLocaleString("en-US")}. Remove one to add another.` : scope !== null ? `${WHO_SEES[scope]} No reminder is sent.` : isShared ? "Shared with your team. No reminder is sent." : "Follow-ups are for you only. No reminder is sent."}
       </p>

@@ -15,6 +15,7 @@ import { markContacted } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
 import { settingsOf } from "../../../lib/opportunitySettings";
 import { isDecided, isGivenTo, type DecisionChange } from "../../../lib/opportunityDecisions";
+import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import { useAgency } from "../agency/AgencyProvider";
 import KeptWhere from "../agency/KeptWhere";
 import { useWhoseWork } from "../agency/useWorkScope";
@@ -28,7 +29,7 @@ import { DemoNotice, EmptyState, LoadingState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { Disclosure, SectionHeader, SourceNote, TextAction } from "../ui";
 import { draftKey, useDraftShelf } from "../useKeptDraft";
-import OpportunityRow, { assigneeKey } from "./OpportunityRow";
+import OpportunityRow, { assigneeKey, assigneeOptions } from "./OpportunityRow";
 import SettingsFields from "./SettingsFields";
 import { useAssignees, useMyId, useOpenOpportunity, useOpportunities } from "./useOpportunities";
 
@@ -85,6 +86,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
   const today = localDay(new Date());
   const { items, forSaleElsewhere, uncheckedCount, restingCount, isLoading, isPastUnchecked, save } = useOpportunities(today);
   const assignees = useAssignees();
+  const teams = useAgencyAccount().state?.teams ?? [];
   const myId = useMyId();
   const whoseWork = useWhoseWork();
   const open = useOpenOpportunity(onNavigate);
@@ -162,7 +164,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
         <SlidingTabs label="Show" options={LIST_KEYS.map((key) => ({ key, label: `${LISTS[key].label} (${theirs.filter(LISTS[key].has).length})` }))} active={list} onChange={setList} />
         {assignees.length > 0 && (
           <div className="w-full sm:w-64">
-            <SelectField label="Assigned to" value={person} onChange={(key) => { setPerson(key); setSaid(null); }} emptyLabel="Everyone" options={[...assignees.map((option) => ({ value: assigneeKey(option), label: option.isYou ? `${option.name} (you)` : option.name })), { value: NOBODY, label: "Nobody yet" }]} />
+            <SelectField label="Assigned to" value={person} onChange={(key) => { setPerson(key); setSaid(null); }} emptyLabel="Everyone" options={[{ value: NOBODY, label: "Nobody yet" }, ...assigneeOptions(assignees, teams)]} />
           </div>
         )}
       </div>
@@ -179,7 +181,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
       {isLoading && <LoadingState label="Loading your properties" />}
       {shown.length === 0 && !isLoading
         ? <EmptyState title="Nothing here" action={person === "" ? undefined : <SecondaryButton size="md" onClick={() => showOnly("")}>Show everyone&apos;s</SecondaryButton>}>{person === "" ? LISTS[list].empty : emptyText(person, person === myKey)}</EmptyState>
-        : <ul className="flex flex-col gap-4">{shown.map((item) => <OpportunityRow key={item.id} item={item} assignees={assignees} onOpen={() => open(item.target)} onDecide={(next) => change(item, next)} onContacted={() => contacted(item)} onOpenClient={(id) => open({ kind: "client", id })} />)}</ul>}
+        : <ul className="flex flex-col gap-4">{shown.map((item) => <OpportunityRow key={item.id} item={item} assignees={assignees} teams={teams} onOpen={() => open(item.target)} onDecide={(next) => change(item, next)} onContacted={() => contacted(item)} onOpenClient={(id) => open({ kind: "client", id })} />)}</ul>}
       {forSaleElsewhere.length > 0 && <SourceNote>Left out, because your files have a home with this address for sale or under contract: {forSaleElsewhere.join("; ")}. Check who has the listing before you contact the owner.</SourceNote>}
       {uncheckedCount > 0 && !isLoading && <SourceNote>{uncheckedCount === 1 ? "1 lead or appointment has" : `${uncheckedCount} leads or appointments have`} no property on file, so nothing could be checked. Add the property in the pipeline.</SourceNote>}
       {restingCount > 0 && <SourceNote>{restingCount === 1 ? "1 past client was" : `${restingCount} past clients were`} contacted in the last {contactEveryDays === 1 ? "day" : `${contactEveryDays} days`}, so no reminder is shown for them.</SourceNote>}

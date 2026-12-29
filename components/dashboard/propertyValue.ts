@@ -7,8 +7,8 @@
  * they often differ. Wherever a property is shown, both go by the same name.
  */
 
-import { useCallback } from "react";
-import { listingOfProperty } from "../../lib/listings";
+import { useCallback, useMemo } from "react";
+import { isOpenListing } from "../../lib/listings";
 import type { PropertyRecord } from "../../lib/propertyRecords";
 import { isSampleId } from "../../lib/sampleAgency";
 import { useAgency } from "./agency/AgencyProvider";
@@ -31,8 +31,10 @@ export function valueText({ id, status, value }: Valued): string | null {
 /** The list price of a property's open listing, as text; null without one. */
 export function useListPriceText(): (propertyId: string) => string | null {
   const { listings } = useAgency();
+  // From the end, so a home with two open listings has the price of the first, as in listingOfProperty.
+  const prices = useMemo(() => new Map([...listings].reverse().filter(isOpenListing).map(({ propertyId, listPrice }) => [propertyId, listPrice])), [listings]);
   return useCallback((propertyId) => {
-    const price = listingOfProperty(listings, propertyId)?.listPrice ?? null;
+    const price = prices.get(propertyId) ?? null;
     return price === null ? null : formatCurrency(price);
-  }, [listings]);
+  }, [prices]);
 }

@@ -14,7 +14,7 @@ interface PersonRowProps {
   state: AgencyState;
   agencyName: string;
   onStatus: (text: string) => void;
-  /** Said when their row is gone. */
+  /** Said when their row is gone, which moves the keyboard to the list. */
   onGone: (text: string) => void;
 }
 
@@ -40,10 +40,10 @@ export default function PersonRow({ person, state, agencyName, onStatus, onGone 
   const canGo = (isOwner || person.is_you) && !isLastOwner;
   const canChooseTeam = isOwner && teams.length > 0;
 
-  /** The pressed button is gone afterwards, so the keyboard goes to the row. */
+  /** The pressed button is gone afterwards, so the keyboard goes to the row. In a list of one team that row can be gone too. */
   const say = (text: string) => {
     onStatus(text);
-    row.current?.focus();
+    window.requestAnimationFrame(() => (row.current === null ? onGone(text) : row.current.focus()));
   };
   const changeRole = async () => {
     const role = person.role === "owner" ? "agent" : "owner";
@@ -69,7 +69,7 @@ export default function PersonRow({ person, state, agencyName, onStatus, onGone 
           {canChooseTeam && <TextAction onClick={() => setIsChoosingTeam(true)}>{person.team_id ? "Change team" : "Choose a team"}<span className="sr-only"> of {name}</span></TextAction>}
           {/* A new step after the change, so the question closes. */}
           {canGo && isOwner && <RoleStep key={person.role} person={person} isPrivate={isPrivate} isBusy={isBusy} onConfirm={() => void changeRole()} />}
-          {canGo && <LeaveStep person={person} team={team} agencyName={agencyName} isPrivate={isPrivate} isBusy={isBusy} onConfirm={(heir) => void go(heir)} />}
+          {canGo && <LeaveStep person={person} team={team} teams={teams} agencyName={agencyName} isPrivate={isPrivate} isBusy={isBusy} onConfirm={(heir) => void go(heir)} />}
         </div>
       )}
       {isChoosingTeam && <PersonTeam person={person} teams={teams} onCancel={closeTeam} onSaved={(text) => { closeTeam(); say(text); }} />}

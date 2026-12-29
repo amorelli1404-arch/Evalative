@@ -51,6 +51,7 @@ export function useClientPeople(): ClientPeople {
   return useMemo(() => {
     const scope = scopeOf(state);
     const team = state?.agency ? state.team : [];
+    const people = new Map(team.map((person) => [person.id, person]));
     const shared = sharedNames(team);
     const nameOf = (person: AgencyPerson) => nameToPick(person, shared);
     const myId = team.find((person) => person.is_you)?.id ?? null;
@@ -60,7 +61,7 @@ export function useClientPeople(): ClientPeople {
     };
     const agentOf = ({ id }: Pick<Client, "id">): string | null => {
       if (scope === null || scope === "own") return null;
-      const person = team.find((one) => one.id === personIdOf(id));
+      const person = people.get(personIdOf(id) ?? "");
       return person === undefined || person.is_you ? null : nameOf(person);
     };
     const labelOf = (client: Pick<Client, "id" | "name">): string => {

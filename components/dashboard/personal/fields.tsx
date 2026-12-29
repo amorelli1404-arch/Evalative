@@ -61,6 +61,24 @@ export function TextField({ label, hint, error, isErrorAlert, value, onChange, .
 export interface SelectOption {
   value: string;
   label: string;
+  /** The heading it stands under. Options of one group follow each other. */
+  group?: string;
+}
+
+const optionOf = ({ value, label }: SelectOption) => <option key={value} value={value}>{label}</option>;
+
+/** The options in their order, those of a group under its heading. */
+function Options({ options }: { options: readonly SelectOption[] }) {
+  if (options.every(({ group }) => group === undefined)) return <>{options.map(optionOf)}</>;
+  const groups = Array.from(new Set(options.map(({ group }) => group)));
+  return (
+    <>
+      {groups.map((group) => {
+        const own = options.filter((option) => option.group === group).map(optionOf);
+        return group === undefined ? own : <optgroup key={group} label={group}>{own}</optgroup>;
+      })}
+    </>
+  );
 }
 
 /** `emptyLabel` is the choice that stands for nothing chosen; without it something always is. */
@@ -70,7 +88,7 @@ export function SelectField({ label, hint, error, isErrorAlert, value, onChange,
     <FieldFrame id={id} label={label} hint={hint} error={error} isErrorAlert={isErrorAlert}>
       <select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
         {emptyLabel !== undefined && <option value="">{emptyLabel}</option>}
-        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        <Options options={options} />
       </select>
     </FieldFrame>
   );

@@ -4,15 +4,18 @@
  * components/dashboard/personal/agency/TeamPart.tsx
  *
  * Who works in the agency's workspace. An owner invites and removes people
- * and says who else is an owner and who is in which team; an agent sees the
- * team and can leave.
+ * and says who else is an owner and who is in which team, and sees how much
+ * room the agency uses; an agent sees the team and can leave.
  */
 
 import { useRef } from "react";
 import type { AgencyState } from "../../../../lib/api/agency";
+import { roomUsedText } from "../../../../lib/agency/room";
 import { sharedNames } from "../../../../lib/agency/teamNames";
 import { WORKSPACE_ANCHORS } from "../../../../lib/workspaceNav";
 import Part from "../Part";
+import { PAGE } from "../Pages";
+import PeopleList from "../PeopleList";
 import { InvitationRow, InviteForm } from "./Invitations";
 import PersonRow from "./PersonRow";
 import { BODY } from "./rows";
@@ -24,7 +27,7 @@ function seatsText(used: number, limit: number | null, hasOpenInvitations: boole
 }
 
 export default function TeamPart({ state, saved, onStatus }: { state: AgencyState; saved: string | null; onStatus: (text: string) => void }) {
-  const { agency, team, invitations, seats_used: used, seat_limit: limit } = state;
+  const { agency, team, teams, invitations, seats_used: used, seat_limit: limit, room } = state;
   const list = useRef<HTMLUListElement>(null);
   if (agency === null) return null;
   // The row that held the pressed button is gone, so the keyboard goes to the list.
@@ -32,12 +35,17 @@ export default function TeamPart({ state, saved, onStatus }: { state: AgencyStat
   const isOwner = state.role === "owner";
   return (
     <Part id={WORKSPACE_ANCHORS.team} title="Team" description={seatsText(used, limit, invitations.length > 0)} saved={saved}>
+      {isOwner && room != null && <p style={BODY}>{roomUsedText(room)}</p>}
       {isOwner && <InviteForm isFull={limit !== null && used >= limit} seatLimit={limit} onStatus={onStatus} />}
       {isOwner && sharedNames(team).map((name) => <p key={name} style={BODY}>Two people are called {name}. Ask one of them to add a middle initial to their name under “You on reports”, so leads and deals find the right person.</p>)}
-      <ul ref={list} tabIndex={-1} aria-label="People in the workspace">
-        {team.map((person) => <PersonRow key={person.id} person={person} state={state} agencyName={agency.agency_name} onStatus={onStatus} onGone={say} />)}
-        {invitations.map((invitation) => <InvitationRow key={invitation.id} invitation={invitation} agencyName={agency.agency_name} onStatus={say} />)}
-      </ul>
+      <div>
+        <PeopleList label="People in the workspace" listRef={list} people={team} teams={teams} row={(person) => <PersonRow key={person.id} person={person} state={state} agencyName={agency.agency_name} onStatus={onStatus} onGone={say} />} />
+        {invitations.length > 0 && (
+          <ul aria-label="Open invitations" className={team.length > PAGE ? "mt-6" : ""}>
+            {invitations.map((invitation) => <InvitationRow key={invitation.id} invitation={invitation} agencyName={agency.agency_name} onStatus={say} />)}
+          </ul>
+        )}
+      </div>
     </Part>
   );
 }

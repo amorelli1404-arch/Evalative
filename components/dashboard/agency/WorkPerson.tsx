@@ -10,8 +10,8 @@
  * goes along.
  */
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { nameToPick, sharedNames } from "../../../lib/agency/teamNames";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { nameToPick, personOptions, sharedNames } from "../../../lib/agency/teamNames";
 import { canGiveAway, peopleToGiveTo, type WorkScope } from "../../../lib/agency/workScope";
 import type { AgencyPerson, WorkItem, WorkKind } from "../../../lib/api/agency";
 import { useProperties } from "../../../lib/api/hooks";
@@ -47,13 +47,16 @@ const noPeople = () => 0;
 /** Who looks after a record: null for nobody, undefined where that is not known or nobody else works here. */
 export function useWorkPeople(): (kind: Exclude<WorkKind, "home">, id: string) => AgencyPerson | null | undefined {
   const { state, session } = useAgencyAccount();
-  useSyncExternalStore(session?.subscribe ?? neverChanges, session?.getPeopleVersion ?? noPeople, noPeople);
-  const team = state?.agency ? state.team : [];
-  return (kind, id) => {
-    if (session === null || team.length < 2) return undefined;
-    const personId = session.personOf({ kind, key: encodeURIComponent(id) });
-    return personId === undefined ? undefined : team.find((person) => person.id === personId) ?? null;
-  };
+  const version = useSyncExternalStore(session?.subscribe ?? neverChanges, session?.getPeopleVersion ?? noPeople, noPeople);
+  return useMemo(() => {
+    const team = new Map((state?.agency ? state.team : []).map((person) => [person.id, person]));
+    return (kind, id) => {
+      if (session === null || team.size < 2) return undefined;
+      const personId = session.personOf({ kind, key: encodeURIComponent(id) });
+      return personId === undefined ? undefined : team.get(personId ?? "") ?? null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- version says when somebody else looks after something
+  }, [state, session, version]);
 }
 
 interface GiveFormProps {
@@ -98,7 +101,7 @@ function GiveForm({ item, current, onDone, onCancel }: GiveFormProps) {
   const hint = [GOES_ALONG[item.kind], afterwards].filter(Boolean).join(" ");
   return (
     <div ref={formRef} className="mt-2 flex max-w-md flex-col gap-3">
-      <SelectField label="Give to" value={chosenId} onChange={(value) => { setChosenId(value); setProblem(null); }} emptyLabel="Choose a person" hint={hint || undefined} error={problem ?? undefined} isErrorAlert options={people.map((person) => ({ value: person.id, label: nameOf(person) }))} />
+      <SelectField label="Give to" value={chosenId} onChange={(value) => { setChosenId(value); setProblem(null); }} emptyLabel="Choose a person" hint={hint || undefined} error={problem ?? undefined} isErrorAlert options={personOptions(people, state?.teams ?? [], nameOf)} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <SecondaryButton size="md" isBusy={isBusy} onClick={() => void give()}>{isBusy ? "Giving" : "Give"}</SecondaryButton>
         {!isBusy && <TextAction className="min-h-[44px]" onClick={onCancel}>Cancel</TextAction>}

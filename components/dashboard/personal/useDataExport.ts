@@ -107,7 +107,8 @@ async function readAccount(getToken: GetToken): Promise<AccountPart> {
   return { homes, portfolio, alerts, decisions, reports };
 }
 
-async function readAgencyRecords(session: SharedSession): Promise<NewRecord[]> {
+/** The records, and who looks after each. */
+async function readAgencyRecords(session: SharedSession): Promise<Pick<ExportSource, "records" | "people">> {
   // Twice: the first may be one that was already under way before the latest change.
   await session.sync();
   await session.sync();
@@ -115,7 +116,7 @@ async function readAgencyRecords(session: SharedSession): Promise<NewRecord[]> {
   if (isEnded) throw new ExportProblem("You no longer have access to this agency's workspace.");
   // A change the service refused stays unsaved for good, but is in the records below, so it is no reason to stop.
   if (problem !== null) throw new ExportProblem(`${problem} Nothing was downloaded. Try again.`);
-  return session.records();
+  return { records: session.records(), people: session.peopleOf() };
 }
 
 /** What this browser holds for the person: the same lists they see on screen. */
@@ -155,9 +156,10 @@ async function readSource({ state, session, accountId, getToken }: Reader, now: 
   const account = getToken === null ? NO_ACCOUNT : await readParts(getToken);
   return {
     exportedAt: now.toISOString(),
-    agency: state?.agency ? { agency: state.agency, team: state.team } : null,
+    agency: state?.agency ? { agency: state.agency, team: state.team, teams: state.teams } : null,
     branding: null,
-    records: shared ?? readOwnRecords(accountId, account.homes.map((home) => home.id)),
+    records: shared?.records ?? readOwnRecords(accountId, account.homes.map((home) => home.id)),
+    people: shared?.people ?? null,
     ...account,
     profit: null,
     leads: null,

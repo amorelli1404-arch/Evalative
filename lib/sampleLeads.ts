@@ -10,7 +10,7 @@
  * a few minutes left to answer.
  */
 
-import type { ContactKind, Lead, LeadListStatus, LeadSummary } from "./api/leads";
+import type { ContactKind, Lead, LeadListStatus, LeadSummary, ResponseTimes } from "./api/leads";
 import { isUnanswered } from "./leads";
 import { ALEX, CASEY, ROBIN, SAMPLE_TEAM, type SampleMember } from "./sampleTeam";
 
@@ -116,14 +116,13 @@ function middleOf(values: readonly number[]): number | null {
 /** Counted from the leads themselves, so the page agrees with itself. The sample's office never closes. */
 export function sampleLeadSummary(leads: readonly Lead[]): LeadSummary {
   const holdings = leads.flatMap(({ held_by: held }) => held);
-  return {
-    days: SUMMARY_DAYS,
-    agents: SAMPLE_TEAM.map((member) => {
-      const own = holdings.filter(({ id }) => id === member.id);
-      const times = own.flatMap(({ assigned_at: from, ended_at: to, outcome }) => (outcome === "answered" && to !== null ? [secondsBetween(from, to)] : []));
-      return { ...member, answered: times.length, missed: own.filter(({ outcome }) => outcome === "missed").length, median_seconds: middleOf(times) };
-    }),
+  const waiting = leads.filter(({ status }) => status === "waiting");
+  const timesOf = (memberIds: readonly string[]): ResponseTimes => {
+    const own = holdings.filter(({ id }) => memberIds.includes(id));
+    const times = own.flatMap(({ assigned_at: from, ended_at: to, outcome }) => (outcome === "answered" && to !== null ? [secondsBetween(from, to)] : []));
+    return { answered: times.length, missed: own.filter(({ outcome }) => outcome === "missed").length, median_seconds: middleOf(times), waiting: waiting.filter(({ holder }) => holder !== null && memberIds.includes(holder.id)).length };
   };
+  return { days: SUMMARY_DAYS, agents: SAMPLE_TEAM.map((member) => ({ ...member, ...timesOf([member.id]) })), total: timesOf(SAMPLE_TEAM.map(({ id }) => id)) };
 }
 
 // ---------------------------------------------------------------------------

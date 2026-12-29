@@ -16,6 +16,7 @@
 
 import { useUser } from "@clerk/nextjs";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { currentChoice } from "../../../lib/agency/workScope";
 import { sharedRecords, workspaceStorage } from "../../../lib/agency/workspaceStorage";
 import { browserAgencyRepository, type AgencyRecords, type AgencyRepository } from "../../../lib/agencyRepository";
 import { AccountServiceContext } from "../../../lib/api/accountService";
@@ -30,6 +31,7 @@ import { keepRemoved, readRemoved, type RemovableKind, type RemovableRecord } fr
 import { isSampleId, sampleAgency } from "../../../lib/sampleAgency";
 import { removeValuation, type Valuation } from "../../../lib/valuations";
 import { DraftShelfContext, useNewDraftShelf } from "../useKeptDraft";
+import { useAgencyAccount } from "./AgencyAccountProvider";
 import SampleAnswersProvider from "./SampleAnswersProvider";
 
 type Change<T> = (current: readonly T[]) => T[];
@@ -84,6 +86,9 @@ export interface AgencyValue {
   /** The stage the pipeline shows. */
   stageFilter: StageFilter;
   setStageFilter: (stage: StageFilter) => void;
+  /** Whose work the lists show, "" for everyone's; read it with usePeopleChoice.ts. Held for this visit only. A new choice starts on the lists, with none of them open. */
+  peopleChoice: string;
+  setPeopleChoice: (choice: string) => void;
   /** The area and period of the market figures, the same on the Dashboard and under Market. Null until the agent chooses. */
   marketChoice: MarketChoice;
   setMarketChoice: (choice: MarketChoice) => void;
@@ -142,6 +147,10 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [chosenListingId, setChosenListing] = useState<string | null>(null);
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
+  const [askedChoice, setAskedChoice] = useState("");
+  const { state: agencyState, session } = useAgencyAccount();
+  // Checked against the team as it is now: a person or team can be gone since.
+  const peopleChoice = currentChoice(session === null ? null : agencyState, askedChoice);
   const [marketChoice, setMarketChoice] = useState<MarketChoice>({ area: null, months: null });
   const [listingRequest, setListingRequest] = useState<ListingStart | null>(null);
   const [chosenValuationId, setChosenValuation] = useState<string | null>(null);
@@ -162,6 +171,13 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
   const requestValuation = useCallback((start: ListingStart) => {
     setChosenValuation(null);
     setValuationRequest(start);
+  }, []);
+
+  const setPeopleChoice = useCallback((choice: string) => {
+    setAskedChoice(choice);
+    setChosenId(null);
+    setChosenListing(null);
+    setChosenValuation(null);
   }, []);
 
   // Records belong to the account they were read for, never to the one signed in since.
@@ -248,10 +264,10 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
 
   const value = useMemo<AgencyValue>(
     () => ({
-      ...shown, isReady, isSample, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, updateOpportunitySettings, removeRecord, repository, chosenId, setChosenId, chosenListingId, setChosenListingId, stageFilter, setStageFilter, marketChoice, setMarketChoice, listingRequest, requestListing,
+      ...shown, isReady, isSample, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, updateOpportunitySettings, removeRecord, repository, chosenId, setChosenId, chosenListingId, setChosenListingId, stageFilter, setStageFilter, peopleChoice, setPeopleChoice, marketChoice, setMarketChoice, listingRequest, requestListing,
       chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId, setChosenLeadId,
     }),
-    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, updateOpportunitySettings, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, marketChoice, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId],
+    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, updateOpportunitySettings, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, peopleChoice, setPeopleChoice, marketChoice, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId],
   );
   return <AgencyContext.Provider value={value}><DraftShelfContext.Provider value={drafts}><SampleAnswersProvider isSample={isSample}>{children}</SampleAnswersProvider></DraftShelfContext.Provider></AgencyContext.Provider>;
 }

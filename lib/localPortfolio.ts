@@ -24,7 +24,9 @@ import { calculateAcquisitionCosts, calculateYieldMetrics } from "./workspaceAna
 
 export const LOCAL_ID_PREFIX = "local-";
 export const LOCAL_PORTFOLIO_KEY = "evalative.local.properties.v1";
+/** How many typed-in properties one browser keeps, and how many an agency does. */
 export const MAX_LOCAL_PROPERTIES = 500;
+export const MAX_AGENCY_PROPERTIES = 2_000;
 export const MAX_NAME_LENGTH = 60;
 export const MAX_LOCATION_LENGTH = 80;
 /** Shown wherever a row's status is printed: these are the user's figures, not synced data. */
@@ -48,18 +50,20 @@ const tidy = (text: string, max: number): string => text.replace(/\s+/g, " ").tr
 
 export type SaveError = "name_missing" | "name_taken" | "list_full";
 
-export const SAVE_ERROR_COPY: Record<SaveError, string> = {
-  name_missing: "Give the property a name, such as its street address.",
-  name_taken: "You already have a saved property with that name.",
-  list_full: `You can keep up to ${MAX_LOCAL_PROPERTIES} typed-in properties. Remove one to add another.`,
-};
+/** Said when the list holds as many as it can. */
+export const fullListText = (most: number): string => `You can keep up to ${most.toLocaleString("en-US")} typed-in properties. Remove one to add another.`;
+
+export function saveErrorText(error: SaveError, most: number = MAX_LOCAL_PROPERTIES): string {
+  if (error === "list_full") return fullListText(most);
+  return error === "name_missing" ? "Give the property a name, such as its street address." : "You already have a saved property with that name.";
+}
 
 /** Why a new property cannot be added under this name, or null. Names are compared without case. */
-export function saveError(list: readonly LocalProperty[], name: string): SaveError | null {
+export function saveError(list: readonly LocalProperty[], name: string, most: number = MAX_LOCAL_PROPERTIES): SaveError | null {
   const clean = tidy(name, MAX_NAME_LENGTH);
   if (clean === "") return "name_missing";
   if (list.some((property) => property.name.toLowerCase() === clean.toLowerCase())) return "name_taken";
-  if (list.length >= MAX_LOCAL_PROPERTIES) return "list_full";
+  if (list.length >= most) return "list_full";
   return null;
 }
 
@@ -69,8 +73,9 @@ export function addLocalProperty(
   input: { name: string; location?: string; assumptions: PropertyAssumptions },
   now: Date,
   idSeed: string,
+  most: number = MAX_LOCAL_PROPERTIES,
 ): LocalProperty[] {
-  if (saveError(list, input.name) !== null) return [...list];
+  if (saveError(list, input.name, most) !== null) return [...list];
   return [
     ...list,
     {

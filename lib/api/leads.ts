@@ -78,10 +78,22 @@ const LeadListSchema = z.object({
 export type LeadList = z.output<typeof LeadListSchema>;
 export type LeadListStatus = "open" | "answered" | "spam" | "all";
 
+const ResponseTimesSchema = z.object({
+  answered: z.number(),
+  missed: z.number(),
+  median_seconds: z.number().nullable(),
+  /** The open leads that are with them now. A service from before this sends nothing here, no team and no totals. */
+  waiting: z.number().nullish(),
+});
 const LeadSummarySchema = z.object({
   days: z.number(),
-  agents: z.array(z.object({ id: z.string(), name: z.string().nullable(), answered: z.number(), missed: z.number(), median_seconds: z.number().nullable() })),
+  agents: z.array(ResponseTimesSchema.extend({ id: z.string(), name: z.string().nullable(), team_id: z.string().nullish() })),
+  /** For an owner; a manager gets none. By the team each person is in now. */
+  teams: z.array(ResponseTimesSchema.extend({ id: z.string(), name: z.string() })).optional(),
+  /** Everybody in `agents` together. */
+  total: ResponseTimesSchema.nullish(),
 });
+export type ResponseTimes = z.infer<typeof ResponseTimesSchema>;
 export type LeadSummary = z.infer<typeof LeadSummarySchema>;
 
 /** One day's office hours, "09:00" to "17:00" in the agency's time zone. Null means closed. */

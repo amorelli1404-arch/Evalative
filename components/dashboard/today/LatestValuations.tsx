@@ -5,6 +5,7 @@
 import { missingClient } from "../../../lib/agency/workScope";
 import type { Client } from "../../../lib/clients";
 import { sortValuations, type Valuation } from "../../../lib/valuations";
+import { titled, usePeopleChoice } from "../agency/usePeopleChoice";
 import { useWorkScope } from "../agency/useWorkScope";
 import { Card } from "../cards";
 import { COLORS, TYPE } from "../theme";
@@ -17,6 +18,8 @@ const COLUMN_KEYS = ["property", "client", "agent", "progress", "range", "update
 
 interface LatestValuationsProps {
   valuations: readonly Valuation[];
+  /** There are some, whoever looks after them. */
+  hasAny: boolean;
   /** Those already named under Opportunities. */
   leftOut: readonly string[];
   clients: readonly Client[];
@@ -25,20 +28,21 @@ interface LatestValuationsProps {
   actions: TodayActions;
 }
 
-export default function LatestValuations({ valuations, leftOut, clients, today, isSample, actions }: LatestValuationsProps) {
+export default function LatestValuations({ valuations, hasAny, leftOut, clients, today, isSample, actions }: LatestValuationsProps) {
   const scope = useWorkScope();
+  const { name, nothing } = usePeopleChoice();
   const columns = valuationColumns(clients, today, actions.openValuation, missingClient(scope), COLUMN_KEYS).map((column) => ({ ...column, sortValue: undefined }));
   const rows = sortValuations(valuations.filter(({ id }) => !leftOut.includes(id))).slice(0, SHOWN);
   return (
     <Card
       headingLevel={2}
       titleId="valuations-title"
-      title="Valuations"
+      title={titled("Valuations", name)}
       tag={isSample ? "Sample data" : undefined}
-      action={valuations.length > 0 ? <TextAction className="no-print" onClick={() => actions.openValuation(null)}>All valuations ({valuations.length})</TextAction> : undefined}
+      action={valuations.length > 0 ? <TextAction className="no-print" onClick={() => actions.openValuation(null)}>All valuations ({valuations.length.toLocaleString("en-US")})</TextAction> : undefined}
     >
       {rows.length === 0
-        ? <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{valuations.length === 0 ? "No valuations yet. The ones you start appear here with their step and value range." : "Already listed under Opportunities above."}</p>
+        ? <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{valuations.length === 0 ? (hasAny ? nothing : null) ?? "No valuations yet. The ones you start appear here with their step and value range." : "Already listed under Opportunities above."}</p>
         : <DataTable caption="Valuations worked on last" mobile="stack" columns={columns} rows={rows} rowKey={({ id }) => id} />}
     </Card>
   );

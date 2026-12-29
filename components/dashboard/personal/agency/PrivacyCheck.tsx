@@ -120,7 +120,7 @@ function CheckForm({ state, agencyId, plan, chosen, onChoose, onDone, onCancel }
     <>
       <PeopleCounts team={team} teams={state.teams} counts={counts} onShow={show} />
       <div ref={workRef} tabIndex={-1} role="group" aria-label="Who looks after what">
-        <PrivacyWork work={work} team={team} names={names} filter={filter} onFilter={setFilter} onGive={give} />
+        <PrivacyWork work={work} team={team} teams={state.teams} names={names} filter={filter} onFilter={setFilter} onGive={give} />
       </div>
       <SharedHomes homes={homes} names={names} />
       <GoodToKnow leftOver={nobodys.clients + nobodys.other} />

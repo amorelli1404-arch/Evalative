@@ -10,13 +10,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  SAVE_ERROR_COPY,
   LOCAL_PORTFOLIO_KEY,
+  MAX_AGENCY_PROPERTIES,
+  MAX_LOCAL_PROPERTIES,
   addLocalProperty,
   localRow,
   readLocalProperties,
   removeLocalProperty,
   saveError,
+  saveErrorText,
   updateLocalProperty,
   writeLocalProperties,
   type LocalPortfolioRow,
@@ -24,6 +26,7 @@ import {
 } from "../../lib/localPortfolio";
 import { workspaceStorage, type WorkspaceStorage } from "../../lib/agency/workspaceStorage";
 import type { PropertyAssumptions } from "../../lib/premiumTypes";
+import { useIsShared } from "./agency/AgencyAccountProvider";
 import { ASSUMPTION_FIELDS } from "./AssumptionsContext";
 
 /** Announces a change to the other places on this page that list the same properties. */
@@ -48,6 +51,8 @@ export interface LocalPortfolio {
   /** The home as it is now stored; null when the browser refused, and nothing is then changed. */
   update: (id: string, assumptions: PropertyAssumptions) => LocalProperty | null;
   remove: (id: string) => void;
+  /** How many the list can hold. */
+  most: number;
   /** False when the browser refused to keep the list; it then lasts for this visit only. */
   isKept: boolean;
 }
@@ -55,6 +60,7 @@ export interface LocalPortfolio {
 export function useLocalPortfolio(): LocalPortfolio {
   const [properties, setProperties] = useState<LocalProperty[]>([]);
   const [isKept, setIsKept] = useState(true);
+  const most = useIsShared() ? MAX_AGENCY_PROPERTIES : MAX_LOCAL_PROPERTIES;
   /** The list as it stands, also between renders: a change starts from what a colleague just added. */
   const latest = useRef<LocalProperty[]>([]);
   const show = useCallback((list: LocalProperty[]) => {
@@ -91,16 +97,16 @@ export function useLocalPortfolio(): LocalPortfolio {
 
   const add = useCallback(
     (name: string, location: string, assumptions: PropertyAssumptions) => {
-      const error = saveError(latest.current, name);
-      if (error !== null) return { error: SAVE_ERROR_COPY[error] };
+      const error = saveError(latest.current, name, most);
+      if (error !== null) return { error: saveErrorText(error, most) };
       const seed = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
       const known = new Set(latest.current.map((property) => property.id));
-      const next = addLocalProperty(latest.current, { name, location, assumptions }, new Date(), seed);
+      const next = addLocalProperty(latest.current, { name, location, assumptions }, new Date(), seed, most);
       replace(next);
       const added = next.find((property) => !known.has(property.id));
       return added ? { id: added.id } : { error: "The property could not be saved." };
     },
-    [replace],
+    [replace, most],
   );
   const update = useCallback((id: string, assumptions: PropertyAssumptions) => {
     const next = updateLocalProperty(latest.current, id, assumptions, new Date());
@@ -118,5 +124,5 @@ export function useLocalPortfolio(): LocalPortfolio {
   const remove = useCallback((id: string) => void replace(removeLocalProperty(latest.current, id)), [replace]);
 
   const rows = useMemo(() => properties.map(localRow), [properties]);
-  return { properties, rows, add, update, remove, isKept };
+  return { properties, rows, add, update, remove, most, isKept };
 }

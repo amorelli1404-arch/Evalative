@@ -12,15 +12,18 @@ import { useId, useRef, useState } from "react";
 import { MAX_FOLLOW_UPS, toggleFollowUp, type FollowUp } from "../../../lib/followUps";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import NotChecked from "../agency/NotChecked";
+import { useAgency } from "../agency/AgencyProvider";
 import { useTypicalDays } from "../agency/useListingMarket";
-import { isYours, missingClientChoice } from "../../../lib/agency/workScope";
+import { NothingChosen } from "../agency/PeopleFilter";
+import { usePeopleChoice } from "../agency/usePeopleChoice";
+import { missingClientChoice } from "../../../lib/agency/workScope";
 import { useWorkScope } from "../agency/useWorkScope";
 import { Card, TONE } from "../cards";
 import FollowUps, { FollowUpCheck } from "../home/FollowUps";
 import { useFollowUps } from "../home/useFollowUps";
 import DueText from "../clients/DueText";
 import { COLORS, TYPE } from "../theme";
-import { TextAction } from "../ui";
+import { TextAction, useShowMore } from "../ui";
 import { Icon } from "../workspace/icons";
 import { attentionList, type AttentionInput, type FollowUpItem, type OpenableItem } from "./attentionItems";
 import { openAttentionItem, type TodayActions } from "./useTodayActions";
@@ -46,10 +49,10 @@ function OpenableRow({ item, onOpen }: { item: OpenableItem; onOpen: () => void 
   );
 }
 
-function DueFollowUpRow({ entry, records, onToggle, onOpenProperty }: { entry: FollowUpItem; records: readonly PropertyRecord[]; onToggle: (item: FollowUp) => void; onOpenProperty: (id: string) => void }) {
+function DueFollowUpRow({ entry, records, isYours, onToggle, onOpenProperty }: { entry: FollowUpItem; records: readonly PropertyRecord[]; isYours: boolean; onToggle: (item: FollowUp) => void; onOpenProperty: (id: string) => void }) {
   return (
     <div className={`px-2 py-1 ${ROW_GRID}`}>
-      <KindLabel>{isYours(useWorkScope()) ? "Your follow-up" : "Follow-up"}</KindLabel>
+      <KindLabel>{isYours ? "Your follow-up" : "Follow-up"}</KindLabel>
       <FollowUpCheck item={entry.item} record={records.find((record) => record.id === entry.item.propertyId) ?? null} onToggle={onToggle} onOpenProperty={onOpenProperty} />
       <DueText due={entry.due} />
     </div>
@@ -79,16 +82,22 @@ interface AttentionProps extends Omit<AttentionInput, "followUps"> {
 export default function Attention({ ownRecords, isSample, isLoadingTypical, actions, ...input }: AttentionProps) {
   const followUps = useFollowUps();
   const scope = useWorkScope();
+  const { nothing, isYours, isShown } = usePeopleChoice();
+  // Only the list is of the people chosen. What is added or changed starts from all of them.
+  const theirs = followUps.items.filter(({ id }) => isShown("task", id));
+  // Without any work of theirs there is nothing to say about what is due.
+  const hasNoWork = nothing !== null && input.rows.length + input.listings.length + theirs.length === 0;
   const [isShowingAll, setIsShowingAll] = useState(false);
   const [status, setStatus] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
   const listId = useId();
-  const { items, unchecked } = attentionList({ ...input, followUps: followUps.items, missingClient: scope === null ? undefined : missingClientChoice(scope) });
-  // The same request as the page's own, so nothing is loaded twice.
-  const { isUnread, retry } = useTypicalDays(input.listings, ownRecords);
+  const { items, unchecked } = attentionList({ ...input, followUps: theirs, missingClient: scope === null ? undefined : missingClientChoice(scope) });
+  // The same request as the page's own, for every listing, so nothing is loaded twice.
+  const { isUnread, retry } = useTypicalDays(useAgency().listings, ownRecords);
   const unread = input.listings.filter(isUnread).flatMap((listing) => input.recordOf(listing.propertyId)?.title ?? []);
-  const shown = isShowingAll ? items : items.slice(0, SHOWN);
-  const dueIds = items.flatMap((item) => (item.kind === "followUp" ? [item.id] : []));
+  const all = useShowMore(items);
+  const shown = isShowingAll ? all.shown : items.slice(0, SHOWN);
+  const dueIds = new Set(items.flatMap((item) => (item.kind === "followUp" ? [item.id] : [])));
 
   // Ticking one moves it to the other list. The focus goes along, or to the line that says what happened.
   const toggle = (item: FollowUp) => {
@@ -103,27 +112,29 @@ export default function Attention({ ownRecords, isSample, isLoadingTypical, acti
 
   return (
     <Card headingLevel={2} titleId="attention-title" title="What needs attention" tag={isSample ? "Sample data" : undefined}>
-      {items.length === 0 && !isLoadingTypical && <p style={{ ...TYPE.body, color: COLORS.ink }}>{unread.length > 0 ? "Nothing else needs your attention today." : "Nothing needs your attention today."}</p>}
+      {items.length === 0 && !isLoadingTypical && hasNoWork && <NothingChosen />}
+      {items.length === 0 && !isLoadingTypical && !hasNoWork && <p style={{ ...TYPE.body, color: COLORS.ink }}>{unread.length > 0 ? "Nothing else needs your attention today." : "Nothing needs your attention today."}</p>}
       {items.length > 0 && (
         <ul id={listId}>
           {shown.map((item) => (
             <li key={item.kind === "followUp" ? item.id : `${item.label}:${item.id}`} className="-mx-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-              {item.kind === "followUp" ? <DueFollowUpRow entry={item} records={ownRecords} onToggle={toggle} onOpenProperty={actions.openProperty} /> : <OpenableRow item={item} onOpen={() => openAttentionItem(item, actions)} />}
+              {item.kind === "followUp" ? <DueFollowUpRow entry={item} records={ownRecords} isYours={isYours} onToggle={toggle} onOpenProperty={actions.openProperty} /> : <OpenableRow item={item} onOpen={() => openAttentionItem(item, actions)} />}
             </li>
           ))}
         </ul>
       )}
+      {isShowingAll && all.more}
       {items.length > SHOWN && (
         <button type="button" aria-expanded={isShowingAll} aria-controls={listId} onClick={() => setIsShowingAll(!isShowingAll)} className="ws-link text-sm no-print mt-1" style={{ fontFamily: TYPE.body.fontFamily, color: COLORS.ink }}>
-          {isShowingAll ? "Show fewer" : `Show all ${items.length}`}
+          {isShowingAll ? "Show fewer" : `Show all ${items.length.toLocaleString("en-US")}`}
         </button>
       )}
       <NotChecked className="mt-3" titles={unread} onRetry={retry} />
       <Unchecked titles={unchecked.filter((title) => !unread.includes(title))} isLoading={isLoadingTypical} onOpen={() => actions.openListings("active")} />
       <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : "mt-3"} style={{ ...TYPE.caption, color: COLORS.ink }}>{status}</p>
       <FollowUps
-        items={followUps.items.filter((item) => !dueIds.includes(item.id))}
-        hasDue={dueIds.length > 0}
+        items={theirs.filter((item) => !dueIds.has(item.id))}
+        hasDue={dueIds.size > 0}
         isFull={followUps.items.length >= MAX_FOLLOW_UPS}
         isKept={followUps.isKept}
         today={input.today}

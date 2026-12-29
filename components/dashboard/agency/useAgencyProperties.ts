@@ -7,7 +7,7 @@
  * ones, or the made-up ones while the demo shows its sample agency.
  */
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { SAMPLE_PROPERTIES } from "../../../lib/sampleAgency";
 import { useKnownRecords } from "../useKnownRecords";
@@ -25,6 +25,7 @@ export function useAgencyProperties(): AgencyProperties {
   const { isSample } = useAgency();
   const ownRecords = useKnownRecords();
   const records = isSample ? SAMPLE_PROPERTIES : ownRecords;
-  const recordOf = useCallback((propertyId: string | null) => records.find((record) => record.id === propertyId) ?? null, [records]);
+  const byId = useMemo(() => new Map(records.map((record) => [record.id, record])), [records]);
+  const recordOf = useCallback((propertyId: string | null) => byId.get(propertyId ?? "") ?? null, [byId]);
   return { records, ownRecords, recordOf };
 }

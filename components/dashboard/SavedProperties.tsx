@@ -15,9 +15,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useIsShared } from "./agency/AgencyAccountProvider";
 import KeptWhere from "./agency/KeptWhere";
+import { NothingChosen } from "./agency/PeopleFilter";
+import { titled, useIsHomeShown, usePeopleChoice } from "./agency/usePeopleChoice";
 import { useWorkScope } from "./agency/useWorkScope";
 import { WHO_SEES, type WorkScope } from "../../lib/agency/workScope";
-import { MAX_LOCAL_PROPERTIES, MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, localTotals, matchesSaved, type LocalPortfolioRow, type LocalPortfolioTotals } from "../../lib/localPortfolio";
+import { MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, fullListText, localTotals, matchesSaved, type LocalPortfolioRow, type LocalPortfolioTotals } from "../../lib/localPortfolio";
 import { clearOwnDraft } from "../../lib/ownDraft";
 import { deletePropertyPhotos } from "../../lib/photoStore";
 import { leadCounts, type RankMetric } from "../../lib/propertyComparison";
@@ -151,6 +153,8 @@ const LABEL_STYLE = { ...TYPE.fieldLabel, color: COLORS.inkMuted } as const;
 export default function SavedProperties() {
   const isShared = useIsShared();
   const scope = useWorkScope();
+  const { name: choiceName, showOwn } = usePeopleChoice();
+  const isShown = useIsHomeShown();
   const { assumptions, applyAssumptions, wasTyped, wasReset, connectedProperty } = useAssumptions();
   const { records, openRecord, adoptOwnRecord } = useWorkspace();
   const portfolio = useLocalPortfolio();
@@ -187,6 +191,7 @@ export default function SavedProperties() {
     setFormError(null);
     setName("");
     setLocation("");
+    showOwn();
     // On a connected property this is a copy; that property stays open.
     if (isOnSample) adoptOwnRecord(result.id);
   };
@@ -228,18 +233,20 @@ export default function SavedProperties() {
     );
   };
   /** What the user has said about each property. A starting figure is left out of the table and the totals. */
-  const known = new Map(portfolio.properties.map((property) => [property.id, enteredFigures(property.assumptions, records.find((record) => record.id === property.id)?.confirmed)]));
+  const recordsById = new Map(records.map((record) => [record.id, record]));
+  const known = new Map(portfolio.properties.map((property) => [property.id, enteredFigures(property.assumptions, recordsById.get(property.id)?.confirmed)]));
   const isKnown = (row: LocalPortfolioRow, ...figures: (keyof EnteredFigures)[]) => figures.every((figure) => known.get(row.id)?.[figure]);
-  const countedRows = portfolio.rows.filter((row) => isKnown(row, "price", "rent"));
-  const leftOutCount = portfolio.rows.length - countedRows.length;
+  const rows = portfolio.rows.filter(({ id }) => isShown(id));
+  const countedRows = rows.filter((row) => isKnown(row, "price", "rent"));
+  const leftOutCount = rows.length - countedRows.length;
   const leaders = leadCounts(countedRows).filter((lead) => lead.metrics.length > 0);
   const totals = localTotals(countedRows);
-  const isFull = portfolio.properties.length >= MAX_LOCAL_PROPERTIES;
+  const isFull = portfolio.properties.length >= portfolio.most;
 
   return (
     <Card
       titleId="saved-here-title"
-      title={scope !== null ? WHOSE_PROPERTIES[scope] : isShared ? "Your agency's properties" : "Saved in this browser"}
+      title={titled(choiceName !== null ? "Typed-in properties" : scope !== null ? WHOSE_PROPERTIES[scope] : isShared ? "Your agency's properties" : "Saved in this browser", choiceName)}
       description="Your clients' properties side by side, on the figures you typed in. You can also save the figures now in the workspace here under a name of their own."
     >
       <div className="flex flex-wrap items-end gap-3 mb-2">
@@ -255,7 +262,7 @@ export default function SavedProperties() {
       </div>
       <p className="mb-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         Saves {formatCurrency(assumptions.homeValue)} at {formatCurrency(assumptions.monthlyRent)}/mo rent and every other figure now in the workspace.
-        {isFull ? ` You can keep up to ${MAX_LOCAL_PROPERTIES} typed-in properties. Remove one to add another.` : ""}
+        {isFull ? ` ${fullListText(portfolio.most)}` : ""}
       </p>
       {formError && <p role="alert" className="mb-4" style={{ ...TYPE.caption, color: COLORS.clay }}>{formError}</p>}
 
@@ -267,13 +274,14 @@ export default function SavedProperties() {
 
       {portfolio.rows.length === 0 ? (
         <EmptyState title="Nothing saved yet">Analyze a property with typed-in figures, or name the current figures above and save them. It appears here with its totals.</EmptyState>
-      ) : (
+      ) : rows.length === 0 ? <NothingChosen /> : (
         <>
           {/* Large figures can make the row wider than a tablet; the table scrolls then, not the page. */}
           <div className="relative overflow-x-auto print:overflow-visible">
             <DataTable<LocalPortfolioRow>
               caption={isShared ? "Properties saved with your agency" : "Properties saved in this browser"}
-              rows={portfolio.rows}
+              rows={rows}
+              isLong
               rowKey={(row) => row.id}
               mobile="stack"
               isRowEmphasised={(row) => row.id === showingId}

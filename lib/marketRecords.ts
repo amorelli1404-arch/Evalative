@@ -335,17 +335,31 @@ export function sampleText({ count, from, to }: MarketFigure): string {
   return `${count} ${count === 1 ? "sale" : "sales"}, ${from === to ? dayText(from) : `${dayText(from)} to ${dayText(to)}`}`;
 }
 
-/** The local typical days on market around a property, from the agency's records. Null when there are too few. */
-export function typicalFromRecords(records: readonly MarketRecord[], property: { title: string; locality: string } | null, today: string, isSample: boolean): TypicalDays | null {
-  // A ZIP code with too few sales gives way to the town around it.
-  const areas = property === null ? [] : areasOfProperty(property, areasOf(records));
-  const found = areas.map((name) => areaFigures(records, name, TYPICAL_MONTHS, today)).find((figures) => figures.days.value !== null);
-  if (found === undefined || found.days.value === null) return null;
-  const { area, days } = found;
+/** The typical days on market in one area, from the agency's records. Null when there are too few. */
+function typicalInArea(records: readonly MarketRecord[], name: string, today: string, isSample: boolean): TypicalDays | null {
+  const { area, days } = areaFigures(records, name, TYPICAL_MONTHS, today);
+  if (days.value === null) return null;
   const sources = Array.from(new Set(salesIn(records, area, TYPICAL_MONTHS, today).filter((sale) => sale.daysOnMarket !== null).map(({ source }) => source))).join(", ");
   const [file] = importsOf(records.filter((record) => record.kind === "sold" && areaKey(record.area) === areaKey(area)));
-  return { days: found.days.value, basis: `median in ${area} from ${sampleText(days)}, ${sources}`, kind: isSample ? "sample" : "records", version: file?.importId };
+  return { days: days.value, basis: `median in ${area} from ${sampleText(days)}, ${sources}`, kind: isSample ? "sample" : "records", version: file?.importId };
 }
+
+/** The local typical days on market around each property that is asked about. An area is worked out once, however many properties are in it. */
+export function typicalAround(records: readonly MarketRecord[], today: string, isSample: boolean): (property: { title: string; locality: string } | null) => TypicalDays | null {
+  const names = areasOf(records);
+  const known = new Map<string, TypicalDays | null>();
+  const typicalOf = (name: string): TypicalDays | null => {
+    const typical = known.has(name) ? known.get(name) ?? null : typicalInArea(records, name, today, isSample);
+    known.set(name, typical);
+    return typical;
+  };
+  // A ZIP code with too few sales gives way to the town around it.
+  return (property) => (property === null ? null : areasOfProperty(property, names).reduce<TypicalDays | null>((found, name) => found ?? typicalOf(name), null));
+}
+
+/** The same for one property. */
+export const typicalFromRecords = (records: readonly MarketRecord[], property: { title: string; locality: string } | null, today: string, isSample: boolean): TypicalDays | null =>
+  typicalAround(records, today, isSample)(property);
 
 export interface PastMedianHome {
   record: MarketRecord;

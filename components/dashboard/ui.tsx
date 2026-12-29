@@ -8,7 +8,7 @@
  * The surfaces they sit on (cards, figure strips, notices) are in cards.tsx.
  */
 
-import { useId, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
 import { formatNumberDraft, parseNumberDraft, settleNumberDraft, syncNumberDraft } from "../../lib/numberDraft";
 import { nextSortState, sortRows, type SortDirection, type SortState, type SortValue } from "../../lib/tableSort";
 import { roundEstimate } from "../../lib/workspaceAnalytics";
@@ -447,7 +447,7 @@ interface DataTableProps<Row> {
   /** Names the table for screen readers and labels its scroll region. */
   caption: string;
   columns: DataTableColumn<Row>[];
-  rows: Row[];
+  rows: readonly Row[];
   rowKey: (row: Row, index: number) => string;
   /** Below 640px: keep the columns and scroll sideways, or stack each row as label / value pairs. */
   mobile?: "scroll" | "stack";
@@ -457,6 +457,8 @@ interface DataTableProps<Row> {
   isRowEmphasised?: (row: Row, index: number) => boolean;
   /** The sort the table opens with; its key must be a column that declares sortValue. Rows keep their given order without it. */
   defaultSort?: SortState;
+  /** It can have thousands of rows: the first ones are drawn, once sorted, with a control for more. */
+  isLong?: boolean;
 }
 
 const SORT_MARK: Record<SortDirection | "none", string> = { ascending: "▲", descending: "▼", none: "↕" };
@@ -489,16 +491,45 @@ function SortableTh({ label, children, isNumeric = false, minWidth, direction, o
   );
 }
 
+/** How many rows of a long list are drawn at first, and how many more with each press. */
+const ROWS_AT_ONCE = 100;
+
+/** The first rows of a list that is already filtered and sorted, and the control for more to put under it. */
+export function useShowMore<Row>(rows: readonly Row[]): { shown: readonly Row[]; more: ReactNode } {
+  const [limit, setLimit] = useState(ROWS_AT_ONCE);
+  const shown = rows.length > limit ? rows.slice(0, limit) : rows;
+  return { shown, more: <ShowMore shown={shown.length} total={rows.length} onMore={() => setLimit(limit + ROWS_AT_ONCE)} /> };
+}
+
+function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
+  const countRef = useRef<HTMLParagraphElement>(null);
+  if (total <= ROWS_AT_ONCE) return null;
+  const left = total - shown;
+  const showMore = () => {
+    // The button goes with the last rows, so the focus stays at the place it was pressed.
+    if (left <= ROWS_AT_ONCE) countRef.current?.focus();
+    onMore();
+  };
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-2">
+      <p ref={countRef} role="status" tabIndex={-1} style={{ ...TYPE.body, color: COLORS.inkMuted }}>Showing {shown.toLocaleString("en-US")} of {total.toLocaleString("en-US")}</p>
+      {left > 0 && <TextAction className="no-print min-h-[44px] text-[16px]" onClick={showMore}>Show {Math.min(left, ROWS_AT_ONCE)} more</TextAction>}
+    </div>
+  );
+}
+
 const DEFAULT_TABLE_MIN_WIDTH_PX = 640;
 /** Narrower tables fit a phone without scrolling, so they carry no hint. */
 const MIN_COLUMNS_FOR_SCROLL_HINT = 4;
 
-export function DataTable<Row>({ caption, columns, rows, rowKey, mobile = "scroll", minWidth = DEFAULT_TABLE_MIN_WIDTH_PX, isRowEmphasised, defaultSort }: DataTableProps<Row>) {
+export function DataTable<Row>({ caption, columns, rows, rowKey, mobile = "scroll", minWidth = DEFAULT_TABLE_MIN_WIDTH_PX, isRowEmphasised, defaultSort, isLong = false }: DataTableProps<Row>) {
   const isStacked = mobile === "stack";
   const [sort, setSort] = useState<SortState | null>(defaultSort ?? null);
   // A table with no sortable column, or a sort on a column that is gone, shows its rows exactly as given.
   const sortedBy = sort === null ? undefined : columns.find((column) => column.key === sort.key && column.sortValue);
-  const shownRows = sort !== null && sortedBy?.sortValue ? sortRows(rows, sortedBy.sortValue, sort.direction) : rows;
+  const sortedRows = sort !== null && sortedBy?.sortValue ? sortRows(rows, sortedBy.sortValue, sort.direction) : rows;
+  const { shown, more } = useShowMore(sortedRows);
+  const shownRows = isLong ? shown : sortedRows;
   const table = (
     <table className={`ws-table text-sm ${isStacked ? "ws-table--stack" : ""}`} style={{ fontFamily: FONT_FAMILY.body, minWidth: isStacked ? undefined : minWidth }}>
       <caption className="sr-only">{caption}</caption>
@@ -538,7 +569,7 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, mobile = "scrol
       </tbody>
     </table>
   );
-  if (isStacked) return <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>{table}</div>;
+  if (isStacked) return <><div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>{table}</div>{isLong && more}</>;
   return (
     <div>
       {columns.length >= MIN_COLUMNS_FOR_SCROLL_HINT && (
@@ -547,6 +578,7 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, mobile = "scrol
         </p>
       )}
       <TableScroll label={caption}>{table}</TableScroll>
+      {isLong && more}
     </div>
   );
 }

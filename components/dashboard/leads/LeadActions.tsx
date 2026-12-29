@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { personOptions } from "../../../lib/agency/teamNames";
 import type { Lead } from "../../../lib/api/leads";
 import { isUnanswered } from "../../../lib/leads";
 import { Card, Notice, SecondaryButton } from "../cards";
@@ -47,7 +48,7 @@ function DeleteQuestion({ lead, isBusy, onDelete, onKeep }: { lead: Lead; isBusy
   );
 }
 
-function AssignForm({ lead, team, isBusy, onAssign }: { lead: Lead; team: LeadAccount["team"]; isBusy: boolean; onAssign: (memberId: string, name: string) => void }) {
+function AssignForm({ lead, team, teams = [], isBusy, onAssign }: Pick<LeadAccount, "team" | "teams"> & { lead: Lead; isBusy: boolean; onAssign: (memberId: string, name: string) => void }) {
   const [memberId, setMemberId] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const others = team.filter(({ id }) => id !== lead.holder?.id);
@@ -60,7 +61,7 @@ function AssignForm({ lead, team, isBusy, onAssign }: { lead: Lead; team: LeadAc
   return (
     <form noValidate onSubmit={(event) => { event.preventDefault(); if (!isBusy) submit(); }} className="flex flex-wrap items-end gap-3">
       <div className="w-full sm:w-72">
-        <SelectField label="Give this lead to" value={memberId} onChange={(value) => { setMemberId(value); setError(undefined); }} emptyLabel="Choose a person" options={others.map(({ id, name }) => ({ value: id, label: name }))} error={error} />
+        <SelectField label="Give this lead to" value={memberId} onChange={(value) => { setMemberId(value); setError(undefined); }} emptyLabel="Choose a person" options={personOptions(others, teams, ({ name, is_you: isYou }) => (isYou ? `${name} (you)` : name))} error={error} />
       </div>
       <SecondaryButton type="submit" size="md" isBusy={isBusy}>Give the lead</SecondaryButton>
     </form>
@@ -98,7 +99,7 @@ export default function LeadActions({ lead, account, run, onDone, onDeleted }: L
   return (
     <Card headingLevel={3} titleId="lead-manage" title="Manage this lead">
       <div className="flex flex-col gap-4">
-        {lead.can_assign && !isSpam && <AssignForm key={lead.holder?.id ?? "nobody"} lead={lead} team={account.managedTeam ?? account.team} isBusy={busy === "assign"} onAssign={(memberId, name) => void change("assign", (leads) => leads.assign(lead.id, memberId), () => onDone(`${name} has this lead now.`))} />}
+        {lead.can_assign && !isSpam && <AssignForm key={lead.holder?.id ?? "nobody"} lead={lead} team={account.managedTeam ?? account.team} teams={account.teams} isBusy={busy === "assign"} onAssign={(memberId, name) => void change("assign", (leads) => leads.assign(lead.id, memberId), () => onDone(`${name} has this lead now.`))} />}
         {isAsking
           ? <DeleteQuestion lead={lead} isBusy={busy === "delete"} onDelete={() => void remove()} onKeep={() => setIsAsking(false)} />
           : (

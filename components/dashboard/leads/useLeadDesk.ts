@@ -13,6 +13,7 @@ import { describeSyncError } from "../../../lib/agency/sharedSession";
 import { nameToPick, sharedNames } from "../../../lib/agency/teamNames";
 import { useAccountService } from "../../../lib/api/accountService";
 import { myTeam } from "../../../lib/agency/workScope";
+import type { AgencyTeam } from "../../../lib/api/agency";
 import { useLeads, useRereadLeads, useRereadNotifications } from "../../../lib/api/hooks";
 import { leadChanges, type LeadChanges } from "../../../lib/api/leads";
 import { SampleAnswersContext } from "../../../lib/api/sampleAnswers";
@@ -22,13 +23,23 @@ import { useWorkScope } from "../agency/useWorkScope";
 
 const MINUTE_MS = 60_000;
 
+/** One of the agency's people, by what to call them where they are picked from. */
+export interface LeadPerson {
+  id: string;
+  name: string;
+  team_id?: string | null;
+  is_you?: boolean;
+}
+
 export interface LeadAccount {
   /** Null for somebody who works in no agency. */
   agencyId: string | null;
   isOwner: boolean;
   /** The person's own id among the agency's people. */
   myId: string | null;
-  team: readonly { id: string; name: string }[];
+  team: readonly LeadPerson[];
+  /** The agency's teams or offices, for finding people under them. */
+  teams?: readonly AgencyTeam[];
   /** The agency keeps work apart, so a lead's client may be out of sight. */
   isApart?: boolean;
   /** For a manager, who hands out the leads of their own team there. */
@@ -42,12 +53,13 @@ export function useLeadAccount(): LeadAccount {
   if (sample !== null) return sample.account;
   if (!state?.agency) return { agencyId: null, isOwner: false, myId: null, team: [] };
   const shared = sharedNames(state.team);
-  const named = (people: typeof state.team): LeadAccount["team"] => people.map((person) => ({ id: person.id, name: nameToPick(person, shared) }));
+  const named = (people: typeof state.team): LeadAccount["team"] => people.map((person) => ({ id: person.id, name: nameToPick(person, shared), team_id: person.team_id, is_you: person.is_you }));
   return {
     agencyId: state.agency.id,
     isOwner: state.role === "owner",
     myId: state.team.find((person) => person.is_you)?.id ?? null,
     team: named(state.team),
+    teams: state.teams,
     isApart: scope !== null,
     managedTeam: scope === "team" ? named(myTeam(state.team)) : undefined,
   };

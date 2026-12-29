@@ -17,6 +17,8 @@ import { listingOfProperty, type ListingDetails } from "../../../lib/listings";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import PeopleFilter, { NothingChosen } from "../agency/PeopleFilter";
+import { usePeopleChoice } from "../agency/usePeopleChoice";
 import WaitingForAccount from "../agency/WaitingForAccount";
 import { Card } from "../cards";
 import DownloadCsv from "../DownloadCsv";
@@ -85,6 +87,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
   const { records } = useAgencyProperties();
   const { isLoading, isAccountUnavailable } = useWorkspace();
   const whoseWork = useWhoseWork();
+  const { name: choiceName, isShown } = usePeopleChoice();
   const desk = useListingDesk();
   const shelf = useDraftShelf();
   /** What was typed for a new listing and not saved, whichever client or property it was started for. */
@@ -98,6 +101,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
   const shouldFocusListing = useRef(false);
   const today = localDay(new Date());
   const { listings, clients, status } = desk;
+  const listed = listings.filter(({ id }) => isShown("listing", id));
   const chosen = listings.find((listing) => listing.id === chosenListingId) ?? null;
 
   // "Add a listing" was pressed on another page. Taken once, so the next visit opens on the list again.
@@ -149,7 +153,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
         <SectionHeader
           level="view"
           className=""
-          eyebrow={whoseWork}
+          eyebrow={choiceName ?? whoseWork}
           title="Pipeline"
           description="Every listing from first contact to closing, with its next task, list price and days on market."
           action={listings.length > 0 && !isAdding ? <div className="flex flex-wrap items-center gap-3"><DownloadCsv page="listings" hasRows onSaid={desk.say} /><PrimaryButton onClick={startAdding}>Add a listing</PrimaryButton></div> : undefined}
@@ -164,7 +168,9 @@ export default function ListingsView({ onNavigate }: PanelProps) {
         <>
           {isAdding && <AddListing key={draftName} draftName={draftName} desk={desk} today={today} onAdded={() => { shouldFocusListing.current = true; setIsAdding(false); }} onCancel={cancelAdding} />}
           {listings.length === 0 && !isAdding && <FirstListing onAdd={startAdding} />}
-          {listings.length > 0 && <ListingList listings={listings} clients={clients} records={records} isLoading={isLoading} isAccountUnavailable={isAccountUnavailable} today={today} filter={stageFilter} onFilter={setStageFilter} onOpen={open} />}
+          {listings.length > 0 && <PeopleFilter />}
+          {listings.length > 0 && listed.length === 0 && <Card><NothingChosen /></Card>}
+          {listed.length > 0 && <ListingList listings={listed} clients={clients} records={records} isLoading={isLoading} isAccountUnavailable={isAccountUnavailable} today={today} filter={stageFilter} onFilter={setStageFilter} onOpen={open} />}
           {!isAdding && <RecentWork today={today} onNavigate={onNavigate} />}
           <RecentlyDeleted kind="listing" onChanged={desk.clearStatus} />
         </>
