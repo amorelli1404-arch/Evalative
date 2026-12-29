@@ -146,7 +146,7 @@ test("a home's analysis starts from its own rent estimate, not from the sample's
   await page.goto("/dashboard?view=rental", { waitUntil: "load" });
   await expect(content(page).getByText(`${dollars(RENT)}/mo`).locator("visible=true").first()).toBeVisible();
   await expect(content(page).getByText("$2,400")).toHaveCount(0);
-  await expect(content(page).getByText("Looked up Dec 3, 2026").locator("visible=true").first()).toBeVisible();
+  await expect(content(page).getByText("Looked up Dec 3, 2026.").locator("visible=true").first()).toBeVisible();
   await expect(content(page).getByText("Dec 2, 2026")).toHaveCount(0);
 });
 

@@ -22,8 +22,9 @@ import type { PresentationStatus } from "./presentedValuation";
 import { REPORT_DISCLAIMER } from "./reportDocument";
 import { formatAsOf } from "./sourceMeta";
 import { valuationMarket } from "./valuationMarket";
+import { COUNTED, RATE_NAMES, adjustmentText, ratesText, unratedBy, type AdjustmentRates } from "./adjustmentRates";
 import { EVIDENCE_LEVELS, adjustedPrice, asPricingComparables, evidenceOf, evidenceReason, placeInRange, totalAdjustment, usedAsking, usedSales, valueRange, type Evidence, type ValueRange } from "./valuationRange";
-import type { ValuationComparable, ValuationContent } from "./valuations";
+import type { ValuationComparable, ValuationContent, ValuationProperty } from "./valuations";
 
 const CMA_DISCLAIMER = "This is a comparative market analysis prepared by a real estate agent. It is not an appraisal and was not made by a licensed appraiser.";
 
@@ -41,6 +42,11 @@ export interface ValuationPresentationInput {
   today: string;
   generatedOn: Date;
   isSample: boolean;
+  /**
+   * False for a private link, unless the agent switched it on: the mortgage payoff, the commission
+   * and what the client is left with are then not in the document at all.
+   */
+  hasNetProceeds?: boolean;
 }
 
 const dayText = (day: string | null): string => (day === null ? NOT_GIVEN : formatAsOf(day) ?? NOT_GIVEN);
@@ -68,23 +74,36 @@ const saleRow = (sale: ValuationComparable): string[] => [
   placeText(sale), dayText(sale.soldOn), orNotGiven(sale.sqft, whole), roomsText(sale), money(sale.price), signedMoney(totalAdjustment(sale)), money(adjustedPrice(sale)),
 ];
 
-function adjustmentsTable(sales: readonly ValuationComparable[]): PresentationTable[] {
+function adjustmentsTable(sales: readonly ValuationComparable[], { property, rates }: ValuationContent): PresentationTable[] {
   if (sales.every(({ adjustments }) => adjustments.length === 0)) return [];
+  const isUnknown = (sale: ValuationComparable): boolean => COUNTED.some((key) => unratedBy(key, [sale], property, rates).length > 0);
   // Every sale has its line, so one without adjustments is not taken for one that was forgotten.
-  const rows = sales.flatMap((sale) => (sale.adjustments.length === 0 ? [[sale.address, "No adjustment needed", "None"]] : sale.adjustments.map(({ amount, reason }) => [sale.address, reason, signedMoney(amount)])));
+  const rows = sales.flatMap((sale) => (sale.adjustments.length === 0 ? [[sale.address, isUnknown(sale) ? "Not adjusted, a figure is missing" : "No adjustment needed", "None"]] : sale.adjustments.map((entry) => [sale.address, adjustmentText(entry), signedMoney(entry.amount)])));
   return [{ caption: "What was adjusted, and why", columns: [text("Address"), text("Reason"), figure("Adjustment")], rows }];
 }
 
-function salesSection(sales: readonly ValuationComparable[], leftOutCount: number): PresentationSection {
+/** What the rates are, when at least one of the sales on the page was adjusted by one. */
+function ratesNote(sales: readonly ValuationComparable[], property: ValuationProperty, rates: AdjustmentRates | undefined): string[] {
+  const rated = sales.flatMap(({ adjustments }) => adjustments.filter(({ rate }) => rate !== undefined));
+  if (rates === undefined || rated.length === 0) return [];
+  const unknown = COUNTED.map((key) => ({ name: RATE_NAMES[key], homes: unratedBy(key, sales, property, rates) })).filter(({ homes }) => homes.length > 0);
+  return [
+    `Your agent used one rate for each kind of difference: ${ratesText(rates)}.${rated.some(({ exception }) => exception !== undefined) ? " Where an amount differs, the reason is beside it." : ""}`,
+    ...unknown.map(({ name, homes }) => `The rate for ${name} was not used for ${homes.map(({ address }) => address).join(", ")}, because a figure is missing.`),
+  ];
+}
+
+function salesSection(sales: readonly ValuationComparable[], leftOutCount: number, content: ValuationContent): PresentationSection {
   return {
     ...emptySection(1, "Comparable homes that sold"),
     tables: [
       { caption: "Each sale before and after adjustments", columns: [text("Address"), text("Sold on"), figure("Sq ft"), figure("Bed / bath"), figure("Sold for"), figure("Adjustments"), figure("Adjusted price")], rows: sales.map(saleRow) },
-      ...adjustmentsTable(sales),
+      ...adjustmentsTable(sales, content),
     ],
     notes: [
       ...(sales.every(({ adjustments }) => adjustments.length === 0) ? ["Your agent did not adjust any of these prices."] : []),
       "An adjustment allows for a difference between a sold home and yours. It is added where the sold home lacks something yours has, and taken off where it has something yours does not. The amounts are your agent's judgment.",
+      ...ratesNote(sales, content.property, content.rates),
       ...(leftOutCount > 0 ? [`Your agent looked at ${countOf(leftOutCount, "other home", "other homes")} and left ${leftOutCount === 1 ? "it" : "them"} out of the range.`] : []),
     ],
   };
@@ -147,14 +166,14 @@ function sourcesOf(homes: readonly ValuationComparable[], one: string, many: str
   });
 }
 
-function valuationSources({ content, status }: ValuationPresentationInput, marketSources: readonly string[]): string[] {
+function valuationSources({ content, status, hasNetProceeds = true }: ValuationPresentationInput, marketSources: readonly string[]): string[] {
   return [
     ...sourcesOf(usedSales(content), "home that sold", "homes that sold"),
     ...sourcesOf(usedAsking(content), "home for sale", "homes for sale"),
     ...marketSources,
     // A saved property may have come from a lookup, so the paper does not say the agent typed it.
     ...(content.propertyId === null ? [] : ["Property details: your agent's saved record of the property and your agent's own entries."]),
-    `${content.propertyId === null ? "Property details, adjustments" : "Adjustments"}, list prices and costs: entered by your agent. ${approvalText(status)}`,
+    `${content.propertyId === null ? "Property details, adjustments" : "Adjustments"}${hasNetProceeds ? ", list prices and costs" : " and list prices"}: entered by your agent. ${approvalText(status)}`,
   ];
 }
 
@@ -163,19 +182,20 @@ const factsOf = ({ property }: ValuationContent): string =>
 
 const FILE_KINDS = { approved: "listing-presentation", draft: "draft-listing-presentation", outdated: "out-of-date-listing-presentation" } as const;
 
-function sectionsOf(content: ValuationContent, evidence: Evidence, market: PresentationSection): PresentationSection[] {
+function sectionsOf(content: ValuationContent, evidence: Evidence, market: PresentationSection, hasNetProceeds: boolean): PresentationSection[] {
   const sales = usedSales(content);
   const asking = usedAsking(content);
   const options = optionsOf(content);
   const sale: PricedSale = { listing: { prices: content.prices, listPrice: null, costs: content.costs }, property: { livingAreaSqft: content.property.sqft }, comparables: asPricingComparables(sales) };
-  return [
-    salesSection(sales, content.comparables.filter(({ isIncluded }) => !isIncluded).length),
+  const sections = [
+    salesSection(sales, content.comparables.filter(({ isIncluded }) => !isIncluded).length, content),
     evidenceSection(evidence),
     pricesSection(sale, options),
-    { ...netSection(sale, options), number: 4 },
+    ...(hasNetProceeds ? [netSection(sale, options)] : []),
     { ...market, tables: competitionTable(asking), notes: [...market.notes, ...(asking.length === 0 ? [] : ["Asking prices are not sale prices, and they are not part of the value range."])] },
     nextStepsSection(content.nextSteps),
   ];
+  return sections.map((section, index) => ({ ...section, number: index + 1 }));
 }
 
 /** Null without a value range: there is nothing to show a client then. */
@@ -198,9 +218,16 @@ export function buildValuationPresentation(input: ValuationPresentationInput): P
     facts: factsOf(content),
     preparedFor: client === null || client.isUnnamed || client.name === "" ? null : client.name,
     ...preparer(branding, content.agent),
-    sections: sectionsOf(content, evidence, market.section),
+    sections: sectionsOf(content, evidence, market.section, input.hasNetProceeds ?? true),
     sources: valuationSources(input, market.sources),
     disclaimer: `${CMA_DISCLAIMER} ${REPORT_DISCLAIMER}`,
     gaps: [],
   };
+}
+
+/** The copy behind a private link: what the client reads, without the notes that are for the agent. */
+export function buildClientCopy(input: ValuationPresentationInput): PresentationDocument | null {
+  const document = buildValuationPresentation({ ...input, hasNetProceeds: input.hasNetProceeds ?? false });
+  if (document === null) return null;
+  return { ...document, gaps: [], sections: document.sections.map((section) => ({ ...section, screenNote: null })) };
 }

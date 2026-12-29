@@ -10,6 +10,7 @@
  */
 
 import { z } from "zod";
+import { MAX_KEPT } from "../keptLimit";
 import { isLocalId } from "../localPortfolio";
 
 const MAX_TEXT = 600;
@@ -116,8 +117,6 @@ export const homeSchema = z
   .refine((home) => (home.status === "own") === isLocalId(home.id))
   .transform((home) => (home.value !== null && (home.value.basis === "entered") !== (home.status === "own") ? { ...home, value: null } : home));
 
-const MAX_HOMES = 200;
-
 export const reportSchema = z.object({
   /** The signed-in account, so two people on one computer do not see each other's reports. Null signed out. */
   accountId: z.string().min(1).nullable(),
@@ -125,7 +124,7 @@ export const reportSchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   /** When the figures in it last changed. */
   updatedAt: isoDate,
-  homes: listOf(homeSchema, MAX_HOMES),
+  homes: listOf(homeSchema, MAX_KEPT),
 });
 
 export type HomeSnapshot = z.output<typeof homeSchema>;

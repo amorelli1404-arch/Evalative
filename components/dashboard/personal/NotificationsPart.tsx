@@ -135,7 +135,7 @@ export default function NotificationsPart({ saved, onStatus }: { saved: string |
       {channels.length > 1 && <p style={BODY}>Whatever you get another way is in the dashboard list too.</p>}
       {settings.email_available && (
         <p style={BODY}>
-          Emails go to {user?.primaryEmailAddress?.emailAddress ?? "the address of your account"}. They only say what kind of news there is. Names, addresses and prices stay in Evalative. Right after something happens you get at most one an hour, and the rest comes in one email a day.
+          Emails go to {user?.primaryEmailAddress?.emailAddress ?? "the address of your account"}. They only say what kind of news there is. Names, addresses and prices stay in Evalative. Right after something happens you get at most one an hour, and the rest comes in one email a day. Emails about new leads do not wait for that hour.
         </p>
       )}
       <ThisBrowser push={push} onStatus={onStatus} />

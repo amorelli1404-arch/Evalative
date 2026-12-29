@@ -8,6 +8,19 @@ const nextConfig = {
     // After replacing a photo under the same name, delete .next/cache/images on your own computer.
     minimumCacheTTL: 86400,
   },
+  async headers() {
+    return [
+      {
+        // A private link: its address is the key, so no search engine lists it, no other site is told it and nothing in between keeps the page.
+        source: "/r/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     const lead = (sources, destination, permanent) => sources.map((source) => ({ source, destination, permanent }));
     return [

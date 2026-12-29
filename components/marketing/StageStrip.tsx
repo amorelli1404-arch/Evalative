@@ -9,11 +9,11 @@
  * a <dl>, "Not an appraisal" and the link to the questions.
  */
 
-import { PLAN_LINE } from "../../lib/plan";
+import { PLAN_PRICE } from "../../lib/plan";
 
 /** In reading order. */
 const ITEMS: readonly { k: string; v: string }[] = [
-  { k: "Plan", v: PLAN_LINE },
+  { k: "Plan", v: `${PLAN_PRICE} a month, or custom pricing` },
   { k: "Shown here", v: "Sample valuation, made up" },
   { k: "Photo", v: "Los Angeles" },
 ];

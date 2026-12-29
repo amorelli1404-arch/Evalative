@@ -6,13 +6,14 @@
  * predicted: an opportunity never says that an owner wants to sell.
  *
  *   price      an active listing of its own has been on the market longer than
- *              the local median: review the price
+ *              the local median, or for the number of days the agency set:
+ *              review the price
  *   valuation  a lead or an appointment has no valuation: prepare one
  *   refresh    the valuation of an open listing is older than 90 days: refresh it
  *   ended      a listing in an imported file expired, was withdrawn or was
  *              cancelled in the last 12 months: review it
- *   past       homes near a past client's property sold, by the newest file
- *              with sales there: offer an updated valuation
+ *   past       there is a reason to get in touch with a past client
+ *              (lib/pastClients.ts)
  *
  * The order is that of the rules above, and within a rule the one that has
  * waited longest first. There are no scores.
@@ -27,26 +28,27 @@
  */
 
 import { formatChartValue } from "./chartScale";
-import { clientOfProperty, type Client } from "./clients";
+import type { Client } from "./clients";
 import { localDay } from "./followUps";
 import { isBeforeSigning, isOpenListing, priceReview, type Listing, type TypicalDays } from "./listings";
-import { OFF_STATUSES, areasOf, areasOfProperty, daysBefore, areaKey, homeKey, importsOf, mayBeHome, mayBeListed, monthsBefore, type MarketImport, type MarketRecord, type PropertyAddress } from "./marketRecords";
+import { OFF_STATUSES, daysBefore, homeKey, mayBeHome, mayBeListed, monthsBefore, type MarketRecord, type PropertyAddress } from "./marketRecords";
 import type { Assignee, OpportunityDecision } from "./opportunityDecisions";
+import { DEFAULT_CONTACT_EVERY_DAYS, DEFAULT_STALE_AFTER_DAYS, type OpportunitySettings } from "./opportunitySettings";
+import { RECENT_MONTHS, isKnownEvidence, joinKeys, pastClientReminders, type PastClientList, type Reminder } from "./pastClients";
 import { valuationForListing, valuationToOpen, type PresentedValuation } from "./presentedValuation";
 import type { PropertyRecord } from "./propertyRecords";
 import { formatAsOf } from "./sourceMeta";
+import { placeInRange, valueRange } from "./valuationRange";
 import type { Valuation } from "./valuations";
 
 export const REFRESH_AFTER_DAYS = 90;
-/** Sales and ended listings from longer ago say little about now. */
-const RECENT_MONTHS = 12;
 
 export const OPPORTUNITY_RULES = {
-  price: { label: "Review the price", rule: "Your active listing has been on the market longer than the local median." },
+  price: { label: "Review the price", rule: `Your active listing has been on the market longer than the local median, or for as many days as you set below (${DEFAULT_STALE_AFTER_DAYS} unless you change it).` },
   valuation: { label: "Prepare a valuation", rule: "A lead or an appointment has no valuation yet." },
   refresh: { label: "Refresh the valuation", rule: `The valuation of an open listing is more than ${REFRESH_AFTER_DAYS} days old.` },
   ended: { label: "Review an ended listing", rule: `A listing in your imported files expired, was withdrawn or was cancelled in the last ${RECENT_MONTHS} months.` },
-  past: { label: "Offer an updated valuation", rule: "Homes near a past client's property sold, according to the newest file you imported with sales there." },
+  past: { label: "Contact a past client", rule: `The anniversary of their purchase is near, homes close to theirs sold in the newest file you imported, or their home has an updated value. One reminder for each client, and none for ${DEFAULT_CONTACT_EVERY_DAYS} days after you contact them or dismiss it, unless you change that below.` },
 } as const;
 export type OpportunityKind = keyof typeof OPPORTUNITY_RULES;
 export const OPPORTUNITY_KINDS = Object.keys(OPPORTUNITY_RULES) as OpportunityKind[];
@@ -56,6 +58,7 @@ export type OpportunityTarget =
   | { kind: "listing"; id: string }
   | { kind: "valuation"; id: string }
   | { kind: "newValuation"; propertyId: string | null; clientId: string | null }
+  | { kind: "client"; id: string }
   | { kind: "market"; area: string };
 
 export interface Opportunity {
@@ -76,6 +79,8 @@ export interface Opportunity {
   since: string;
   /** Changes when the evidence does, so a dismissal of older evidence no longer counts. */
   evidenceKey: string;
+  /** For a past client: every reason by itself, and who the message is for. */
+  reminder?: Reminder;
 }
 
 export interface OpportunityInput {
@@ -85,6 +90,7 @@ export interface OpportunityInput {
   marketRecords: readonly MarketRecord[];
   recordOf: (propertyId: string | null) => PropertyRecord | null;
   typicalOf: (listing: Listing) => TypicalDays | null;
+  settings: Pick<OpportunitySettings, "contactEveryDays" | "staleAfterDays">;
   /** YYYY-MM-DD */
   today: string;
 }
@@ -95,6 +101,8 @@ export interface OpportunityList {
   forSaleElsewhere: string[];
   /** How many leads and appointments have no property on file, so they could not be checked. */
   uncheckedCount: number;
+  /** How many past clients were contacted too recently for a reminder. */
+  restingCount: number;
 }
 
 const dayText = (day: string): string => formatAsOf(day) ?? day;
@@ -131,19 +139,25 @@ const isUnchecked = (listing: Listing, { recordOf }: Library): boolean => isBefo
 const isLeftOut = (listing: Listing, library: Library): boolean => isUnchecked(listing, library) || isOpenElsewhere(listing, library);
 
 function priceItems(library: Library): Opportunity[] {
-  const { listings, typicalOf, today, titleOf, clientNameOf } = library;
+  const { listings, valuations, typicalOf, today, settings, titleOf, clientNameOf } = library;
   return listings.flatMap((listing): Opportunity[] => {
-    const review = priceReview(listing, typicalOf(listing), today);
+    const review = priceReview(listing, typicalOf(listing), today, settings.staleAfterDays);
     if (review.status !== "review" || listing.listedOn === null) return [];
-    const { days, typical } = review;
+    const { days, typical, isPastTypical, isStale } = review;
+    const presented = valuationForListing(valuations, listing);
+    const value = presented === null ? null : valueRange(presented.content);
+    const range = value?.status === "ok" ? value.range : null;
+    const pastDays = [...(isPastTypical && typical !== null ? [typical.days] : []), ...(isStale ? [settings.staleAfterDays] : [])];
+    const place = listing.listPrice === null || range === null ? "" : ` ${placeInRange(listing.listPrice, range)}, ${money(range.low)} to ${money(range.high)}.`;
     return [{
       id: `price:${listing.id}`, kind: "price", property: titleOf(listing), client: clientNameOf(listing),
-      reason: "Your listing has been on the market longer than is typical nearby.",
-      evidence: `${daysText(days)} on market. Local typical: ${daysText(typical.days)} (${typical.basis}).${listing.listPrice === null ? "" : ` List price ${money(listing.listPrice)}.`}`,
-      source: typical.kind === "entered" ? "Your listing" : "Your listing and the sales you imported", asOf: today,
+      reason: isPastTypical ? "Your listing has been on the market longer than is typical nearby." : `Your listing has been on the market for ${daysText(settings.staleAfterDays)} or more.`,
+      evidence: `${daysText(days)} on market. ${typical === null ? "The local median is not known." : `Local typical: ${daysText(typical.days)} (${typical.basis}).`}${listing.listPrice === null ? "" : ` List price ${money(listing.listPrice)}.`}${place}`,
+      source: typical === null || typical.kind === "entered" ? "Your listing" : "Your listing and the sales you imported", asOf: today,
       nextStep: "Review the price with your client.", target: { kind: "listing", id: listing.id },
-      since: daysAfter(listing.listedOn, typical.days),
-      evidenceKey: `${listing.listedOn}|${listing.listPrice}|${typical.version ?? typical.days}`,
+      since: daysAfter(listing.listedOn, Math.min(...pastDays)),
+      // Dismissed for its number of days alone, it comes back once it passes the local median.
+      evidenceKey: `${listing.listedOn}|${listing.listPrice}|${isPastTypical && typical !== null ? typical.version ?? typical.days : DAYS_ONLY.slice(1)}`,
     }];
   });
 }
@@ -219,71 +233,20 @@ function endedItems(library: Library): Opportunity[] {
   });
 }
 
-/** The properties of clients the agency has finished with, without the ones it sold for them or is selling now. */
-function pastHomes({ clients, listings }: Library): { client: Client; propertyId: string }[] {
-  const closedFor = new Set(listings.filter((listing) => !isOpenListing(listing)).map(({ clientId }) => clientId));
-  const listed = new Set(listings.map(({ propertyId }) => propertyId));
-  return clients
-    .filter((client) => client.stage === "closed" || closedFor.has(client.id))
-    .flatMap((client) => client.propertyIds.filter((id) => !listed.has(id) && clientOfProperty(clients, id)?.id === client.id).map((propertyId) => ({ client, propertyId })));
-}
-
-interface NearbySales {
-  file: MarketImport;
-  area: string;
-  sales: MarketRecord[];
-}
-
-/** What the newest file with recent sales around a property has there. "Recent" is counted from the day of the import, so it is the same tomorrow. */
-function nearbySales(property: PropertyRecord, sold: readonly MarketRecord[], files: readonly MarketImport[], today: string): NearbySales | null {
-  const areas = areasOfProperty(property, areasOf(sold));
-  const found = files.filter(({ importedOn }) => importedOn >= monthsBefore(today, RECENT_MONTHS)).flatMap((file) => areas.map((area): NearbySales => {
-    const oldest = monthsBefore(file.importedOn, RECENT_MONTHS);
-    return { file, area, sales: sold.filter((sale) => sale.importId === file.importId && areaKey(sale.area) === areaKey(area) && (sale.soldOn ?? "") >= oldest) };
-  }));
-  return found.find(({ sales }) => sales.length > 0) ?? null;
-}
-
-function pastItems(library: Library): Opportunity[] {
-  const { marketRecords, valuations, recordOf, isWithBroker, today } = library;
-  const sold = marketRecords.filter(({ kind }) => kind === "sold");
-  const files = importsOf(sold);
-  const oldest = monthsBefore(today, RECENT_MONTHS);
-  return pastHomes(library).flatMap(({ client, propertyId }): Opportunity[] => {
-    const property = recordOf(propertyId);
-    if (property === null || isWithBroker(property)) return [];
-    // Its own sale, to this client or by them, is no news about its value, whichever file has it.
-    if (sold.some((sale) => (sale.soldOn ?? "") >= oldest && mayBeHome(property, sale))) return [];
-    const near = nearbySales(property, sold, files, today);
-    if (near === null) return [];
-    const { file, area, sales } = near;
-    if (valuations.some((valuation) => valuation.propertyId === propertyId && dayOf(valuation.updatedAt) >= file.importedOn)) return [];
-    const latest = sales.map(({ soldOn }) => soldOn ?? "").sort()[sales.length - 1];
-    return [{
-      id: `past:${client.id}:${propertyId}`, kind: "past", property: property.title, client: client.name,
-      reason: "Homes near this past client's property have sold.",
-      evidence: `${sales.length} ${sales.length === 1 ? "home" : "homes"} sold in ${area}, the last on ${dayText(latest)}.`,
-      source: file.source, asOf: file.importedOn,
-      nextStep: "Offer your client an updated valuation.", target: { kind: "newValuation", propertyId, clientId: client.id },
-      since: file.importedOn,
-      evidenceKey: `${areaKey(area)}|${file.importId}`,
-    }];
-  });
-}
-
 /** Leads and past clients whose home a file has with a broker: named, so nobody wonders where they went. */
-function leftOut(library: Library): string[] {
-  const { listings, recordOf, isWithBroker, titleOf } = library;
-  const past = pastHomes(library).flatMap(({ propertyId }) => { const property = recordOf(propertyId); return property !== null && isWithBroker(property) ? [property.title] : []; });
-  return Array.from(new Set([...listings.filter((listing) => isOpenElsewhere(listing, library)).map(titleOf), ...past]));
+function leftOut(library: Library, { withBroker }: PastClientList): string[] {
+  const { listings, titleOf } = library;
+  return Array.from(new Set([...listings.filter((listing) => isOpenElsewhere(listing, library)).map(titleOf), ...withBroker]));
 }
 
 export function agencyOpportunities(input: OpportunityInput): OpportunityList {
   const library = libraryOf(input);
+  const past = pastClientReminders({ ...library, contactEveryDays: input.settings.contactEveryDays });
   const byAge = (items: Opportunity[]) => [...items].sort((a, b) => a.since.localeCompare(b.since) || a.property.localeCompare(b.property));
   return {
-    items: [priceItems, valuationItems, refreshItems, endedItems, pastItems].flatMap((rule) => byAge(rule(library))),
-    forSaleElsewhere: leftOut(library),
+    items: [...[priceItems, valuationItems, refreshItems, endedItems].map((rule) => rule(library)), past.items].flatMap(byAge),
+    forSaleElsewhere: leftOut(library, past),
+    restingCount: past.restingCount,
     uncheckedCount: input.listings.filter((listing) => isUnchecked(listing, library)).length,
   };
 }
@@ -294,11 +257,41 @@ export interface DecidedOpportunity extends Opportunity {
   isDismissed: boolean;
 }
 
+/** Ends the key of a price alert that is there for the number of days alone. */
+const DAYS_ONLY = "|days";
+
+/**
+ * What was decided about a past client's reminder. Before there was one for each client, there was one for each of their
+ * homes: those count together, and what was dismissed for one home says nothing about another.
+ */
+function decisionOn(item: Opportunity, decisions: readonly OpportunityDecision[], byId: ReadonlyMap<string, OpportunityDecision>): OpportunityDecision | undefined {
+  if (item.kind !== "past" || byId.has(item.id)) return byId.get(item.id);
+  // The list is in the order of the decisions, which tells two of one day apart.
+  const older = decisions.filter(({ id }) => id.startsWith(`${item.id}:`)).reverse().sort((a, b) => b.changedOn.localeCompare(a.changedOn));
+  if (older.length === 0) return undefined;
+  const dismissed = older.flatMap(({ dismissedKey }) => (dismissedKey === null ? [] : [dismissedKey]));
+  return {
+    id: item.id, title: older[0].title, changedOn: "",
+    assignee: older.find(({ assignee }) => assignee !== null)?.assignee ?? null,
+    isSaved: older.some(({ isSaved }) => isSaved),
+    dismissedKey: dismissed.length > 0 ? joinKeys(dismissed) : null,
+  };
+}
+
+/** A dismissed reminder counts as handled for as long as a contact does, whatever is new. */
+function isDismissedBy({ kind, evidenceKey, reminder }: Opportunity, decision: OpportunityDecision | undefined): boolean {
+  if (decision === undefined || decision.dismissedKey === null) return false;
+  // Dismissed as past the local median: that the median is gone since is no new reason to look.
+  if (kind === "price" && evidenceKey.endsWith(DAYS_ONLY) && decision.dismissedKey.startsWith(evidenceKey.slice(0, -DAYS_ONLY.length + 1))) return true;
+  if (reminder === undefined) return decision.dismissedKey === evidenceKey;
+  return decision.changedOn > reminder.quietSince || isKnownEvidence(evidenceKey, decision.dismissedKey);
+}
+
 /** The opportunities with what was decided about them. A dismissal of other evidence no longer counts. */
 export function withDecisions(items: readonly Opportunity[], decisions: readonly OpportunityDecision[]): DecidedOpportunity[] {
   const byId = new Map(decisions.map((decision) => [decision.id, decision]));
   return items.map((item) => {
-    const decision = byId.get(item.id);
-    return { ...item, assignee: decision?.assignee ?? null, isSaved: decision?.isSaved ?? false, isDismissed: decision !== undefined && decision.dismissedKey === item.evidenceKey };
+    const decision = decisionOn(item, decisions, byId);
+    return { ...item, assignee: decision?.assignee ?? null, isSaved: decision?.isSaved ?? false, isDismissed: isDismissedBy(item, decision) };
   });
 }

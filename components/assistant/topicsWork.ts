@@ -45,6 +45,18 @@ export const WORK: readonly Topic[] = [
     next: ["what-is-due-today", "import-sales", "market-figures"],
   },
   {
+    id: "leads",
+    group: "work",
+    question: "How do leads work?",
+    asks: ["leads", "new lead", "website form", "contact form on my website", "who gets a new lead", "lead routing", "unanswered lead", "how fast do my agents answer", "record first contact"],
+    answer: [
+      "Somebody who writes through the form on your website becomes a lead under Pipeline. It goes to one agent, with a time to answer. If nobody records a call, an email or a meeting in time, it goes to the next agent. After ten agents, or when none is left, the owners are told.",
+      "Leads need your agency's workspace. An owner sets them up in Settings.",
+    ],
+    links: [{ label: "Open Leads", view: "leads" }],
+    next: ["agency-workspace", "clients-and-listings", "does-it-send-anything"],
+  },
+  {
     id: "can-i-track-more-than-one-home",
     group: "work",
     question: "Can I compare properties?",
@@ -58,7 +70,7 @@ export const WORK: readonly Topic[] = [
     group: "work",
     question: "Does Evalative send anything to my clients?",
     asks: ["do you email my clients", "send a report to my client", "will my client get an email", "alerts", "notifications", "email me", "price alerts", "do you contact my clients"],
-    answer: ["No. You print a report or save it as a PDF, and hand it over yourself. Notifications are for you and your team only: the bell at the top of the dashboard lists them."],
+    answer: ["Not to your clients. You print a report, save it as a PDF or copy a private link to the presentation, and pass it on yourself. The one exception is the automatic reply to somebody who writes through your website form, once an owner has approved its text. Notifications are for you and your team only."],
     links: [{ label: "Open the presentation", view: "presentation" }],
     next: ["client-update", "can-i-export-a-report"],
   },

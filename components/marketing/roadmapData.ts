@@ -5,7 +5,7 @@
  * what is still to come.
  */
 
-import { PLAN_LINE, PLAN_NAME } from "../../lib/plan";
+import { PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_NAME } from "../../lib/plan";
 
 /**
  * Year shown in the footer copyright. A constant, not new Date(): the
@@ -20,7 +20,7 @@ const UPDATED = "Dec 2026";
 export const SITE_FACTS: { k: string; v: string }[] = [
   { k: "Where", v: "United States" },
   { k: "For", v: "Real estate agencies" },
-  { k: PLAN_NAME, v: PLAN_LINE }, // third: footer.css gives it the width of two
+  { k: PLAN_NAME, v: `${PLAN_LINE}. ${PLAN_CUSTOM_LINE}` }, // third: footer.css gives it the width of two
   { k: "Sample dashboard", v: "Open to everyone, no account needed" },
   { k: "Updated", v: UPDATED },
 ];

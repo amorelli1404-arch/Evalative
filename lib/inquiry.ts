@@ -32,7 +32,7 @@ export const INQUIRY_FIELDS: readonly InquiryField[] = [
   { name: "company", label: "Agency name", control: "text", autoComplete: "organization", whenEmpty: "Enter your agency's name." },
   {
     name: "teamSize", label: "Number of agents", control: "select", whenEmpty: "Choose how many agents you have.",
-    options: ["Just me", "2 to 5", "6 to 10", "More than 10"],
+    options: ["Just me", "2 to 5", "6 to 10", "11 to 50", "51 to 200", "More than 200"],
   },
   { name: "message", label: "What would you like to see?", control: "textarea", isOptional: true },
 ];

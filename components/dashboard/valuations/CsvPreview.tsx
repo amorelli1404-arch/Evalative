@@ -27,15 +27,21 @@ type Filter = RowStatus | "all";
 export type PreviewHome = Pick<NewComparable, "price" | "soldOn" | "sqft"> & Pick<NewMarketRecord, "kind" | "offStatus">;
 const statusText = ({ kind, offStatus }: PreviewHome): string => (kind === "sold" ? "Sold" : kind === "held" ? "Under contract or not yet for sale" : offStatus === undefined ? "For sale" : OFF_STATUSES[offStatus]);
 
-interface CsvPreviewProps<Home extends PreviewHome> {
+interface RowsPreviewProps<Home> {
   rows: readonly CheckedRow<Home>[];
   /** The line numbers that will be added. */
   chosen: readonly number[];
   onChoose: (lines: number[]) => void;
-  /** Columns of this kind of import, after the shared ones. */
-  extraColumns?: readonly DataTableColumn<CheckedRow<Home>>[];
+  /** What this kind of import reads of a row, after the address and the result. */
+  dataColumns: readonly DataTableColumn<CheckedRow<Home>>[];
   /** False where counting a home twice would be wrong. */
   canAddDuplicates?: boolean;
+  duplicateNote?: string;
+}
+
+interface CsvPreviewProps<Home extends PreviewHome> extends Omit<RowsPreviewProps<Home>, "dataColumns" | "duplicateNote"> {
+  /** Columns of this kind of import, after the shared ones. */
+  extraColumns?: readonly DataTableColumn<CheckedRow<Home>>[];
 }
 
 function Result({ row }: { row: Pick<CheckedRow, "status" | "notes"> }) {
@@ -47,7 +53,7 @@ function Result({ row }: { row: Pick<CheckedRow, "status" | "notes"> }) {
   );
 }
 
-const columnsFor = <Home extends PreviewHome>(chosen: readonly number[], canAddDuplicates: boolean, onToggle: (line: number) => void): DataTableColumn<CheckedRow<Home>>[] => [
+const columnsFor = <Home,>(chosen: readonly number[], canAddDuplicates: boolean, onToggle: (line: number) => void): DataTableColumn<CheckedRow<Home>>[] => [
   {
     key: "address", label: "Home", isRowHeader: true, minWidth: 190,
     cell: ({ line, address, comparable, status }) => (
@@ -59,13 +65,16 @@ const columnsFor = <Home extends PreviewHome>(chosen: readonly number[], canAddD
   },
   { key: "line", label: "Row", isNumeric: true, cell: ({ line }) => line },
   { key: "result", label: "Result", minWidth: 180, cell: (row) => <Result row={row} /> },
+];
+
+const homeColumns = <Home extends PreviewHome>(): DataTableColumn<CheckedRow<Home>>[] => [
   { key: "kind", label: "Status", cell: ({ comparable }) => (comparable === null ? "Not read" : statusText(comparable)) },
   { key: "price", label: "Price", isNumeric: true, color: COLORS.ink, cell: ({ comparable }) => (comparable === null ? "Not read" : formatCurrency(comparable.price)) },
   { key: "soldOn", label: "Sale date", cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.soldOn !== null ? dayText(comparable.soldOn) : comparable.kind === "sold" ? "Not given" : "Not sold") },
   { key: "sqft", label: "Size", isNumeric: true, cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.sqft === null ? "Not given" : sqftText(comparable.sqft)) },
 ];
 
-export default function CsvPreview<Home extends PreviewHome>({ rows, chosen, onChoose, extraColumns = [], canAddDuplicates = true }: CsvPreviewProps<Home>) {
+export function RowsPreview<Home>({ rows, chosen, onChoose, dataColumns, canAddDuplicates = true, duplicateNote }: RowsPreviewProps<Home>) {
   const [filter, setFilter] = useState<Filter>("all");
   const countOf = (status: RowStatus) => rows.filter((row) => row.status === status).length;
   const filters: { key: Filter; label: string; count: number }[] = [{ key: "all", label: "All rows", count: rows.length }, ...STATUS_KEYS.map((key) => ({ key, label: STATUS[key].label, count: countOf(key) }))];
@@ -83,10 +92,14 @@ export default function CsvPreview<Home extends PreviewHome>({ rows, chosen, onC
       </div>
       {shown.length === 0 ? <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>No rows here.</p> : (
         <div role="region" aria-label="Rows of the file" tabIndex={0} className="min-w-0 overflow-auto ws-scroll" style={{ maxHeight: 520 }}>
-          <DataTable caption="Rows of the file" mobile="stack" columns={[...columnsFor<Home>(chosen, canAddDuplicates, toggle), ...extraColumns]} rows={[...shown]} rowKey={(row) => String(row.line)} />
+          <DataTable caption="Rows of the file" mobile="stack" columns={[...columnsFor<Home>(chosen, canAddDuplicates, toggle), ...dataColumns]} rows={[...shown]} rowKey={(row) => String(row.line)} />
         </div>
       )}
-      <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{canAddDuplicates ? "A duplicate has the address of a home that is there already. Tick it to add it anyway." : "A duplicate is not added, so no sale counts twice."}</p>
+      <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{duplicateNote ?? (canAddDuplicates ? "A duplicate has the address of a home that is there already. Tick it to add it anyway." : "A duplicate is not added, so no sale counts twice.")}</p>
     </div>
   );
+}
+
+export default function CsvPreview<Home extends PreviewHome>({ extraColumns = [], ...rest }: CsvPreviewProps<Home>) {
+  return <RowsPreview {...rest} dataColumns={[...homeColumns<Home>(), ...extraColumns]} />;
 }

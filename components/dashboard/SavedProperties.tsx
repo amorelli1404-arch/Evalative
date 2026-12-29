@@ -250,7 +250,7 @@ export default function SavedProperties() {
       </div>
       <p className="mb-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         Saves {formatCurrency(assumptions.homeValue)} at {formatCurrency(assumptions.monthlyRent)}/mo rent and every other figure now in the workspace.
-        {isFull ? ` Up to ${MAX_LOCAL_PROPERTIES} properties can be kept; remove one to add another.` : ""}
+        {isFull ? ` You can keep up to ${MAX_LOCAL_PROPERTIES} typed-in properties. Remove one to add another.` : ""}
       </p>
       {formError && <p role="alert" className="mb-4" style={{ ...TYPE.caption, color: COLORS.clay }}>{formError}</p>}
 

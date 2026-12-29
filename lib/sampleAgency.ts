@@ -2,7 +2,8 @@
  * lib/sampleAgency.ts
  *
  * A made-up agency for the public demo: its clients, properties, listings,
- * comparables, valuations and market records. Every name, address and figure is invented, and the
+ * comparables, valuations and market records. Its leads and closed deals are in
+ * sampleLeads.ts and sampleProfit.ts. Every name, address and figure is invented, and the
  * banner above the sample dashboard (SampleNote.tsx) says so. They are never written to storage and
  * never mixed with a real client or listing.
  *
@@ -11,6 +12,7 @@
  * ever suggested, not even in a sample.
  */
 
+import { withFeature, withRates, type AdjustmentRates, type FeatureRate } from "./adjustmentRates";
 import type { ReportBranding } from "./api/client";
 import type { AgencyRecords } from "./agencyRepository";
 import type { Client } from "./clients";
@@ -19,7 +21,7 @@ import { NO_PRICES, type Listing, type TypicalDays } from "./listings";
 import { EMPTY_COSTS } from "./netSheet";
 import { median, type PricingComparable } from "./pricingStrategy";
 import type { PropertyRecord } from "./propertyRecords";
-import { DEFAULT_NEXT_STEPS, type Valuation, type ValuationComparable } from "./valuations";
+import { DEFAULT_NEXT_STEPS, type Valuation, type ValuationComparable, type ValuationProperty } from "./valuations";
 
 const SAMPLE_PREFIX = "sample-";
 export const isSampleId = (id: string | null | undefined): boolean => typeof id === "string" && id.startsWith(SAMPLE_PREFIX);
@@ -97,22 +99,27 @@ export function sampleTypicalDays(propertyId: string): TypicalDays | null {
   return days === null ? null : { days, basis: `median of ${comparables.length} sample homes`, kind: "sample" };
 }
 
-/** A made-up sale: price, square feet, bedrooms, bathrooms, miles away, days since it sold, and what was adjusted. */
-type SampleSale = readonly [address: string, price: number, sqft: number, beds: number, baths: number, miles: number, daysAgo: number, adjustments: readonly (readonly [amount: number, reason: string])[]];
+/** One made-up rate for each difference, the same for every sale. */
+const PORCH = { id: "porch", name: "Covered porch", amount: 4_000 };
+const KITCHEN = { id: "kitchen", name: "Remodeled kitchen", amount: 6_000 };
+const SAMPLE_RATES: AdjustmentRates = { sqft: 50, bedroom: 5_000, bathroom: 18_000, features: [PORCH, KITCHEN] };
+
+/** A made-up sale: price, square feet, bedrooms, bathrooms, miles away, days since it sold, and a feature only one of the two homes has. */
+type SampleSale = readonly [address: string, price: number, sqft: number, beds: number, baths: number, miles: number, daysAgo: number, feature?: FeatureRate, hasIt?: boolean];
 
 const SAMPLE_SALES: readonly SampleSale[] = [
-  ["11 Sample Lane", 418_000, 1860, 3, 2, 0.1, 38, [[4_000, "No covered porch"]]],
-  ["94 Specimen Street", 436_500, 1980, 3, 2.5, 0.3, 71, [[-9_000, "Extra half bath"], [-3_500, "80 more sq ft"]]],
-  ["5 Mockingbird Close", 409_000, 1790, 3, 2, 0.4, 96, [[8_000, "110 fewer sq ft"]]],
-  ["230 Model Drive", 442_000, 2010, 4, 2, 0.6, 124, [[-12_000, "Remodeled kitchen"]]],
-  ["62 Pretend Avenue", 421_500, 1905, 3, 2, 0.5, 158, []],
+  ["11 Sample Lane", 418_000, 1860, 3, 2, 0.1, 38, PORCH, false],
+  ["94 Specimen Street", 436_500, 1980, 3, 2.5, 0.3, 71],
+  ["5 Mockingbird Close", 409_000, 1790, 3, 2, 0.4, 96],
+  ["230 Model Drive", 442_000, 2010, 4, 2, 0.6, 124, KITCHEN, true],
+  ["62 Pretend Avenue", 421_500, 1900, 3, 2, 0.5, 158],
 ];
 const SAMPLE_SOURCE = "Sample MLS export";
 
 function sampleSales(day: (offset: number) => string): ValuationComparable[] {
-  const sales = SAMPLE_SALES.map(([address, price, sqft, bedrooms, bathrooms, distanceMiles, daysAgo, adjustments], index): ValuationComparable => ({
+  const sales = SAMPLE_SALES.map(([address, price, sqft, bedrooms, bathrooms, distanceMiles, daysAgo, feature, hasIt = false], index): ValuationComparable => ({
     id: `sample-sale-${index + 1}`, address, kind: "sold", price, soldOn: day(-daysAgo), sqft, bedrooms, bathrooms, distanceMiles, source: SAMPLE_SOURCE, isIncluded: true, leftOutReason: "",
-    adjustments: adjustments.map(([amount, reason], at) => ({ id: `sample-adjustment-${index + 1}-${at + 1}`, amount, reason })),
+    adjustments: feature === undefined ? [] : withFeature({ adjustments: [] }, feature, hasIt),
   }));
   const other: Pick<ValuationComparable, "bedrooms" | "bathrooms" | "source" | "adjustments"> = { bedrooms: 3, bathrooms: 2, source: SAMPLE_SOURCE, adjustments: [] };
   return [
@@ -129,7 +136,7 @@ const SAMPLE_MARKET: readonly (readonly [address: string, area: string, price: n
   ["94 Specimen Street", "Sampleton", 436_500, 1980, 71, 26],
   ["5 Mockingbird Close", "Sampleton", 409_000, 1790, 96, 31],
   ["230 Model Drive", "Sampleton", 442_000, 2010, 124, 17],
-  ["62 Pretend Avenue", "Sampleton", 421_500, 1905, 158, 24],
+  ["62 Pretend Avenue", "Sampleton", 421_500, 1900, 158, 24],
   ["77 Demo Avenue", "Sampleton", 289_000, 1150, 44, 22],
   ["19 Trial Court", "Sampleton", 301_500, 1220, 83, 28],
   ["8 Fictional Way", "Sampleton", 512_000, 2650, 52, 41],
@@ -165,12 +172,19 @@ function sampleListPrices(price: number, index: number): Pick<MarketRecord, "lis
   return { listPrice, originalPrice: index % 3 === 0 ? toHundreds(listPrice * 1.03) : listPrice };
 }
 
+/** Two bedrooms in the small ones; a home that is a comparable too has the rooms it has there. */
+function sampleRooms(address: string, sqft: number): Pick<MarketRecord, "bedrooms" | "bathrooms"> {
+  const sale = SAMPLE_SALES.find(([sold]) => sold === address);
+  if (sale !== undefined) return { bedrooms: sale[3], bathrooms: sale[4] };
+  return sqft < 1_500 ? { bedrooms: 2, bathrooms: 1 } : { bedrooms: 3, bathrooms: 2 };
+}
+
 function sampleMarket(day: (offset: number) => string): MarketRecord[] {
   const now = { source: SAMPLE_SOURCE, importId: "sample-import-2", importedOn: day(0) };
   const before = { source: SAMPLE_SOURCE, importId: "sample-import-1", importedOn: day(-SAMPLE_FILE_GAP_DAYS) };
   return [
     ...SAMPLE_MARKET.map(([address, area, price, sqft, daysAgo, daysOnMarket], index): MarketRecord => ({
-      ...(daysAgo < SAMPLE_FILE_GAP_DAYS ? now : before), id: `sample-market-${index + 1}`, address, area, kind: "sold", price, soldOn: day(-daysAgo), sqft, daysOnMarket, ...sampleListPrices(price, index),
+      ...(daysAgo < SAMPLE_FILE_GAP_DAYS ? now : before), id: `sample-market-${index + 1}`, address, area, kind: "sold", price, soldOn: day(-daysAgo), sqft, daysOnMarket, ...sampleRooms(address, sqft), ...sampleListPrices(price, index),
     })),
     ...SAMPLE_ACTIVE.map(([address, area, price, sqft, daysOnMarket, previousPrice], index): MarketRecord => ({
       ...now, id: `sample-active-${index + 1}`, address, area, kind: "asking", price, soldOn: null, sqft, daysOnMarket, ...(previousPrice !== undefined && { previousPrice }),
@@ -180,6 +194,12 @@ function sampleMarket(day: (offset: number) => string): MarketRecord[] {
 }
 
 const MS_PER_DAY = 86_400_000;
+
+/** The day a past client bought, so that its anniversary is a few days away. */
+const ANNIVERSARY_YEARS = 3;
+const boughtOn = (anniversary: string): string => `${Number(anniversary.slice(0, 4)) - ANNIVERSARY_YEARS}${anniversary.slice(4).replace("-02-29", "-02-28")}`;
+
+const homeOf = (home: SampleProperty): ValuationProperty => ({ address: home.title, locality: "Sampleton", sqft: home.sqft, bedrooms: home.beds, bathrooms: home.baths, yearBuilt: null });
 
 /** The sample agency as it stands on `today` (YYYY-MM-DD). */
 export function sampleAgency(today: string): AgencyRecords {
@@ -192,20 +212,25 @@ export function sampleAgency(today: string): AgencyRecords {
     id: `sample-listing-${key}`, agent: SAMPLE_AGENT, nextTask: "", nextTaskOn: null, notes: "", appointmentOn: null, signedOn: null, listedOn: null, closesOn: null,
     prices: NO_PRICES, costs: EMPTY_COSTS, comparables: [], typicalDaysEntered: null, presentation: "none", presentationOn: null, addedAt: at(-30), updatedAt: at(-key), ...rest,
   });
-  const valuation = (key: number, home: SampleProperty, rest: Pick<Valuation, "clientId" | "comparables" | "prices" | "recommended" | "costs" | "step">): Valuation => ({
+  const valuation = (key: number, home: SampleProperty, rest: Pick<Valuation, "clientId" | "comparables" | "prices" | "recommended" | "costs" | "step"> & Pick<Valuation, "rates">): Valuation => ({
     id: `sample-valuation-${key}`, propertyId: home.id, agent: SAMPLE_AGENT, hasDataRights: true, furthestStep: rest.step, nextSteps: [...DEFAULT_NEXT_STEPS], approval: null, approvedOn: null, addedAt: at(-9), updatedAt: at(-key),
-    property: { address: home.title, locality: "Sampleton", sqft: home.sqft, bedrooms: home.beds, bathrooms: home.baths, yearBuilt: null }, ...rest,
+    property: homeOf(home), ...rest,
   });
   const sales = sampleSales(day);
   return {
     decisions: [],
     watchedAreas: [],
+    opportunitySettings: [],
     marketRecords: sampleMarket(day),
     clients: [
       client(1, { name: "Jordan Avery", goal: "sell", stage: "working", nextStep: "Review the three prices together", nextStepOn: day(0), propertyIds: [ANALYZABLE_SAMPLE_ID], notes: "Would like to close before the new school year." }),
       client(2, { name: "Priya Cole", goal: "sell", stage: "working", nextStep: "Call about the list price", nextStepOn: day(-2), propertyIds: ["sample-property-2"], notes: "" }),
       client(3, { name: "Marcus Bell", goal: "buy", stage: "new", nextStep: "Send three properties that fit their list", nextStepOn: day(3), propertyIds: [], notes: "" }),
       client(4, { name: "Elena Ruiz", goal: "invest", stage: "working", nextStep: "", nextStepOn: null, propertyIds: ["sample-property-3", "sample-property-4"], notes: "Compares cap rate first." }),
+      {
+        ...client(5, { name: "Taylor Quinn", goal: "buy", stage: "closed", nextStep: "", nextStepOn: null, propertyIds: [], notes: "Bought their first home with us." }),
+        pastDeals: [{ id: "sample-past-deal-1", address: "26 Mockingbird Close", locality: "Sampleton", closedOn: boughtOn(day(4)), agent: SAMPLE_AGENT }],
+      },
     ],
     listings: [
       listing(1, { propertyId: ANALYZABLE_SAMPLE_ID, clientId: "sample-client-1", stage: "signed", listPrice: 425_000, nextTask: "Book the photographer", nextTaskOn: day(2), appointmentOn: day(-6), signedOn: day(-1), prices: { low: 409_000, middle: 425_000, high: 445_000 }, costs: { mortgagePayoff: 210_000, commissionPercent: null, closingCosts: 6_500, otherCosts: null }, presentation: "draft", presentationOn: day(-6), notes: "Side gate sticks. Lockbox on the front door." }),
@@ -214,7 +239,7 @@ export function sampleAgency(today: string): AgencyRecords {
       listing(4, { propertyId: "sample-property-4", clientId: "sample-client-4", stage: "lead", listPrice: null, nextTask: "Set the listing appointment" }),
     ],
     valuations: [
-      valuation(1, HOMES[0], { clientId: "sample-client-1", comparables: sales, prices: { low: 409_000, middle: 425_000, high: 445_000 }, recommended: "middle", costs: { mortgagePayoff: 210_000, commissionPercent: null, closingCosts: 6_500, otherCosts: null }, step: "proceeds" }),
+      valuation(1, HOMES[0], { clientId: "sample-client-1", comparables: withRates(sales, homeOf(HOMES[0]), SAMPLE_RATES), rates: SAMPLE_RATES, prices: { low: 409_000, middle: 425_000, high: 445_000 }, recommended: "middle", costs: { mortgagePayoff: 210_000, commissionPercent: null, closingCosts: 6_500, otherCosts: null }, step: "proceeds" }),
       valuation(2, HOMES[3], {
         clientId: "sample-client-4", prices: NO_PRICES, recommended: null, costs: EMPTY_COSTS, step: "comparables",
         comparables: [["77 Demo Avenue", 289_000, 1150, 44], ["19 Trial Court", 301_500, 1220, 83]].map(([address, price, sqft, daysAgo], index): ValuationComparable => ({

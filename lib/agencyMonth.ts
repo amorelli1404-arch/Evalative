@@ -13,9 +13,16 @@
  * What has no date, or one that cannot be right, is not put in a month; it
  * is counted apart and said.
  * Records that were removed count nowhere.
+ *
+ * And what the agency made, from the deals and costs its owners entered. That
+ * is the calculation of the Agent profit page (lib/profit/agentProfit.ts)
+ * over these two months; nothing is worked out again here.
  */
 
 import { isBeforeSigning, type Listing } from "./listings";
+import { profitBook, profitReport } from "./profit/agentProfit";
+import { periodOf } from "./profit/periods";
+import type { AgentRef, ProfitRecords } from "./profit/types";
 import type { Valuation } from "./valuations";
 
 export interface MonthCounts {
@@ -86,4 +93,29 @@ export function agencyMonth(listings: readonly Listing[], valuations: readonly V
       undatedPresentations: startedOnListing(listings, valuations).filter(({ presentationOn }) => presentationOn === null).length,
     },
   };
+}
+
+/** A month's agency profit in cents, and how much there is behind it. */
+export interface MonthProfit {
+  profit: number;
+  /** Deals with nothing missing: the ones in the amount. */
+  deals: number;
+  /** Deals that closed and are left out, because something is missing. */
+  incomplete: number;
+  /** Costs put down to agents that fell in the month. */
+  costs: number;
+}
+
+export interface AgencyMonthProfit {
+  now: MonthProfit;
+  before: MonthProfit;
+}
+
+export function agencyMonthProfit(records: ProfitRecords, team: readonly AgentRef[], today: string): AgencyMonthProfit {
+  const book = profitBook(records, team);
+  const monthAt = (steps: number): MonthProfit => {
+    const { profit, deals, incomplete, costDays } = profitReport(book, periodOf("month", today, steps), today);
+    return { profit, deals: deals.length, incomplete: incomplete.length, costs: costDays.length };
+  };
+  return { now: monthAt(0), before: monthAt(-1) };
 }

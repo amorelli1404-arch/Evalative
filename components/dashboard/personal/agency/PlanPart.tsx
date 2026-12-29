@@ -82,11 +82,11 @@ interface Wording {
   button: string | null;
 }
 
-function wordingOf(billing: AgencyBilling, seatLimit: number, isPaid: boolean, isReading: boolean): Wording {
+function wordingOf(billing: AgencyBilling, seatLimit: number | null, isPaid: boolean, isReading: boolean): Wording {
   const waiting = { text: isReading ? "Your payment is being confirmed." : "Your payment is not confirmed yet. Reload this page in a few minutes.", button: null };
   switch (billing.state) {
     case "confirming": return waiting;
-    case "none": return isPaid ? waiting : { text: `Evalative for Agencies, ${priceText(billing.price_cents)} a month, up to ${seatLimit} people.`, button: "Subscribe" };
+    case "none": return isPaid ? waiting : { text: `Evalative for Agencies, ${priceText(billing.price_cents)} a month, ${seatLimit === null ? "for any number of people" : `up to ${seatLimit} people`}.`, button: "Subscribe" };
     case "ended": return isPaid ? waiting : { text: `Your subscription ended${onDay(billing.ends_on, " on")}.`, button: "Subscribe again" };
     case "active": return { text: `Evalative for Agencies, ${priceText(billing.price_cents)} a month.${billing.renews_on ? ` Renews${onDay(billing.renews_on, " on")}.` : ""}`, button: "Manage or cancel" };
     case "payment_failed": return { text: `Your payment${onDay(billing.payment_failed_on, " on")} did not go through. Update your card. Your workspace keeps working.`, button: "Update card" };
@@ -120,7 +120,7 @@ function usePaymentPage() {
   return { open, isBusy, problem };
 }
 
-export default function PlanPart({ billing, seatLimit }: { billing: AgencyBilling; seatLimit: number }) {
+export default function PlanPart({ billing, seatLimit }: { billing: AgencyBilling; seatLimit: number | null }) {
   const { isPaid, isReading } = useReturn(billing.state);
   const { open, isBusy, problem } = usePaymentPage();
   const { text, button } = wordingOf(billing, seatLimit, isPaid, isReading);

@@ -1,0 +1,136 @@
+/* An agency's contact form (ContactForm.tsx). Plain and light: it stands inside other people's websites,
+   without the styles of the site itself (pages/_app.tsx). */
+
+body {
+  margin: 0;
+}
+.contact,
+.contact * {
+  box-sizing: border-box;
+}
+.contact :is(h1, p) {
+  margin: 0;
+}
+.contact {
+  --ink: #1a1a1a;
+  --soft: #595959;
+  --bad: #a3341a;
+  color-scheme: light;
+  min-height: 100vh;
+  border-top: 4px solid #1a1a1a; /* the agency's own color, when it has one */
+  background-color: #ffffff;
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.contact__in {
+  display: grid;
+  gap: 16px;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px 16px 24px;
+}
+.contact__title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.contact__title:focus {
+  outline: none; /* it takes the focus only to be read out */
+}
+.contact__text {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.contact__form {
+  display: grid;
+  gap: 14px;
+}
+.contact__field {
+  min-width: 0;
+}
+.contact__field label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.contact__field label > span {
+  font-weight: 400;
+  color: var(--soft);
+}
+.contact__field :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #767676;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: var(--ink);
+  font: inherit; /* 16px, or iOS zooms into the field */
+}
+.contact__field textarea {
+  resize: vertical;
+}
+.contact__field [aria-invalid] {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
+}
+.contact .contact__bad {
+  margin-top: 4px;
+  font-weight: 500;
+  color: var(--bad);
+}
+.contact__bad:empty {
+  display: none;
+}
+.contact button {
+  justify-self: start;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background-color: var(--ink);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.contact button:hover {
+  background-color: #3a3a3a;
+}
+.contact button[aria-disabled] {
+  opacity: 0.7;
+  cursor: default;
+}
+.contact a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.contact__unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 480px) {
+  .contact__in {
+    padding: 24px 24px 28px;
+  }
+  .contact__form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .contact__form > :not(.contact__field--email, .contact__field--phone) {
+    grid-column: 1 / -1;
+  }
+}

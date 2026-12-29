@@ -25,7 +25,7 @@ describe("the next task of a listing", () => {
 
   test("needs attention on its day, and not before", () => {
     const listings = addListing([], withTask, "l1", NOW);
-    const at = (today: string) => attentionList({ rows: [], clients: [], listings, valuations: [], followUps: [], recordOf: () => null, typicalOf: () => null, today }).items;
+    const at = (today: string) => attentionList({ rows: [], clients: [], listings, valuations: [], followUps: [], recordOf: () => null, typicalOf: () => null, staleAfterDays: 21, today }).items;
     expect(at(TODAY)).toMatchObject([{ kind: "listing", id: "l1", title: "Send the net sheet", flag: "Today" }]);
     expect(at("2026-12-26")).toEqual([]);
   });
@@ -33,7 +33,7 @@ describe("the next task of a listing", () => {
 
 test("the Dashboard dates its tasks and names a listing once, and Tasks keeps everything", () => {
   const listings = [...addListing([], { ...withTask, stage: "active", listedOn: "2026-11-01" }, "l1", NOW)].map((listing) => ({ ...listing, presentation: "draft" as const }));
-  const input = { rows: [], clients: [], listings, valuations: [], followUps: [], recordOf: () => null, typicalOf: () => ({ days: 20, basis: "median of 6 sales", kind: "records" as const }), today: TODAY };
+  const input = { rows: [], clients: [], listings, valuations: [], followUps: [], recordOf: () => null, typicalOf: () => ({ days: 20, basis: "median of 6 sales", kind: "records" as const }), staleAfterDays: 21, today: TODAY };
   const labels = (items: ReturnType<typeof dueItems>) => items.map((item) => (item.kind === "followUp" ? item.kind : item.label));
   expect(labels(dueItems(input))).toEqual(["Listing task"]);
   expect(labels(attentionList(input).items)).toEqual(["Listing task", "Listing to review", "Report in draft"]);

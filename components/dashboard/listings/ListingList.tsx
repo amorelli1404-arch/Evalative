@@ -4,19 +4,22 @@
  * components/dashboard/listings/ListingList.tsx
  *
  * Every listing in pipeline order, all of them or one stage. An active one
- * shows its days on market, marked once they pass the local typical figure.
+ * shows its days on market, marked once they pass the local typical figure or
+ * reach the day the agency set.
  */
 
 import type { Client } from "../../../lib/clients";
 import { dueState } from "../../../lib/followUps";
 import { LISTING_STAGES, LISTING_STAGE_KEYS, daysOnMarket, pipeline, priceReview, sortListings, type Listing, type StageFilter } from "../../../lib/listings";
+import { settingsOf } from "../../../lib/opportunitySettings";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
+import { useAgency } from "../agency/AgencyProvider";
 import NotChecked from "../agency/NotChecked";
 import { useTypicalDays } from "../agency/useListingMarket";
 import DueText from "../clients/DueText";
 import { COLORS, TYPE, alpha } from "../theme";
 import { DataTable, formatCurrency, type DataTableColumn } from "../ui";
-import { missingTitle } from "./listingText";
+import { daysText, missingTitle } from "./listingText";
 
 /** Where the focus returns to when the listing is closed again. */
 export const listingButtonId = (id: string): string => `listing-${id}`;
@@ -126,6 +129,7 @@ function clientName(listing: Listing, clients: readonly Client[]): string {
 
 export default function ListingList({ listings, clients, records, isLoading, isAccountUnavailable, today, filter, onFilter, onOpen }: ListingListProps) {
   const { typicalOf, isUnread, retry } = useTypicalDays(listings, records);
+  const { staleAfterDays } = settingsOf(useAgency().opportunitySettings);
   const rows = sortListings(listings)
     .filter((listing) => filter === "all" || listing.stage === filter)
     .map<Row>((listing) => {
@@ -136,7 +140,7 @@ export default function ListingList({ listings, clients, records, isLoading, isA
         locality: record?.locality ?? "",
         client: clientName(listing, clients),
         days: listing.stage === "active" ? daysOnMarket(listing, today) : null,
-        needsReview: priceReview(listing, typicalOf(listing), today).status === "review",
+        needsReview: priceReview(listing, typicalOf(listing), today, staleAfterDays).status === "review",
         today,
       };
     });
@@ -151,7 +155,7 @@ export default function ListingList({ listings, clients, records, isLoading, isA
         )}
       </div>
       <NotChecked titles={rows.filter((row) => isUnread(row.listing)).map((row) => row.title)} onRetry={retry} />
-      {rows.some((row) => row.needsReview) && <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>&quot;Review price&quot; marks an active listing that has been on the market longer than is typical for its area.</p>}
+      {rows.some((row) => row.needsReview) && <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>&quot;Review price&quot; marks an active listing that has been on the market longer than is typical for its area, or for {daysText(staleAfterDays)} or more.</p>}
     </div>
   );
 }

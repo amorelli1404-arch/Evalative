@@ -19,11 +19,11 @@ import { isStateCode } from "./kitchenRenovation/stateLabor";
 import { amount, asRecord, asText, isDay, price, tidy, type TypicalDays } from "./listings";
 import { median } from "./pricingStrategy";
 import { formatAsOf } from "./sourceMeta";
-import { MAX_ADDRESS_LENGTH, MAX_SOURCE_LENGTH, MAX_SQFT, addressKey } from "./valuations";
+import { MAX_ADDRESS_LENGTH, MAX_ROOMS, MAX_SOURCE_LENGTH, MAX_SQFT, addressKey } from "./valuations";
 
 /** Fewer homes than this and a median says more about them than about the area. */
 export const MIN_SAMPLE = 5;
-export const MAX_MARKET_RECORDS = 2000;
+export const MAX_MARKET_RECORDS = MAX_KEPT;
 export const MAX_AREA_LENGTH = 60;
 export const MAX_MARKET_DAYS = 10_000;
 /** How far back the local typical days on market looks. */
@@ -46,6 +46,9 @@ export interface NewMarketRecord {
   /** YYYY-MM-DD. Every sold home has one; a home for sale never does. */
   soldOn: string | null;
   sqft: number | null;
+  /** Only where the file has the columns. */
+  bedrooms?: number;
+  bathrooms?: number;
   /** For a home for sale, as it stood on the day of the import. */
   daysOnMarket: number | null;
   /** Where the file comes from, as the agent named it. */
@@ -377,10 +380,13 @@ function parseMarketRecord(raw: unknown): MarketRecord | null {
   const [listPrice, originalPrice, previousPrice] = [price(r.listPrice), price(r.originalPrice), price(r.previousPrice)];
   const offStatus = (Object.keys(OFF_STATUSES) as OffStatus[]).find((status) => status === r.offStatus);
   if (kind === "off" && offStatus === undefined) return null;
+  const [bedrooms, bathrooms] = [amount(r.bedrooms, MAX_ROOMS), amount(r.bathrooms, MAX_ROOMS)];
   const olderFiles = Array.isArray(r.olderFiles) ? r.olderFiles.filter((key): key is string => typeof key === "string" && key !== "").slice(-MAX_OLDER_FILES) : [];
   return {
     id, importId, importedOn: r.importedOn, address, area, kind, price: value, soldOn,
     sqft: amount(r.sqft, MAX_SQFT, 1), daysOnMarket: amount(r.daysOnMarket, MAX_MARKET_DAYS), source: tidy(asText(r.source), MAX_SOURCE_LENGTH),
+    ...(bedrooms !== null && { bedrooms }),
+    ...(bathrooms !== null && { bathrooms }),
     ...(kind === "sold" && listPrice !== null && { listPrice }),
     ...(originalPrice !== null && { originalPrice }),
     ...(kind === "asking" && previousPrice !== null && { previousPrice }),

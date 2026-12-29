@@ -15,7 +15,9 @@ import { checkMarketRows, fileKeyOf, guessMarketMapping } from "./marketImport";
 import { addMarketRecords, listPriceFigures, newImportId, parseMarketRecords, undoOf, withUndone, type MarketRecord } from "./marketRecords";
 import { EMPTY_COSTS } from "./netSheet";
 import { decide, isDecided } from "./opportunityDecisions";
+import { DEFAULT_SETTINGS } from "./opportunitySettings";
 import type { PropertyRecord } from "./propertyRecords";
+import { sampleAgency } from "./sampleAgency";
 import { changeValuation, addValuation, EMPTY_VALUATION_DETAILS, type Valuation } from "./valuations";
 
 const TODAY = "2026-12-27";
@@ -27,7 +29,7 @@ const HOMES = [property("p1", "1 Oak St"), property("p2", "2 Elm St")];
 const record = (change: Partial<MarketRecord>): MarketRecord => ({ id: "r1", importId: "one", importedOn: "2026-12-20", address: "9 Pine St", area: "02139", kind: "sold", price: 400_000, soldOn: "2026-12-10", sqft: 1500, daysOnMarket: 20, source: "Test MLS", ...change });
 
 const input = (change: Partial<OpportunityInput>): OpportunityInput => ({
-  listings: [], clients: [], valuations: [], marketRecords: [], today: TODAY,
+  listings: [], clients: [], valuations: [], marketRecords: [], today: TODAY, settings: DEFAULT_SETTINGS,
   recordOf: (id) => HOMES.find((home) => home.id === id) ?? null,
   typicalOf: () => ({ days: 20, basis: "median of 6 sales", kind: "records" }),
   ...change,
@@ -76,13 +78,13 @@ describe("opportunities", () => {
 
   test("a past client with new sales nearby, and one valued since or without sales nearby", () => {
     const past = { clients: [client({ stage: "closed" })], marketRecords: [record({})] };
-    expect(found(past)).toEqual(["past:c1:p1"]);
+    expect(found(past)).toEqual(["past:c1"]);
     expect(found({ ...past, marketRecords: [record({ area: "90210" })] })).toEqual([]);
     expect(found({ ...past, valuations: [valued("2026-12-21")] })).toEqual([]);
     expect(found({ ...past, clients: [client({ stage: "new" })] })).toEqual([]);
     // A newer file about another area takes nothing away, and a sale of the home itself counts whichever file has it.
     const elsewhere = record({ id: "r2", importId: "two", importedOn: "2026-12-26", area: "90210" });
-    expect(found({ ...past, marketRecords: [record({}), elsewhere] })).toEqual(["past:c1:p1"]);
+    expect(found({ ...past, marketRecords: [record({}), elsewhere] })).toEqual(["past:c1"]);
     expect(found({ ...past, marketRecords: [record({}), record({ id: "r3", importId: "old", importedOn: "2026-11-01", address: "1 Oak St", soldOn: "2026-10-05" })] })).toEqual([]);
   });
 
@@ -153,4 +155,12 @@ describe("the same file twice, and the next one", () => {
     const homes = checkMarketRows(table, { mapping: guessMarketMapping(table.headers), defaultKind: null, defaultArea: "", source: "Test MLS", existing: [], today: TODAY }).flatMap(({ comparable }) => comparable ?? []);
     expect(listPriceFigures(addMarketRecords([], homes, "import-1", TODAY), "02139", 12, TODAY)).toMatchObject({ saleToList: { value: 96 }, priceCuts: { cut: 0 } });
   });
+});
+
+test("the sample has a past client to remind and a listing to review, on any day", () => {
+  for (const today of [TODAY, "2028-02-25", "2027-07-01"]) {
+    const { items } = agencyOpportunities(input({ ...sampleAgency(today), today }));
+    expect(items.map(({ kind }) => kind), today).toEqual(expect.arrayContaining(["past", "price"]));
+    expect(items.find(({ kind }) => kind === "past")?.reminder?.clientName, today).toBe("Taylor Quinn");
+  }
 });

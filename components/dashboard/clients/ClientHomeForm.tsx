@@ -40,8 +40,8 @@ function isStored(propertyId: string): boolean {
 /** Files the new property where it belongs. Returns what went wrong, or null. */
 type OnAdded = (propertyId: string, name: string) => string | null;
 
-/** Keeps what was typed: the property, its figures and its details, or none of it. Returns what went wrong, or null. */
-function useAddTyped(onAdded: OnAdded) {
+/** Keeps what was typed: the property, its figures and its details, or none of it. Returns what went wrong, or null. A lead's property is added with it too. */
+export function useAddTyped(onAdded: OnAdded) {
   const portfolio = useLocalPortfolio();
   return (home: HomeDraft, draft: FiguresDraft): string | null => {
     const year = new Date().getFullYear();

@@ -64,10 +64,10 @@ export interface SelectOption {
 }
 
 /** `emptyLabel` is the choice that stands for nothing chosen; without it something always is. */
-export function SelectField({ label, hint, error, value, onChange, options, emptyLabel }: FieldProps & { options: readonly SelectOption[]; emptyLabel?: string }) {
+export function SelectField({ label, hint, error, isErrorAlert, value, onChange, options, emptyLabel }: FieldProps & { options: readonly SelectOption[]; emptyLabel?: string }) {
   const { id, control } = useFieldIds(hint, error);
   return (
-    <FieldFrame id={id} label={label} hint={hint} error={error}>
+    <FieldFrame id={id} label={label} hint={hint} error={error} isErrorAlert={isErrorAlert}>
       <select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
         {emptyLabel !== undefined && <option value="">{emptyLabel}</option>}
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}

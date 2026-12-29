@@ -16,6 +16,7 @@ import { clientsKey, parseClients, type Client } from "./clients";
 import { parseListings, type Listing } from "./listings";
 import { parseMarketRecords, type MarketRecord } from "./marketRecords";
 import { DECISIONS_NAME, WATCHED_AREAS_NAME, parseDecisions, parseWatchedAreas, type OpportunityDecision, type WatchedArea } from "./opportunityDecisions";
+import { SETTINGS_NAME, parseSettings, type OpportunitySettings } from "./opportunitySettings";
 import { parseValuations, type Valuation } from "./valuations";
 
 export interface AgencyRecords {
@@ -26,6 +27,8 @@ export interface AgencyRecords {
   /** What was decided about the opportunities: whose they are, which are saved or dismissed. */
   decisions: OpportunityDecision[];
   watchedAreas: WatchedArea[];
+  /** One record, once the agency has set anything. */
+  opportunitySettings: OpportunitySettings[];
 }
 
 export interface AgencyRepository {
@@ -37,6 +40,7 @@ export interface AgencyRepository {
   writeMarketRecords(accountId: string | null, records: readonly MarketRecord[]): boolean;
   writeDecisions(accountId: string | null, decisions: readonly OpportunityDecision[]): boolean;
   writeWatchedAreas(accountId: string | null, areas: readonly WatchedArea[]): boolean;
+  writeOpportunitySettings(accountId: string | null, settings: readonly OpportunitySettings[]): boolean;
   /** One client's income, debts and cash; a null client is a check for nobody in particular. */
   readAffordability(clientId: string | null): AffordabilityProfile;
   writeAffordability(clientId: string | null, profile: AffordabilityProfile): boolean;
@@ -50,6 +54,7 @@ export const listingsKey = (accountId: string | null): string => `evalative.list
 export const valuationsKey = (accountId: string | null): string => `evalative.valuations.v1:${encodeURIComponent(accountId ?? "guest")}`;
 export const marketRecordsKey = (accountId: string | null): string => `evalative.market.v1:${encodeURIComponent(accountId ?? "guest")}`;
 export const decisionsKey = (accountId: string | null): string => `${DECISIONS_NAME}:${encodeURIComponent(accountId ?? "guest")}`;
+export const settingsKey = (accountId: string | null): string => `${SETTINGS_NAME}:${encodeURIComponent(accountId ?? "guest")}`;
 export const watchedAreasKey = (accountId: string | null): string => `${WATCHED_AREAS_NAME}:${encodeURIComponent(accountId ?? "guest")}`;
 
 const readText = (key: string): string | null => {
@@ -78,6 +83,7 @@ export const browserAgencyRepository: AgencyRepository = {
     marketRecords: parseMarketRecords(readText(marketRecordsKey(accountId))),
     decisions: parseDecisions(readText(decisionsKey(accountId))),
     watchedAreas: parseWatchedAreas(readText(watchedAreasKey(accountId))),
+    opportunitySettings: parseSettings(readText(settingsKey(accountId))),
   }),
   writeClients: (accountId, clients) => writeJson(clientsKey(accountId), clients),
   writeListings: (accountId, listings) => writeJson(listingsKey(accountId), listings),
@@ -85,11 +91,12 @@ export const browserAgencyRepository: AgencyRepository = {
   writeMarketRecords: (accountId, records) => writeJson(marketRecordsKey(accountId), records),
   writeDecisions: (accountId, decisions) => writeJson(decisionsKey(accountId), decisions),
   writeWatchedAreas: (accountId, areas) => writeJson(watchedAreasKey(accountId), areas),
+  writeOpportunitySettings: (accountId, settings) => writeJson(settingsKey(accountId), settings),
   readAffordability: (clientId) => readProfile(workspaceStorage, clientId),
   writeAffordability: (clientId, profile) => writeProfile(workspaceStorage, profile, clientId),
   removeAffordability: (clientId) => removeProfile(workspaceStorage, clientId),
   subscribe: (accountId, onChange) => {
-    const keys = [clientsKey(accountId), listingsKey(accountId), valuationsKey(accountId), marketRecordsKey(accountId), decisionsKey(accountId), watchedAreasKey(accountId)];
+    const keys = [clientsKey(accountId), listingsKey(accountId), valuationsKey(accountId), marketRecordsKey(accountId), decisionsKey(accountId), watchedAreasKey(accountId), settingsKey(accountId)];
     return onStoredChange((key) => keys.includes(key), onChange);
   },
 };

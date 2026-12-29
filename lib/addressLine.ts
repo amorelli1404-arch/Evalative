@@ -32,6 +32,8 @@ const UNIT = /^(#|(apt|apartment|unit|suite|ste|bldg|building|floor|fl|lot|trail
 const STREET_WORDS = new Set(
   "aly alley ave avenue blvd boulevard cir circle ct court cv cove dr drive hwy highway ln lane loop pass path pike pkwy parkway pl place plz plaza rd road row run sq square st street ter terrace trl trail way".split(" "),
 );
+/** "123 Main St North": the end of the street, and no town. */
+const DIRECTION = /^(n|s|e|w|ne|nw|se|sw|north|south|east|west|northeast|northwest|southeast|southwest)\.?$/i;
 /** The longest city names have about this many words. */
 const MAX_CITY_WORDS = 4;
 
@@ -72,7 +74,8 @@ function suggestCity(text: string): Pick<AddressParts, "street" | "city"> {
   const words = text.split(" ");
   const last = words.reduce((found, word, index) => (index >= 2 && STREET_WORDS.has(word.toLowerCase().replace(/\.$/, "")) ? index : found), -1);
   const city = last < 0 ? [] : words.slice(last + 1);
-  if (city.length === 0 || city.length > MAX_CITY_WORDS || city.some(hasDigit)) return { street: text, city: "" };
+  const isStreetEnd = DIRECTION.test(city.join(" ")) || UNIT.test(city.join(" "));
+  if (city.length === 0 || city.length > MAX_CITY_WORDS || isStreetEnd || city.some(hasDigit)) return { street: text, city: "" };
   return { street: words.slice(0, last + 1).join(" "), city: city.join(" ") };
 }
 

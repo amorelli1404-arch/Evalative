@@ -49,11 +49,13 @@ interface AmountFieldProps {
   value: number | null;
   rule: AmountRule;
   hint?: ReactNode;
+  /** What applies when the field is cleared, shown in it again. */
+  emptyValue?: number;
   /** Saves the amount. Returns what went wrong, or null. */
   onCommit: (value: number | null) => string | null;
 }
 
-export function AmountField({ label, value, rule, hint, onCommit }: AmountFieldProps) {
+export function AmountField({ label, value, rule, hint, emptyValue, onCommit }: AmountFieldProps) {
   const [text, setText] = useState(() => amountText(value));
   const [shownValue, setShownValue] = useState(value);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -76,8 +78,9 @@ export function AmountField({ label, value, rule, hint, onCommit }: AmountFieldP
       setError(read.error);
       return;
     }
-    setText(amountText(read.value));
-    setError(read.value === value ? undefined : onCommit(read.value) ?? undefined);
+    const applied = read.value ?? emptyValue ?? null;
+    setText(amountText(applied));
+    setError(applied === value ? undefined : onCommit(read.value) ?? undefined);
   };
 
   return (

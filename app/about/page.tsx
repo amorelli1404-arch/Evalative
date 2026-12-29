@@ -13,7 +13,7 @@ import Seen from "../../components/marketing/page/about/Seen";
 import { StatusTag, buttonProps } from "../../components/marketing/ui";
 import { SAMPLE_PRICES, SAMPLE_VALUATION } from "../../lib/marketingValuation";
 import { HELP_STEPS } from "../../lib/helpGuide";
-import { BOOK_DEMO, PLAN_LINE, PLAN_MAX_AGENTS, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
+import { BOOK_DEMO, PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
 import { pageMetadata } from "../../lib/site";
 import "../../components/marketing/independence.css"; // .dusk, the photo behind the statement of how we earn
 import "../../components/marketing/page/about.css";
@@ -46,8 +46,8 @@ const PARTS: { title: string; body: string; href: string; link: string }[] = [
   { title: "Valuations", body: "From homes that sold nearby to a value range and three list prices, with what your client keeps at each one.", href: dashboardHref("valuations"), link: "Open Valuations" },
   { title: "Opportunities", body: "What you could act on next: a listing that has been on the market too long, a lead without a valuation, sales near a past client.", href: dashboardHref("opportunities"), link: "Open Opportunities" },
   { title: "Market", body: "The median price, the price per square foot and the days on market in your area, from the sales your agency imports.", href: dashboardHref("market_records"), link: "Open Market" },
-  { title: "Pipeline", body: "Every client, listing and task, from the first call to closing.", href: dashboardHref("listings"), link: "Open Pipeline" },
-  { title: "Reports", body: "What you hand your client: a listing presentation, a market report, an investor report and more, with your agency's name and logo.", href: dashboardHref("presentation"), link: "Open Reports" },
+  { title: "Pipeline", body: "Every lead, client, listing and task, from the first call to closing. A lead from your website that nobody answers in time goes to the next agent.", href: dashboardHref("listings"), link: "Open Pipeline" },
+  { title: "Reports", body: "What you hand your client: a listing presentation, a market report, an investor report and more, with your agency's name and logo. Print them, save them as a PDF or send the presentation as a private link.", href: dashboardHref("presentation"), link: "Open Reports" },
   { title: "Deal Analyzer", body: "For a client who buys to rent out: the cap rate, the cash flow and what changes with the price, the rent or the mortgage rate.", href: dashboardHref("overview"), link: "Open Deal Analyzer" },
 ];
 
@@ -193,7 +193,7 @@ function HowWeEarn() {
         </h2>
         <StaggerRise className="about-stand__facts">
           <p data-rise="">
-            {PLAN_NAME} is {PLAN_LINE}. There is only this one plan, with everything included.
+            {PLAN_NAME} is {PLAN_LINE}. {PLAN_CUSTOM_LINE}. Everything is included either way.
           </p>
           <p data-rise="">We don&apos;t sell homes, loans or renovations. Nothing we earn depends on the price you recommend.</p>
         </StaggerRise>
@@ -252,7 +252,7 @@ export default function AboutPage() {
           <p data-rise="">Owners who want to sell ask their agent two things: what is my home worth, and why? Evalative helps your agents answer both, with figures the owner can check.</p>
           <div data-rise="">
             <p>It is made for real estate agencies in the United States.</p>
-            <p>Up to {PLAN_MAX_AGENTS} agents work from the same clients, listings and valuations, each with their own login.</p>
+            <p>All your agents work from the same clients, listings and valuations, each with their own login.</p>
           </div>
         </StaggerRise>
         <Parts />

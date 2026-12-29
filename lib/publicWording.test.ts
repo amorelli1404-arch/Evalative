@@ -66,11 +66,13 @@ describe("what the public pages say about real property data", () => {
     turn(state);
     const text = await siteWording();
     expect(text).not.toMatch(/prototype|coming soon|coming next|waitlist|early version|not ready yet|works today|\u2014/i);
-    expect(text).not.toMatch(/free plan|free account|evalative max|pro plan|one-time report|custom pricing|\$19\.99|\$14\.99/i);
+    expect(text).not.toMatch(/free plan|free account|evalative max|pro plan|one-time report|\$19\.99|\$14\.99/i);
     expect(text).toContain("$499");
+    expect(text).toContain("Bigger agencies get custom pricing");
     const legal = await legalWording();
     expect(legal).not.toMatch(/free tier|free account|evalative max|one-time report|\$19\.99|\$14\.99/i);
     expect(legal).toContain("$499 a month per agency");
+    expect(legal).toContain("For a bigger agency, we agree a price with you.");
     // Wherever the word stands, it is said that this is not one, or who can give one.
     const claims = text.split(/\n|(?<=[.!?]) /).filter((sentence) => /\bapprais/i.test(sentence));
     expect(claims.length).toBeGreaterThan(0);

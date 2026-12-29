@@ -36,6 +36,12 @@ describe("WORKSPACE_SECTIONS", () => {
     WORKSPACE_SECTIONS.forEach((section) => expect(listedViews(section)[0]).toBe(section.views[0]));
   });
 
+  test("lists agent profit for an owner only", () => {
+    const reports = sectionByKey("reports")!;
+    expect(listedViews(reports).map(({ key }) => key)).not.toContain("profit");
+    expect(listedViews(reports, true).map(({ key }) => key)).toContain("profit");
+  });
+
   test("gives every section a unique key and at least one view", () => {
     const keys = WORKSPACE_SECTIONS.map((section) => section.key);
 

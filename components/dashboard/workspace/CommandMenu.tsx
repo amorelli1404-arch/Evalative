@@ -17,6 +17,7 @@ import { resolveRecent } from "../../../lib/recentActivity";
 import { listSavedReports, reportView } from "../../../lib/savedReports";
 import { formatMoment } from "../../../lib/sourceMeta";
 import { WORKSPACE_SECTIONS, listedViews, viewOf } from "../../../lib/workspaceNav";
+import { useLeadAccount } from "../leads/useLeadDesk";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { SecondaryButton } from "../cards";
@@ -132,6 +133,7 @@ function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint, 
   const recent = useRecentCommands(onNavigate);
   const reports = useReportCommands(onNavigate);
   const agency = useAgencyCommands(onNavigate);
+  const { isOwner } = useLeadAccount();
   return useMemo(() => {
     const properties: Command[] = [
       ...records.map((record): Command => ({
@@ -144,9 +146,9 @@ function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint, 
     ];
     if (scope === "properties") return properties;
     const views = WORKSPACE_SECTIONS.flatMap((section) =>
-      listedViews(section).map((view): Command => ({
+      listedViews(section, isOwner).map((view): Command => ({
         id: `view:${view.key}`, group: "Go to", label: view.label, keywords: section.label, icon: section.key,
-        detail: listedViews(section).length > 1 ? section.label : undefined, run: () => onNavigate(view.key),
+        detail: listedViews(section, isOwner).length > 1 ? section.label : undefined, run: () => onNavigate(view.key),
       })),
     );
     return [
@@ -160,7 +162,7 @@ function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint, 
       { id: "action:print", group: "Actions", label: "Print the analysis", keywords: "pdf export", icon: "print", run: onPrint },
       ...(onToggleSidebar ? [{ id: "action:sidebar", group: "Actions" as const, label: isSidebarCollapsed ? "Expand the sidebar" : "Collapse the sidebar", icon: "sidebar" as const, run: onToggleSidebar }] : []),
     ];
-  }, [records, openRecord, agency, scope, onNavigate, onAddProperty, onPrint, isSidebarCollapsed, onToggleSidebar, recent, reports]);
+  }, [records, openRecord, agency, scope, onNavigate, onAddProperty, onPrint, isSidebarCollapsed, onToggleSidebar, recent, reports, isOwner]);
 }
 
 function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: CommandScope; onClose: () => void }) {

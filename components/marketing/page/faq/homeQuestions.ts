@@ -5,7 +5,7 @@
 // answers (components/assistant/topics.ts), so they stand here once.
 
 import { whenServiceIsOn } from "../../../../lib/api/config";
-import { PLAN_LINE, PLAN_NAME } from "../../../../lib/plan";
+import { PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_NAME } from "../../../../lib/plan";
 
 export const HOME_QUESTIONS = {
   data: {
@@ -25,10 +25,10 @@ export const HOME_QUESTIONS = {
   },
   client: {
     q: "What can I give my client?",
-    a: "A listing presentation with your agency's name and logo. Once you approve a valuation, it shows the value range, the list price you recommend, the sales behind it and, from the costs you enter, what your client keeps at each price. Print it or save it as a PDF.",
+    a: "A listing presentation with your agency's name and logo. Once you approve a valuation, it shows the value range, the list price you recommend, the sales behind it and, from the costs you enter, what your client keeps at each price. Print it, save it as a PDF or send it as a private link.",
   },
   cost: {
     q: "What does it cost, and how do we start?",
-    a: `${PLAN_NAME} is ${PLAN_LINE}. To start, book a demo and we reply by email. You can't pay on this site, so nothing is charged when you ask.`,
+    a: `${PLAN_NAME} is ${PLAN_LINE}. ${PLAN_CUSTOM_LINE}. To start, book a demo and we reply by email. You can't pay on this site, so nothing is charged when you ask.`,
   },
 } as const;

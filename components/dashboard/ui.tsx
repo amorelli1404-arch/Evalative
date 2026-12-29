@@ -300,13 +300,14 @@ export function SourceNote({ children }: { children: ReactNode }) {
 
 /** Underlined text action used across the workspace instead of boxy buttons. */
 export function TextAction({
-  children, onClick, className = "", disabled = false,
-}: { children: ReactNode; onClick: () => void; className?: string; disabled?: boolean }) {
+  children, onClick, className = "", disabled = false, describedBy,
+}: { children: ReactNode; onClick: () => void; className?: string; disabled?: boolean; describedBy?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-describedby={describedBy}
       className={`ws-link text-sm disabled:cursor-not-allowed ${className}`}
       style={{ fontFamily: FONT_FAMILY.body, color: disabled ? COLORS.inkFaint : COLORS.ink }}
     >

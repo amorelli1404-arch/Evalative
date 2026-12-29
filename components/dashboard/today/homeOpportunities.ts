@@ -36,6 +36,6 @@ export function homeOpportunities(all: readonly DecidedOpportunity[], myId: stri
   return {
     rows: shown.map((reasons) => ({ item: reasons[0], label: reasons.map(({ kind }) => OPPORTUNITY_RULES[kind].label).join(" \u00b7 ") })),
     total: items.length,
-    valuationIds: shown.flat().flatMap(({ target }) => (target.kind === "valuation" ? [target.id] : [])),
+    valuationIds: shown.flat().flatMap(({ target, reminder }) => (reminder === undefined && target.kind === "valuation" ? [target.id] : [])),
   };
 }

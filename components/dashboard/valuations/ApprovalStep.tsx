@@ -15,14 +15,18 @@ import { netLabel, netSheet } from "../../../lib/netSheet";
 import { presentedValuation } from "../../../lib/presentedValuation";
 import { EVIDENCE_LEVELS, approvalGaps, evidenceOf, evidenceReason, placeInRange, valueRange } from "../../../lib/valuationRange";
 import type { Valuation, ValuationStep } from "../../../lib/valuations";
+import { useAgency } from "../agency/AgencyProvider";
 import { Card, Notice, StatGrid, StatTile } from "../cards";
 import { dayText } from "../listings/listingText";
+import PrivateLinkCard from "../presentation/PrivateLinkCard";
 import { useValuationPresentation } from "../presentation/useValuationPresentation";
 import { PaperNotices, PaperSheet, WAITING_FOR_AREA, usePaperPrint } from "../presentation/ValuationPaper";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, SourceNote, TextAction, formatCurrency } from "../ui";
 import NextStepsCard from "./NextStepsCard";
+import { UnevenTreatment } from "./RatesCard";
 import type { PatchValuation } from "./useValuationDesk";
+import VersionChanges from "./VersionChanges";
 
 const UNSAVED = "Something on this page is not saved yet. Correct it first.";
 
@@ -79,6 +83,7 @@ function Summary({ valuation, today }: Pick<ApprovalStepProps, "valuation" | "to
 function Presentation({ valuation, onOpenSettings, hasUnsaved, onApproveAgain }: Pick<ApprovalStepProps, "valuation" | "onOpenSettings" | "hasUnsaved"> & { onApproveAgain: () => void }) {
   const presented = useMemo(() => presentedValuation(valuation), [valuation]);
   const state = useValuationPresentation(presented);
+  const { isSample } = useAgency();
   const { print, layer } = usePaperPrint(state);
   const [problem, setProblem] = useState<string | null>(null);
   const isApproved = presented.status.kind === "approved";
@@ -105,6 +110,7 @@ function Presentation({ valuation, onOpenSettings, hasUnsaved, onApproveAgain }:
         {state.isLoadingArea && <p role="status" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{WAITING_FOR_AREA}</p>}
       </Card>
       {isApproved && <PaperNotices state={state} onOpenSettings={onOpenSettings} />}
+      <PrivateLinkCard presented={presented} state={state} isSample={isSample} hasUnsaved={hasUnsaved} onOpenSettings={onOpenSettings} />
       <PaperSheet report={state.report} />
       {layer}
     </>
@@ -117,6 +123,7 @@ function ApproveCard({ valuation, today, onApprove }: Pick<ApprovalStepProps, "v
     <Card title="Check it, then approve it" titleId="approve-title" description="Approving creates the listing presentation for your client.">
       <div className="flex flex-col gap-5">
         <Summary valuation={valuation} today={today} />
+        <UnevenTreatment valuation={valuation} />
         <p className="max-w-3xl" style={{ ...TYPE.body, color: COLORS.ink }}>By approving, you confirm that the comparables, adjustments, prices and costs are your own professional judgment.</p>
         <div><PrimaryButton onClick={() => setProblem(onApprove())}>Approve this valuation</PrimaryButton></div>
         {problem && <p role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>{problem}</p>}
@@ -163,6 +170,7 @@ export default function ApprovalStep({ valuation, today, onOpen, onApprove, hasU
           {approvalGaps(valuation).length > 0 ? <Missing valuation={valuation} onOpen={onOpen} /> : <ApproveCard valuation={valuation} today={today} onApprove={approve} />}
         </div>
       )}
+      <VersionChanges valuation={valuation} />
       <NextStepsCard key={valuation.id} valuation={valuation} onPatch={onPatch} />
       {approval !== null && <Presentation valuation={valuation} onOpenSettings={onOpenSettings} hasUnsaved={hasUnsaved} onApproveAgain={showToApprove} />}
     </div>

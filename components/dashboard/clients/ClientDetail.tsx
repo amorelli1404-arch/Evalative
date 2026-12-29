@@ -12,6 +12,7 @@ import { useState, type ReactNode, type RefObject } from "react";
 import { CLIENT_GOALS, CLIENT_STAGES, dialNumber, mailLink, type Client, type ClientDetails } from "../../../lib/clients";
 import { Card, SecondaryButton } from "../cards";
 import type { Removal } from "../agency/AgencyProvider";
+import WorkPerson from "../agency/WorkPerson";
 import RemoveQuestion from "../removed/RemoveQuestion";
 import { COLORS, TYPE } from "../theme";
 import { TextAction } from "../ui";
@@ -20,6 +21,7 @@ import ClientForm from "./ClientForm";
 import ClientHomes, { type ClientHomesProps } from "./ClientHomes";
 import ClientListings, { type ClientListingsProps } from "./ClientListings";
 import DueText from "./DueText";
+import PastDeals, { ContactWishes, type PastDealsProps } from "./PastDeals";
 
 const MUTED = { ...TYPE.caption, color: COLORS.inkMuted } as const;
 const VALUE = { ...TYPE.body, color: COLORS.ink } as const;
@@ -44,13 +46,13 @@ function Contact({ client }: { client: Client }) {
   );
 }
 
-interface ClientDetailProps extends ClientHomesProps, ClientListingsProps {
+interface ClientDetailProps extends ClientHomesProps, ClientListingsProps, Omit<PastDealsProps, "onEmptied"> {
   headingRef: RefObject<HTMLHeadingElement>;
   onSave: (details: ClientDetails) => string | null;
   onRemove: (isWithoutCopy: boolean) => Removal;
 }
 
-export default function ClientDetail({ headingRef, onSave, onRemove, listings, recordOf, onOpenListing, ...homes }: ClientDetailProps) {
+export default function ClientDetail({ headingRef, onSave, onRemove, listings, recordOf, onOpenListing, today, onAllowContact, onContacted, onRemoveDeal, ...homes }: ClientDetailProps) {
   const { row, clients } = homes;
   const { client, due } = row;
   const shelf = useDraftShelf();
@@ -67,6 +69,7 @@ export default function ClientDetail({ headingRef, onSave, onRemove, listings, r
         <div className="min-w-0">
           <h3 ref={headingRef} tabIndex={-1} className="break-words" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{client.name}</h3>
           <p className="mt-1" style={MUTED}>{CLIENT_STAGES[client.stage]}</p>
+          <WorkPerson key={client.id} kind="client" id={client.id} />
         </div>
         {mode === "view" && (
           <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -104,6 +107,8 @@ export default function ClientDetail({ headingRef, onSave, onRemove, listings, r
             <Fact label="Next step">{client.nextStep || <span style={{ color: COLORS.inkMuted }}>None</span>}{due && <DueText due={due} />}</Fact>
             {client.notes && <Fact label="Private notes"><span className="whitespace-pre-line">{client.notes}</span></Fact>}
           </dl>
+          <ContactWishes client={client} today={today} onAllowContact={onAllowContact} onContacted={onContacted} />
+          <PastDeals client={client} onRemoveDeal={onRemoveDeal} onEmptied={() => headingRef.current?.focus()} />
           <ClientHomes {...homes} />
           <ClientListings listings={listings} recordOf={recordOf} onOpenListing={onOpenListing} />
         </div>

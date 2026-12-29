@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import HomePageContent from "../components/marketing/HomePageContent";
-import { PLAN_LINE, PLAN_NAME, PLAN_PRICE_USD } from "../lib/plan";
+import { PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_NAME, PLAN_PRICE_USD } from "../lib/plan";
 import { SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_STRUCTURED_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 const PLAN_OFFER = {
   "@type": "Offer",
   name: PLAN_NAME,
-  description: `${PLAN_LINE}.`,
+  description: `${PLAN_LINE}. ${PLAN_CUSTOM_LINE}.`,
   url: `${SITE_URL}/pricing`,
   price: String(PLAN_PRICE_USD),
   priceCurrency: "USD",

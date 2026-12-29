@@ -65,7 +65,7 @@ export function readTable(text: string): CsvTable | { error: string } {
   const [headers, ...body] = parseCsv(text);
   if (headers === undefined || headers.filter((header) => header !== "").length < 2) return { error: "No columns were found. The first row has to hold the column names." };
   const rows = body.map((cells, index) => ({ line: index + 2, cells })).filter(({ cells }) => cells.some((cell) => cell !== ""));
-  if (rows.length === 0) return { error: "There are no homes under the column names." };
+  if (rows.length === 0) return { error: "There are no rows under the column names." };
   if (rows.length > MAX_ROWS) return { error: `The file has ${rows.length} rows. Up to ${MAX_ROWS} can be read at once.` };
   return { headers: headers.map((header, index) => header || `Column ${index + 1}`), rows };
 }
@@ -102,7 +102,7 @@ const NAMES: Record<CsvField, readonly RegExp[]> = {
   distanceMiles: [/^(distance|miles|distance ?\(?mi(les)?\)?)$/, /distance/],
 };
 
-const headerKey = (header: string): string => header.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/[_\-./]+/g, " ").replace(/\s+/g, " ").trim();
+export const headerKey = (header: string): string => header.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/[_\-./]+/g, " ").replace(/\s+/g, " ").trim();
 
 /** A first match by name, for the agent to check. One column is never used twice. `extra` names the fields of another kind of file. */
 export function guessColumns<Field extends string>(headers: readonly string[], fields: readonly Field[], extra: Partial<Record<Field, readonly RegExp[]>> = {}): Record<Field, number | null> {
@@ -158,17 +158,21 @@ export function mayHaveBroker(text: string, defaultKind: "sold" | "asking" | nul
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const pad = (value: string | number): string => String(value).padStart(2, "0");
 
-/** A date as US files write it: 8/4/2026, 2026-08-04, Aug 4, 2026, with or without a time. Blank is null, unreadable undefined. */
+/** A date as US files write it: 8/4/2026, 2026-08-04, Aug 4, 2026 or 4-Aug-26, with or without a time. Blank is null, unreadable undefined. */
 export function readDay(text: string): string | null | undefined {
   const typed = text.trim();
   if (typed === "") return null;
-  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(typed);
+  const iso = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[T ].*)?$/.exec(typed);
   const us = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})(?: .*)?$/.exec(typed);
   const named = /^([a-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})$/i.exec(typed);
-  const month = named ? MONTHS.indexOf(named[1].toLowerCase()) + 1 : 0;
+  const short = /^(\d{1,2})-([a-z]{3})-(\d{4}|\d{2})$/i.exec(typed);
+  // As spreadsheets read them: 29 is 2029, 30 is 1930.
+  const inFull = (year: string): string => (year.length === 2 ? `${Number(year) < 30 ? 20 : 19}${year}` : year);
+  const monthOf = (name: string): string => pad(MONTHS.indexOf(name.toLowerCase()) + 1);
   const day = iso ? `${iso[1]}-${pad(iso[2])}-${pad(iso[3])}`
-    : us ? `${us[3].length === 2 ? `20${us[3]}` : us[3]}-${pad(us[1])}-${pad(us[2])}`
-    : named ? `${named[3]}-${pad(month)}-${pad(named[2])}` : "";
+    : us ? `${inFull(us[3])}-${pad(us[1])}-${pad(us[2])}`
+    : named ? `${named[3]}-${monthOf(named[1])}-${pad(named[2])}`
+    : short ? `${inFull(short[3])}-${monthOf(short[2])}-${pad(short[1])}` : "";
   return isDay(day) ? day : undefined;
 }
 

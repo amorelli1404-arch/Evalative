@@ -58,6 +58,28 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     link: { label: "Open Settings", opens: "team" },
   },
   {
+    id: "leads",
+    question: "How do leads work?",
+    about: "Who gets a new lead, and what counts as an answer",
+    answer: [
+      "Somebody who writes through the form on your website becomes a lead. It goes to one agent, with a time to answer. If nobody records a call, an email or a meeting in time, it goes to the next agent. After ten agents, or when none is left, the owners are told.",
+      "The automatic reply does not count as an answer. An owner sets up the form, the time and the reply in Settings.",
+    ],
+    answerInBrowser: ["Leads need your agency's workspace. Sign in to your own dashboard and set it up in Settings first."],
+    link: { label: "Open Leads", opens: "leads" },
+  },
+  {
+    id: "agent-profit",
+    question: "How is agent profit worked out?",
+    about: "What an agent brings the agency, for owners only",
+    answer: [
+      "It is the commission your agency received, minus what the agent was paid, referral and franchise fees and other deal costs. The costs you put down to that agent, such as leads or software, come off as well. A deal with an amount missing counts in no total until you enter it.",
+      "Only owners can open it. It is a management estimate from the figures entered, not accounting, payroll or tax advice.",
+    ],
+    answerInBrowser: ["Agent profit needs your agency's workspace. Sign in to your own dashboard and set it up in Settings first."],
+    link: { label: "Open Agent profit", opens: "profit" },
+  },
+  {
     id: "restore",
     question: "Can I bring back something I removed?",
     about: "Recently deleted, for 30 days",

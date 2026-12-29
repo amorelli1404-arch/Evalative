@@ -10,7 +10,7 @@
 // The ids are addresses (/faq#is-this-an-appraisal): do not rename them.
 
 import { whenServiceIsOn } from "../../../../lib/api/config";
-import { PLAN_LINE, PLAN_MAX_AGENTS, PLAN_NAME, PLAN_PRICE } from "../../../../lib/plan";
+import { PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_MAX_AGENTS, PLAN_NAME, PLAN_PRICE } from "../../../../lib/plan";
 
 export interface Question {
   id: string;
@@ -59,7 +59,7 @@ export const GROUPS: Group[] = [
         id: "can-i-export-a-report",
         question: "What can I give my client?",
         answer:
-          "A listing presentation with your agency's name and logo and your contact details. Once you approve a valuation, it shows the value range, the list price you recommend, the sales and adjustments behind it, your three list prices and, from the costs you enter, what your client keeps at each one. Print it, or save it as a PDF from your browser's print window. There are also an investor report, a property report and a client update.",
+          "A listing presentation with your agency's name and logo and your contact details. Once you approve a valuation, it shows the value range, the list price you recommend, the sales and adjustments behind it, your three list prices and, from the costs you enter, what your client keeps at each one. Print it, save it as a PDF or send it as a private link. There are also an investor report, a property report and a client update.",
       },
     ],
   },
@@ -120,7 +120,7 @@ export const GROUPS: Group[] = [
       {
         id: "what-does-it-cost",
         question: "What does it cost?",
-        answer: `${PLAN_NAME} is ${PLAN_LINE}. Everything in the dashboard is included, and there is only this one plan.`,
+        answer: `${PLAN_NAME} is ${PLAN_LINE}. ${PLAN_CUSTOM_LINE}. Everything in the dashboard is included either way.`,
       },
       {
         id: "how-do-we-start",
@@ -135,7 +135,7 @@ export const GROUPS: Group[] = [
       {
         id: "how-many-agents",
         question: "How many agents can use it?",
-        answer: `Up to ${PLAN_MAX_AGENTS} people in one agency, the owner included, for the same ${PLAN_PRICE} a month. Each agent has their own login, and everyone sees the same clients, listings and valuations.`,
+        answer: `Up to ${PLAN_MAX_AGENTS} people in one agency, the owner included, for the same ${PLAN_PRICE} a month. A bigger agency can have more, with custom pricing: book a demo and tell us how many agents you have. Each agent has their own login, and everyone sees the same clients, listings and valuations.`,
       },
       {
         id: "what-about-cancellation-and-refunds",

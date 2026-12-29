@@ -33,7 +33,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         "Property information you submit: details you enter about a property, such as an address or answers about its condition, where a feature asks for them.",
       ),
       ...whenServiceIsOn(
-        ["Agency workspaces: the agency's name, logo and contact details, each member's name and contact details for reports, the email addresses of people who are invited, and the clients, listings, valuations, tasks, reports and figures that members add or bring in from their browser. Client records can hold a client's name, contact details and income."],
+        [
+          "Agency workspaces: the agency's name, logo and contact details, each member's name and contact details for reports, the email addresses of people who are invited, and the clients, listings, valuations, tasks, reports and figures that members add or bring in from their browser. Client records can hold a client's name, contact details and income.",
+          "Messages to an agency: when you write to an agency through its Evalative form or website, we store your contact details and message for that agency. Resend delivers any automatic reply. Spam is deleted after 30 days, other messages when the agency deletes them.",
+        ],
         [] as string[],
       ),
       "Technical data: our hosting provider handles your IP address and browser details to deliver the site. We don't track which pages you view or which features you use.",
@@ -75,6 +78,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         ["If you choose email notifications, we send your email address to Resend, which delivers them. If you turn on browser notifications, your browser's maker delivers them, without any content."],
         [] as string[],
       ),
+      ...whenServiceIsOn(
+        ["An agent can send a client a private link to a listing presentation. Anyone who has the link can open it until it expires or the agent turns it off. Mortgage payoff and net proceeds are left out unless the agent includes them."],
+        [] as string[],
+      ),
       whenServiceIsOn(
         "The dashboards load a photo from Unsplash and map tiles from OpenStreetMap. Both see your IP address when you open those views, and OpenStreetMap sees the area the map shows, which is the one around the home you have open.",
         "The sample dashboard loads a photo from Unsplash and map tiles from OpenStreetMap, which see your IP address when you open those views.",
@@ -89,7 +96,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         "We keep your account information for as long as your account is active. Today we don't store your evaluations. Once we do, we'll keep them for the same time. If you delete your account, we remove your personal information and any property data we hold within a reasonable period, except, once the paid plan opens, limited billing records we're required to keep for legal or tax purposes.",
       ),
       ...whenServiceIsOn(
-        ["What members add to an agency workspace belongs to the agency. Everyone in the agency can see it, and it stays with the agency when a member leaves or deletes their account. A record that is removed can be brought back for 30 days. After that, its content is deleted."],
+        ["What members add to an agency workspace belongs to the agency. Everyone in the agency can see it, except the commissions, agent splits, pay and costs entered under Agent profit, which only its owners can see. It stays with the agency when a member leaves or deletes their account. A record that is removed can be brought back for 30 days. After that, its content is deleted. A deal, split or cost removed from Agent profit is deleted right away."],
         [] as string[],
       ),
     ],

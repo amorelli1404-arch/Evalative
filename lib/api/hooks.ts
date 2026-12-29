@@ -12,7 +12,7 @@
  */
 
 import { useAuth } from "@clerk/nextjs";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import useSWR, { useSWRConfig, type Key, type SWRConfiguration, type SWRResponse } from "swr";
 import {
   ApiError,
@@ -47,7 +47,12 @@ import {
   shouldRetryRequest,
   updatePortfolioGroup,
 } from "./client";
+import { getProfit, saveProfit, type ProfitChange } from "./profit";
+import type { ProfitRecords } from "../profit/types";
 import { NOT_SWITCHED_ON, useAccountService } from "./accountService";
+import { getLeadSettings, getLeadSummary, getLeads, type LeadList, type LeadListStatus, type LeadSettings, type LeadSummary } from "./leads";
+import { SampleAnswersContext } from "./sampleAnswers";
+import { getPresentationLinks, type PresentationLink } from "./presentationLinks";
 import { getNotificationSettings, updateNotificationSetting, type NotificationChannel, type NotificationSettings } from "./notificationSettings";
 import { withAllNotificationsRead, withNotificationRead } from "../notifications";
 
@@ -57,6 +62,11 @@ export const PROPERTY_DETAIL_KEY = "properties:detail";
 export const PORTFOLIO_KEY = "portfolio:summary";
 const NOTIFICATIONS_KEY = "notifications:list";
 const NOTIFICATION_SETTINGS_KEY = "notifications:settings";
+/** Every list of leads and the summary start with this one, so a change to a lead reads them all again. */
+const LEADS_KEY = "agency:leads";
+const PROFIT_KEY = "agency:profit";
+const PRESENTATION_LINKS_KEY = "agency:presentation-links";
+const LEAD_SETTINGS_KEY = "agency:lead-settings";
 
 /** A failed request is asked again this many times, then the error stands until the user retries. */
 const ERROR_RETRY_COUNT = 2;
@@ -100,8 +110,8 @@ function useAccountRequest<T>(key: Key, load: (getToken: GetToken) => Promise<T>
   return isOn || key === null ? request : { ...NOT_ASKED, mutate: request.mutate };
 }
 
-/** What a colleague can have changed since the person last looked: the looked-up homes, and what the bell lists. */
-const REREAD_KEYS: readonly unknown[] = [PROPERTIES_KEY, PROPERTY_DETAIL_KEY, PORTFOLIO_KEY, NOTIFICATIONS_KEY];
+/** What a colleague can have changed since the person last looked: the looked-up homes, the leads, and what the bell lists. */
+const REREAD_KEYS: readonly unknown[] = [PROPERTIES_KEY, PROPERTY_DETAIL_KEY, PORTFOLIO_KEY, NOTIFICATIONS_KEY, LEADS_KEY, PROFIT_KEY];
 const REREAD_AFTER_MS = 60_000;
 
 /** Reads those again when the person comes back to the tab, at most once a minute. */
@@ -314,6 +324,12 @@ export function useNotifications(options: { limit?: number } = {}) {
   return { notifications: data, error, isLoading, isEnabled: Boolean(isSignedIn), refresh: mutate, markRead, markAllRead };
 }
 
+/** Reads the list of notifications again, after something that writes one. */
+export function useRereadNotifications(): () => Promise<unknown> {
+  const { mutate } = useSWRConfig();
+  return useCallback(() => mutate((key) => Array.isArray(key) && key[0] === NOTIFICATIONS_KEY), [mutate]);
+}
+
 /** How the signed-in user is told about each kind of news. A change resolves once the server has taken it. */
 export function useNotificationSettings() {
   const { isSignedIn } = useAuth();
@@ -328,10 +344,106 @@ export function useNotificationSettings() {
   return { settings: data, error, refresh: mutate, change };
 }
 
+/** How often an open dashboard asks about leads. Asking is also what passes on one that nobody answered in time. */
+const LEADS_REFRESH_MS = 60_000;
+
+/** The leads as the service listed them, and how far its clock is ahead of the reader's. */
+export type TimedLeadList = LeadList & { clockAheadMs: number };
+
+const leadsRefresh = (latest: LeadList | undefined): number => (latest && !latest.is_on && latest.unanswered_count === 0 ? NOTIFICATIONS_REFRESH_MS : LEADS_REFRESH_MS);
+
+/**
+ * The agency's leads the person may see. `agencyId` is null for somebody who
+ * works in no agency, and nothing is asked then. The open ones are asked for
+ * every minute while the page is in sight and there can be any; the others
+ * are read again after a change. A service without leads answers 404 once,
+ * and is left alone. The sample's own are there at once, and nothing is asked.
+ * Each screen that asks has its own timer: pass false where another one that
+ * is always there keeps the list up to date.
+ */
+export function useLeads(agencyId: string | null, status: LeadListStatus = "open", isTimed = true) {
+  const sample = useContext(SampleAnswersContext);
+  // A number, not a function: SWR asks a function once and then waits that long, whatever the first answer says.
+  const [everyMs, setEveryMs] = useState(LEADS_REFRESH_MS);
+  const { data, error, isLoading, mutate } = useAccountRequest<TimedLeadList>(
+    agencyId === null || sample !== null ? null : [LEADS_KEY, agencyId, status],
+    async (getToken) => {
+      const list = await getLeads(getToken, agencyId as string, status);
+      return { ...list, clockAheadMs: Date.parse(list.now) - Date.now() };
+    },
+    {
+      refreshInterval: status === "open" && isTimed ? everyMs : 0,
+      // A timer is running: a service that is down for a while is asked again until it answers.
+      onErrorRetry: (_err, _key, _config, revalidate, { retryCount }) => void window.setTimeout(() => void revalidate({ retryCount }), LEADS_REFRESH_MS),
+    },
+  );
+  useEffect(() => setEveryMs(leadsRefresh(data)), [data]);
+  return { list: sample !== null && agencyId !== null ? sample.leads[status] : data, error, isLoading, refresh: mutate };
+}
+
+/** Reads every list of leads and the response times again, after a change to a lead or to who takes them. */
+export function useRereadLeads(): () => Promise<unknown> {
+  const { mutate } = useSWRConfig();
+  return useCallback(() => mutate((key) => Array.isArray(key) && key[0] === LEADS_KEY), [mutate]);
+}
+
+/** How fast each agent answered. Owners only: pass null for anybody else. */
+export function useLeadSummary(agencyId: string | null) {
+  const sample = useContext(SampleAnswersContext);
+  const { data, error, isLoading, mutate } = useAccountRequest<LeadSummary>(agencyId === null || sample !== null ? null : [LEADS_KEY, agencyId, "summary"], (getToken) => getLeadSummary(getToken, agencyId as string));
+  return { summary: sample !== null && agencyId !== null ? sample.leadSummary : data, error, isLoading, refresh: mutate };
+}
+
+/** How leads are handed out. A change is made with lib/api/leads.ts, and `show` puts the settings it answers with on the screen. */
+export function useLeadSettings(agencyId: string | null) {
+  const { data, error, isLoading, mutate } = useAccountRequest<LeadSettings>(agencyId === null ? null : [LEAD_SETTINGS_KEY, agencyId], (getToken) => getLeadSettings(getToken, agencyId as string));
+  const reread = useRereadLeads();
+  const show = useCallback(
+    async (settings: LeadSettings) => {
+      await mutate(settings, { revalidate: false });
+      void reread();
+    },
+    [mutate, reread],
+  );
+  return { settings: data, error, isLoading, refresh: mutate, show };
+}
+
 export function useDecisionJournal(propertyId: string | undefined) {
   const { data, error, isLoading, mutate } = useAccountRequest<DecisionJournalEntry[]>(
     propertyId ? ["properties:decision-journal", propertyId] : null,
     (getToken) => getDecisionJournal(getToken, propertyId as string),
   );
   return { entries: data, error, isLoading, refresh: mutate };
+}
+
+/** The deals, splits and costs behind each agent's profit. Owners only: pass null for anybody else, and nothing is asked. */
+export function useProfit(agencyId: string | null) {
+  const { getToken } = useAccountService();
+  const sample = useContext(SampleAnswersContext);
+  const { data, error, isLoading, mutate } = useAccountRequest<ProfitRecords>(agencyId === null || sample !== null ? null : [PROFIT_KEY, agencyId], (token) => getProfit(token, agencyId as string));
+  /** Resolves once everything shown includes the change. After a refusal the list is read again: usually another owner was first. */
+  const save = useCallback(
+    async (changes: readonly ProfitChange[]): Promise<void> => {
+      if (agencyId === null) return;
+      if (sample !== null) return void (await sample.saveProfit(changes));
+      try {
+        await mutate(await saveProfit(getToken, agencyId, changes), { revalidate: false });
+      } catch (err) {
+        await mutate();
+        throw err;
+      }
+    },
+    [agencyId, getToken, mutate, sample],
+  );
+  return { records: sample !== null && agencyId !== null ? sample.profit : data, error, isLoading, refresh: mutate, save };
+}
+
+/** The private links of one presentation that work now. Null for a person without an agency. */
+export function usePresentationLinks(agencyId: string | null, valuationId: string) {
+  const { getToken } = useAccountService();
+  const { data, error, isLoading, mutate } = useAccountRequest<PresentationLink[]>(
+    agencyId === null ? null : [PRESENTATION_LINKS_KEY, agencyId, valuationId],
+    (token) => getPresentationLinks(token, agencyId as string, valuationId),
+  );
+  return { links: data, error, isLoading, getToken, refresh: mutate };
 }

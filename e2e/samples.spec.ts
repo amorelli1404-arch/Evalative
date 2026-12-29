@@ -52,7 +52,7 @@ test("an entrance that was over before the scripts arrived does not wait to play
 /** The sections that used to offer the address form, a way to it, or a problem with an account nobody has. */
 const SECTIONS: TabKey[] = [
   "home", "overview", "properties", "valuation", "financial", "rental", "compare", "market_intelligence", "neighborhood",
-  "renovation", "evaluate", "export", "alerts", "advisor", "monitoring", "monthly",
+  "renovation", "evaluate", "export", "alerts", "advisor", "monitoring", "monthly", "leads", "profit",
 ];
 /** Blames an account nobody has, or asks for an address nobody can look up. */
 const NOT_FOR_A_SAMPLE = /session has ended|sign in again|could not be (loaded|read|reached)|not available yet|\bconnect (a|an|another|the)( real)? (property|address)\b/i;

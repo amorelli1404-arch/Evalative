@@ -54,6 +54,15 @@
   font-weight: 600;
   line-height: 1.5;
 }
+.tier__more {
+  margin-top: 4px;
+  max-width: 44ch;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+  text-wrap: pretty;
+  color: var(--soft);
+}
 .tier__foot {
   display: flex;
   flex-wrap: wrap;

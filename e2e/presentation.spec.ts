@@ -37,7 +37,7 @@ test("an approved valuation is the presentation, and a later change marks it out
   // Reports, before the approval: the valuation's own figures, marked a draft.
   await page.goto("/sample-dashboard?view=presentation", { waitUntil: "load" });
   await expect(paper(page)).toContainText("DRAFT");
-  await expect(paper(page)).toContainText("$417,000 to $430,000");
+  await expect(paper(page)).toContainText("$414,500 to $425,500");
   await page.screenshot({ path: info.outputPath("draft.png"), fullPage: true });
 
   await button(page, "Open the valuation").click();
@@ -69,7 +69,7 @@ test("an approved valuation is the presentation, and a later change marks it out
 
   // The same paper under Reports.
   await go(page, "presentation");
-  for (const figure of ["$417,000 to $430,000", "$422,000", "Chosen by your agent. Inside the value range.", "Strong", "Next steps"]) await expect(paper(page)).toContainText(figure);
+  for (const figure of ["$414,500 to $425,500", "$423,500", "Chosen by your agent. Inside the value range.", "Strong", "Next steps"]) await expect(paper(page)).toContainText(figure);
   await expect(paper(page)).not.toContainText("DRAFT");
   expect(await problems(page)).toEqual([]);
   await button(page, "Print or save as PDF").click();

@@ -1,0 +1,108 @@
+/* The page behind a private link (ClientPresentation.tsx). It has the paper's styles
+   (components/dashboard/paper.css) without those of the site (pages/_app.tsx). */
+
+/* What the site's own reset does for the paper, weaker than every rule of the paper itself. */
+:where(.rp, .rp *) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+:where(.rp) :where(ul, ol) {
+  list-style: none;
+}
+:where(.rp) :where(h2, h3, h4) {
+  font-size: inherit;
+  font-weight: inherit;
+}
+:where(.rp) :where(th, caption) {
+  font-weight: inherit;
+  text-align: left;
+}
+
+.client,
+.client__bar,
+.client__message {
+  box-sizing: border-box;
+}
+.client {
+  color-scheme: light;
+  min-height: 100vh;
+  padding: 16px clamp(0px, 2vw, 24px) 48px;
+  background: #e9ecef;
+  color: #1a1a1a;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.client :is(h1, p):where(.client__bar *, .client__message *) {
+  margin: 0;
+}
+.client__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  max-width: 210mm;
+  margin: 0 auto 16px;
+  padding: 0 16px;
+}
+.client__button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 6px;
+  background: #234d75;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.client__button:hover {
+  background: #1a3b5b;
+}
+.client__button:focus-visible,
+.client a:focus-visible,
+.client [tabindex="0"]:focus-visible {
+  outline: 3px solid #2b5c8a;
+  outline-offset: 2px;
+}
+.client__sheet {
+  max-width: 210mm;
+  margin: 0 auto;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 8px 28px rgb(0 0 0 / 0.1);
+}
+.client__message {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 560px;
+  margin: 12vh auto 0;
+  padding: 32px 24px;
+  background: #ffffff;
+}
+.client__message h1 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.client__unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media print {
+  .client {
+    padding: 0;
+    background: none;
+  }
+  .client__bar {
+    display: none;
+  }
+  .client__sheet {
+    box-shadow: none;
+  }
+}

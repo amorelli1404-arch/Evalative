@@ -16,9 +16,11 @@ import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
 import { isStepEntryView, stepOfView, visitedStepKeys } from "../../../lib/analysisPath";
 import { isSameQuery } from "../../../lib/propertyQuery";
 import { MAX_PINNED, togglePinned } from "../../../lib/workspacePrefs";
-import { groupViews, listedViews, sectionsAt, viewOf, type SectionPlace, type WorkspaceSection, type WorkspaceView, type WorkspaceViewGroup } from "../../../lib/workspaceNav";
+import { groupViews, listedViews, openingViewOf, sectionsAt, viewOf, type SectionPlace, type WorkspaceSection, type WorkspaceView, type WorkspaceViewGroup } from "../../../lib/workspaceNav";
 import BrandWordmark from "../../BrandWordmark";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
+import LeadCount, { leadCountText } from "../leads/LeadCount";
+import { useLeadAccount, useLeadCount } from "../leads/useLeadDesk";
 import type { TabKey } from "../PremiumDashboard";
 import { MARKER_MOVE } from "../motion";
 import Avatar from "../personal/Avatar";
@@ -65,10 +67,12 @@ interface RowProps {
   /** On the row that carries the marker: the open view, and whether this is its own row or its section's. The marker only slides when this changes. */
   markerPlace?: string;
   trailing?: ReactNode;
+  /** A dot on the icon, for the rail, which has no room for a number. The label says what it is. */
+  hasNews?: boolean;
   onClick: () => void;
 }
 
-function Row({ icon, label, isCurrent = false, isStrong = false, isCollapsed = false, isExpanded, markerPlace, trailing, onClick }: RowProps) {
+function Row({ icon, label, isCurrent = false, isStrong = false, isCollapsed = false, isExpanded, markerPlace, trailing, hasNews = false, onClick }: RowProps) {
   return (
     <button
       type="button"
@@ -82,7 +86,7 @@ function Row({ icon, label, isCurrent = false, isStrong = false, isCollapsed = f
       style={{ fontFamily: TYPE.body.fontFamily, paddingLeft: ICON_INSET_PX, paddingRight: icon ? 12 : undefined, borderRadius: "var(--ws-radius)", color: isStrong ? COLORS.ink : COLORS.inkMuted, fontWeight: isStrong ? 600 : 500 }}
     >
       {markerPlace && <Marker place={markerPlace} />}
-      {icon && <span className="ws-nav-icon flex" style={{ color: isStrong ? COLORS.accent : undefined }}><Icon name={icon} size={18} /></span>}
+      {icon && <span className="ws-nav-icon relative flex" style={{ color: isStrong ? COLORS.accent : undefined }}><Icon name={icon} size={18} />{hasNews && <StatusDot color={COLORS.ochre} size={8} className="absolute -right-1 -top-1" />}</span>}
       {!isCollapsed && <span className={`ws-nav-label min-w-0 flex-1 ${icon ? "truncate" : "leading-[1.2]"}`}>{label.split(" ").map((word, index) => <Fragment key={index}>{index > 0 && " "}<span className="whitespace-nowrap">{word}</span></Fragment>)}</span>}
       {!isCollapsed && trailing}
     </button>
@@ -160,6 +164,7 @@ function ViewRow({ view, hasBeenOpened, activeView, onSelect }: ViewRowProps) {
         markerPlace={isCurrent ? `${activeView}/view` : undefined}
         trailing={
           <span className="flex items-center gap-2" style={{ marginRight: prefs.pinned.includes(view.key) ? 30 : hasBeenOpened ? 4 : 0 }}>
+            {view.key === "leads" && <LeadCount />}
             {hasBeenOpened && <><StatusDot color={COLORS.moss} size={5} /><span className="sr-only"> (opened)</span></>}
           </span>
         }
@@ -190,6 +195,8 @@ function ViewGroup({ group, activeView, children }: { group: WorkspaceViewGroup;
 
 function SectionList({ place, activeSection, activeView, visitedViews, onSelect, isCollapsed }: SidebarProps & { place: SectionPlace }) {
   const openedSteps = visitedStepKeys(visitedViews);
+  const leadCount = useLeadCount();
+  const { isOwner } = useLeadAccount();
   const isOpened = (key: string) => {
     const step = isStepEntryView(key) ? stepOfView(key) : null;
     return step !== null && openedSteps.includes(step.stepKey);
@@ -198,12 +205,14 @@ function SectionList({ place, activeSection, activeView, visitedViews, onSelect,
     <ul className="flex flex-col gap-0.5">
       {sectionsAt(place).map((section) => {
         const isActive = section.key === activeSection.key;
-        const views = listedViews(section);
+        const views = listedViews(section, isOwner);
         const hasViews = views.length > 1;
         const isOpen = isActive && hasViews && !isCollapsed;
+        // Beside Leads itself once the section is open.
+        const hasLeads = section.key === "pipeline" && leadCount > 0 && !isOpen;
         return (
           <li key={section.key}>
-            <Row icon={section.key} label={section.label} isCollapsed={isCollapsed} isStrong={isActive} isCurrent={isActive && !hasViews} isExpanded={hasViews && !isCollapsed ? isActive : undefined} markerPlace={isActive && !isOpen ? activeView : undefined} onClick={() => onSelect(section.views[0].key)} />
+            <Row icon={section.key} label={hasLeads && isCollapsed ? `${section.label}, ${leadCountText(leadCount)}` : section.label} hasNews={hasLeads && isCollapsed} trailing={hasLeads ? <LeadCount /> : undefined} isCollapsed={isCollapsed} isStrong={isActive} isCurrent={isActive && !hasViews} isExpanded={hasViews && !isCollapsed ? isActive : undefined} markerPlace={isActive && !isOpen ? activeView : undefined} onClick={() => onSelect(openingViewOf(section))} />
             {isOpen && (
               <ul data-guide="views" className="ws-enter mt-0.5 mb-2 pl-1.5 flex flex-col gap-0.5" style={{ marginLeft: ICON_INSET_PX + 8, borderLeft: `1px solid ${COLORS.hairline}` }}>
                 {groupViews(views).map((group) => {

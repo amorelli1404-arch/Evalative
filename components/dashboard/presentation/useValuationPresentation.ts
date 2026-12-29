@@ -9,12 +9,12 @@
  * the home is as it stands today, with its dates.
  */
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { localDay } from "../../../lib/followUps";
 import type { PresentationDocument } from "../../../lib/listingPresentation";
 import type { Listing } from "../../../lib/listings";
 import type { PresentedValuation } from "../../../lib/presentedValuation";
-import { buildValuationPresentation } from "../../../lib/valuationPresentation";
+import { buildClientCopy, buildValuationPresentation, type ValuationPresentationInput } from "../../../lib/valuationPresentation";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
@@ -31,6 +31,8 @@ export interface ValuationPresentationState {
   isPending: boolean;
   retry: () => void;
   refreshDate: () => void;
+  /** For a private link: with today's date, and with the net proceeds only when asked for. */
+  clientCopy: (hasNetProceeds: boolean) => PresentationDocument | null;
   missingIdentity: string[];
 }
 
@@ -47,10 +49,11 @@ export function useValuationPresentation({ content, status }: PresentedValuation
   const clientId = content.clientId ?? listing?.clientId ?? null;
   const agent = content.agent || (listing?.agent ?? "");
   const client = clients.find(({ id }) => id === clientId) ?? null;
-  const report = useMemo(
-    () => buildValuationPresentation({ content: { ...content, agent }, status, client, branding, marketRecords, lookedUp: market, lookupSource, today: localDay(generatedOn), generatedOn, isSample }),
-    [content, agent, status, client, branding, marketRecords, market, lookupSource, generatedOn, isSample],
+  const inputOn = useCallback(
+    (day: Date): ValuationPresentationInput => ({ content: { ...content, agent }, status, client, branding, marketRecords, lookedUp: market, lookupSource, today: localDay(day), generatedOn: day, isSample }),
+    [content, agent, status, client, branding, marketRecords, market, lookupSource, isSample],
   );
+  const report = useMemo(() => buildValuationPresentation(inputOn(generatedOn)), [inputOn, generatedOn]);
   return {
     report,
     isLoadingArea: area.isLoading || (content.propertyId !== null && record === null && isLoadingProperties),
@@ -58,6 +61,7 @@ export function useValuationPresentation({ content, status }: PresentedValuation
     isPending: record?.status === "pending",
     retry: area.retry,
     refreshDate: () => setGeneratedOn(new Date()),
+    clientCopy: (hasNetProceeds) => buildClientCopy({ ...inputOn(new Date()), hasNetProceeds }),
     missingIdentity: missingIdentity(branding, agent),
   };
 }

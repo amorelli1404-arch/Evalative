@@ -8,7 +8,9 @@
  */
 
 import { OPPORTUNITY_RULES, agencyOpportunities, withDecisions, type DecidedOpportunity, type OpportunityTarget } from "../../../lib/agencyOpportunities";
-import { decide, memberNamed, onTeam, type Assignee, type DecisionChange, type TeamMember } from "../../../lib/opportunityDecisions";
+import { isLocalId } from "../../../lib/localPortfolio";
+import { decide, memberNamed, onTeam, type Assignee, type DecisionChange, type OpportunityDecision, type TeamMember } from "../../../lib/opportunityDecisions";
+import { settingsOf } from "../../../lib/opportunitySettings";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
@@ -21,10 +23,25 @@ export interface Opportunities {
   items: DecidedOpportunity[];
   forSaleElsewhere: string[];
   uncheckedCount: number;
+  /** Past clients who were contacted too recently for a reminder. */
+  restingCount: number;
   /** The properties are still on their way, and with them what can be checked. */
   isLoading: boolean;
+  /** Past clients are left out while a listing's property is not read: they may be listed with the agency. */
+  isPastUnchecked: boolean;
   /** False when it could not be stored. */
   save: (item: DecidedOpportunity, change: DecisionChange) => boolean;
+}
+
+/**
+ * What a change to a past client's reminder takes along. Its first own decision
+ * goes on from the one about their home, and a dismissal that no longer counts
+ * is let go: it is counted from the last change, so it would count again.
+ */
+function carriedOver(item: DecidedOpportunity, list: readonly OpportunityDecision[]): DecisionChange {
+  if (item.reminder === undefined) return {};
+  const isFirst = !list.some(({ id }) => id === item.id);
+  return { ...(isFirst && { assignee: item.assignee, isSaved: item.isSaved }), ...(isFirst || !item.isDismissed ? { dismissedKey: item.isDismissed ? item.evidenceKey : null } : {}) };
 }
 
 /** Everybody in the agency's workspace; nobody outside one. */
@@ -36,21 +53,29 @@ function useTeam(): (TeamMember & { isYou: boolean })[] {
 /** The person signed in, as one of the agency's team; null outside an agency. */
 export const useMyId = (): string | null => useTeam().find(({ isYou }) => isYou)?.id ?? null;
 
-export function useOpportunities(today: string): Opportunities {
-  const { isSample, clients, listings, valuations, marketRecords, decisions, updateDecisions } = useAgency();
+/** The way to work them out, for whoever needs them only once something is pressed. */
+export function useOpportunityReader(): (today: string) => Opportunities {
+  const { isSample, clients, listings, valuations, marketRecords, decisions, updateDecisions, opportunitySettings } = useAgency();
   const { recordOf } = useAgencyProperties();
-  const { isLoading } = useWorkspace();
+  const { isLoading, isAccountUnavailable } = useWorkspace();
   const typicalOf = useOwnTypicalDays(recordOf);
   const team = useTeam();
-  const { items, forSaleElsewhere, uncheckedCount } = agencyOpportunities({ clients, listings, valuations, marketRecords, recordOf, typicalOf, today });
-  return {
-    items: withDecisions(items, decisions).map((item) => ({ ...item, assignee: onTeam(item.assignee, team) })),
-    forSaleElsewhere,
-    uncheckedCount,
-    isLoading: !isSample && isLoading,
-    save: (item, change) => updateDecisions((list) => decide(list, { id: item.id, title: item.kind === "ended" ? `${OPPORTUNITY_RULES.ended.label}: ${item.property}` : OPPORTUNITY_RULES[item.kind].label }, change, today)),
+  return (today) => {
+    const { items, forSaleElsewhere, uncheckedCount, restingCount } = agencyOpportunities({ settings: settingsOf(opportunitySettings), clients, listings, valuations, marketRecords, recordOf, typicalOf, today });
+    const isPastUnchecked = !isSample && (isLoading || isAccountUnavailable) && listings.some(({ propertyId }) => propertyId !== null && !isLocalId(propertyId) && recordOf(propertyId) === null);
+    return {
+      items: withDecisions(items.filter(({ reminder }) => reminder === undefined || !isPastUnchecked), decisions).map((item) => ({ ...item, assignee: onTeam(item.assignee, team) })),
+      forSaleElsewhere,
+      uncheckedCount,
+      restingCount,
+      isLoading: !isSample && isLoading,
+      isPastUnchecked,
+      save: (item, change) => updateDecisions((list) => decide(list, { id: item.id, title: item.kind === "ended" ? `${OPPORTUNITY_RULES.ended.label}: ${item.property}` : OPPORTUNITY_RULES[item.kind].label }, { ...carriedOver(item, list), ...change }, today)),
+    };
   };
 }
+
+export const useOpportunities = (today: string): Opportunities => useOpportunityReader()(today);
 
 /** Who an opportunity can be given to: the agency's team, then the agents named on its listings. */
 export function useAssignees(): (Assignee & { isYou: boolean })[] {
@@ -63,11 +88,14 @@ export function useAssignees(): (Assignee & { isYou: boolean })[] {
 
 /** Opens what an opportunity is about. */
 export function useOpenOpportunity(onNavigate: PanelProps["onNavigate"]): (target: OpportunityTarget) => void {
-  const { marketChoice, setMarketChoice, setChosenListingId, setChosenValuationId, requestValuation } = useAgency();
+  const { marketChoice, setMarketChoice, setChosenId, setChosenListingId, setChosenValuationId, requestValuation } = useAgency();
   return (target) => {
     if (target.kind === "listing") {
       setChosenListingId(target.id);
       onNavigate("listings");
+    } else if (target.kind === "client") {
+      setChosenId(target.id);
+      onNavigate("clients");
     } else if (target.kind === "market") {
       setMarketChoice({ ...marketChoice, area: target.area });
       onNavigate("market_records");

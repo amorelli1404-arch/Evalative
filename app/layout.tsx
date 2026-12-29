@@ -7,6 +7,7 @@ import { CLERK_APPEARANCE } from "../lib/clerk-appearance";
 import { COMPANY_EMAIL } from "../lib/inquiry";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 import "./globals.css";
+import "../components/dashboard/paper.css";
 import "../components/dashboard/sheet.css";
 
 // Every typeface is in the repository (public/fonts, latin, SIL OFL), so a

@@ -17,6 +17,7 @@ import { ANALYZABLE_SAMPLE_ID, isSampleId } from "../../../lib/sampleAgency";
 import { valuationForListing, valuationToOpen } from "../../../lib/presentedValuation";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import WorkPerson from "../agency/WorkPerson";
 import { useListingMarket } from "../agency/useListingMarket";
 import { Card, Notice, SecondaryButton } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
@@ -141,6 +142,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
             {[record?.locality, LISTING_STAGES[listing.stage]].filter(Boolean).join(", ")}
             {isSample && <DataTag kind="Sample data" />}
           </p>
+          <WorkPerson key={listing.id} kind="listing" id={listing.id} clientName={desk.clients.find((client) => client.id === listing.clientId)?.name} />
         </div>
         {mode === "view" && (
           <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -199,7 +201,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
             </div>
           </Card>
           <ValuationCard listing={listing} onNavigate={onNavigate} />
-          <PriceReviewNote listing={listing} market={market} today={today} onPatch={onPatch} onEdit={() => setMode("edit")} />
+          <PriceReviewNote listing={listing} market={market} presented={presented} today={today} onPatch={onPatch} onEdit={() => setMode("edit")} />
           <PricingStrategy listing={listing} record={record} market={market} onPatch={onPatch} />
           <NetSheetPanel listing={listing} onPatch={onPatch} />
           <SellerAdvice listingId={listing.id} propertyId={listing.propertyId} record={record} onNavigate={onNavigate} />

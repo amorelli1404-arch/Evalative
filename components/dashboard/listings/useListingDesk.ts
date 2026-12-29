@@ -46,8 +46,8 @@ export function useListingDesk() {
     return isFiled ? ` The property is now filed under ${client.name}.` : ` The property could not be filed under ${client.name}.`;
   };
 
-  const add = (details: ListingDetails): string | null => {
-    const id = `listing-${crypto.randomUUID()}`;
+  /** `id` is given by whoever has to know it afterwards. */
+  const add = (details: ListingDetails, id = `listing-${crypto.randomUUID()}`): string | null => {
     if (!updateListings((list) => addListing(list, details, id, new Date()))) return NOT_KEPT;
     setStatus({ text: `The listing was added.${fileProperty(details)}`, isShown: true });
     setChosenListingId(id);
@@ -91,7 +91,7 @@ export function useListingDesk() {
     return removal;
   };
 
-  return { listings, clients, status, clearStatus: () => setStatus(NO_STATUS), add, save, patch, remove };
+  return { listings, clients, status, clearStatus: () => setStatus(NO_STATUS), say: (text: string) => setStatus({ text, isShown: true }), add, save, patch, remove };
 }
 
 export type ListingDesk = ReturnType<typeof useListingDesk>;

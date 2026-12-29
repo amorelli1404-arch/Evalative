@@ -60,6 +60,10 @@ const WHY_NOTICE_MATTERS: Readonly<Record<string, string | undefined>> = {
   member_joined: "They now see your agency's clients, listings, valuations and reports, and can change them.",
   member_left: "They can no longer open your agency's workspace. What they added stays with the agency.",
   opportunity_assigned: "A colleague gave it to you to follow up. Opportunities shows the evidence it is based on.",
+  lead_assigned: "Somebody wrote to your agency and it is yours to answer. If you do not record a call, an email or a meeting in time, it goes to a colleague.",
+  lead_moved: "The lead is no longer with you. Look at who has it before you contact this person.",
+  lead_unanswered: "Nobody has this lead now, and nobody will be asked automatically. Take it yourself or give it to an agent.",
+  lead_message: "The lead has changed since you last saw it. Read it before you get in touch.",
 };
 
 /** Empty for a kind this page does not know. */

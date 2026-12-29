@@ -8,21 +8,28 @@ import { SecondaryButton } from "../cards";
 import { dayText } from "../listings/listingText";
 import { SelectField } from "../personal/fields";
 import { COLORS, TYPE } from "../theme";
+import ReminderDetail from "./ReminderDetail";
 
 export type AssigneeOption = Assignee & { isYou: boolean };
 
 export const assigneeKey = ({ id, name }: Assignee): string => (id === null ? `name:${name}` : `id:${id}`);
 
-const OPENS: Record<OpportunityTarget["kind"], string> = { listing: "Open the listing", valuation: "Open the valuation", newValuation: "Start a valuation", market: "See sales in this area" };
+const OPENS: Record<OpportunityTarget["kind"], string> = { listing: "Open the listing", valuation: "Open the valuation", newValuation: "Start a valuation", client: "Open the client", market: "See sales in this area" };
+
+/** A listing is opened here to go over its price. */
+const openText = ({ kind, target }: Pick<DecidedOpportunity, "kind" | "target">): string => (kind === "price" ? "Review price" : OPENS[target.kind]);
 
 interface OpportunityRowProps {
   item: DecidedOpportunity;
   assignees: readonly AssigneeOption[];
   onOpen: () => void;
   onDecide: (change: DecisionChange) => void;
+  /** Marks the past client it is about as contacted today. */
+  onContacted: () => void;
+  onOpenClient: (id: string) => void;
 }
 
-function AssignField({ item, assignees, onDecide }: Omit<OpportunityRowProps, "onOpen">) {
+function AssignField({ item, assignees, onDecide }: Omit<OpportunityRowProps, "onOpen" | "onContacted" | "onOpenClient">) {
   // Somebody who has left the team keeps their name on it until it is given to someone else.
   const { assignee } = item;
   const options = assignee === null || assignees.some((person) => assigneeKey(person) === assigneeKey(assignee)) ? assignees : [...assignees, { ...assignee, isYou: false }];
@@ -38,21 +45,31 @@ function AssignField({ item, assignees, onDecide }: Omit<OpportunityRowProps, "o
   );
 }
 
-export default function OpportunityRow({ item, assignees, onOpen, onDecide }: OpportunityRowProps) {
-  const { kind, property, client, reason, evidence, source, asOf, nextStep, target, isSaved, isDismissed, evidenceKey } = item;
-  const about = <span className="sr-only">: {property}</span>;
+export default function OpportunityRow({ item, assignees, onOpen, onDecide, onContacted, onOpenClient }: OpportunityRowProps) {
+  const { kind, property, client, reason, evidence, source, asOf, nextStep, target, isSaved, isDismissed, evidenceKey, reminder } = item;
+  // Who comes first for a past client, and the home for everything else.
+  const [title, subtitle] = reminder === undefined ? [property, client] : [reminder.clientName, property];
+  const about = <span className="sr-only">: {title}</span>;
   return (
     <li className="ws-panel grid gap-x-8 gap-y-4 p-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_240px]">
       <div className="min-w-0">
         <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.accent }}>{OPPORTUNITY_RULES[kind].label}</p>
-        <h3 className="break-words" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{property}</h3>
-        {client !== null && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{client}</p>}
-        <p className="mt-2" style={{ ...TYPE.body, color: COLORS.ink }}>{reason} {evidence}</p>
-        <p className="mt-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Source: {source || "not named"}, {dayText(asOf)}</p>
-        <p className="mt-2" style={{ ...TYPE.body, color: COLORS.ink }}><span style={{ fontWeight: 600 }}>Next step:</span> {nextStep}</p>
+        <h3 className="break-words" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</h3>
+        {subtitle !== null && <p className="break-words" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{subtitle}</p>}
+        {reminder === undefined && (
+          <>
+            <p className="mt-2" style={{ ...TYPE.body, color: COLORS.ink }}>{reason} {evidence}</p>
+            <p className="mt-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Source: {source || "not named"}, {dayText(asOf)}</p>
+          </>
+        )}
+        {reminder !== undefined && isDismissed && <p className="mt-2" style={{ ...TYPE.body, color: COLORS.ink }}>{evidence}</p>}
+        {reminder === undefined && <p className="mt-2" style={{ ...TYPE.body, color: COLORS.ink }}><span style={{ fontWeight: 600 }}>Next step:</span> {nextStep}</p>}
+        {reminder !== undefined && !isDismissed && <ReminderDetail reminder={reminder} nextStep={nextStep} />}
       </div>
       <div className="flex min-w-0 flex-col gap-3">
-        <SecondaryButton size="md" onClick={onOpen}>{OPENS[target.kind]}{about}</SecondaryButton>
+        {reminder !== undefined && !isDismissed && <SecondaryButton size="md" onClick={onContacted}>Mark as contacted{about}</SecondaryButton>}
+        <SecondaryButton size="md" onClick={onOpen}>{openText(item)}{about}</SecondaryButton>
+        {reminder !== undefined && item.target.kind !== "client" && <SecondaryButton size="md" onClick={() => onOpenClient(reminder.clientId)}>{OPENS.client}{about}</SecondaryButton>}
         {assignees.length > 0 && !isDismissed && <AssignField item={item} assignees={assignees} onDecide={onDecide} />}
         <div className="grid grid-cols-2 gap-2">
           {!isDismissed && <SecondaryButton size="md" onClick={() => onDecide({ isSaved: !isSaved })}>{isSaved ? "Unsave" : "Save"}{about}</SecondaryButton>}

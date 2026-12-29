@@ -74,7 +74,7 @@ export const START: readonly Topic[] = [
     answer: ["The menu follows an agent's work. Help has the steps from the first meeting to a priced listing. The search field at the top finds any client, listing, valuation or page."],
     list: [
       { term: "Dashboard", text: "What needs your attention." },
-      { term: "Pipeline", text: "Your listings, clients and properties." },
+      { term: "Pipeline", text: "Your leads, listings, clients and properties." },
       { term: "Valuations", text: "Price a listing in seven steps." },
       { term: "Market", text: "Medians from the sales you import." },
       { term: "Deal Analyzer", text: "Rental figures for an investor." },
@@ -104,7 +104,7 @@ export const START: readonly Topic[] = [
 /** What happens at each step, in a few words. */
 const STEP_TEXT: Record<ValuationStep, string> = {
   property: "The address, size and rooms, and the client it is for.",
-  comparables: "Homes that sold nearby, typed in or from a CSV file.",
+  comparables: "Homes that sold nearby: suggested from your records, typed in or from a CSV file.",
   adjustments: "Dollars added or taken off for each difference, with a reason.",
   range: "The lowest, the middle and the highest adjusted price, and how strong the evidence is.",
   prices: "A lower, a middle and a higher price, set by you, and the one you recommend.",
@@ -157,9 +157,10 @@ export const PRICING: readonly Topic[] = [
     id: "adjustments",
     group: "pricing",
     question: "How do adjustments work?",
-    asks: ["adjust a comp", "adjust a sale for a garage", "adjust the comparables", "how much should i adjust", "why does an adjustment need a reason", "leave out a comp", "exclude a sale"],
+    asks: ["adjust a comp", "adjust a sale for a garage", "adjust the comparables", "how much should i adjust", "why does an adjustment need a reason", "leave out a comp", "exclude a sale", "rate per square foot", "set my rates", "adjust every sale the same way"],
     answer: [
       "Add dollars where a sale lacks something your listing has, and take dollars off where it has more. You set every amount and write the reason, such as “No garage”. Your client sees both.",
+      "Or set your own rates per square foot, bedroom, bathroom or feature, and every sale is adjusted alike. Where one sale needs another amount, you give the reason.",
       "You can also leave a sale out and note why.",
     ],
     links: [{ label: "Open Valuations", view: "valuations" }],
@@ -212,7 +213,7 @@ export const PRICING: readonly Topic[] = [
     group: "pricing",
     question: "What happens when I approve a valuation?",
     asks: ["approve a valuation", "approval step", "why do i have to approve", "change an approved valuation", "edit after approval", "finish the valuation"],
-    answer: ["The listing presentation made from this valuation is ready to print. By approving, you confirm that the comparables, adjustments, prices and costs are your own professional judgment. If you change the valuation afterwards, its presentation is marked out of date until you approve it again."],
+    answer: ["The listing presentation made from this valuation is ready to print. By approving, you confirm that the comparables, adjustments, prices and costs are your own professional judgment. If you change the valuation afterwards, its presentation is marked out of date until you approve it again. You then see what changed between the versions."],
     links: [{ label: "Open Valuations", view: "valuations" }],
     next: ["can-i-export-a-report", "is-this-an-appraisal"],
   },

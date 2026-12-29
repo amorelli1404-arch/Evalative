@@ -21,7 +21,7 @@ import { KIND_OPTIONS } from "../valuations/ComparableEntry";
 import CsvPreview from "../valuations/CsvPreview";
 import { ColumnMapping, FilePicker, Part, type OpenFile } from "../valuations/csvParts";
 
-const TEMPLATE = { headers: "Address,Unit,ZIP,Status,Sold Price,Sale Date,Days on Market,Sq Ft,List Price,Original List Price,List Date,Off Market Date", fileName: "market-records-template.csv" };
+const TEMPLATE = { headers: "Address,Unit,ZIP,Status,Sold Price,Sale Date,Days on Market,Sq Ft,Beds,Baths,List Price,Original List Price,List Date,Off Market Date", fileName: "market-records-template.csv" };
 const EXTRA_COLUMNS: readonly DataTableColumn<CheckedRow<NewMarketRecord>>[] = [
   { key: "area", label: "Area", cell: ({ comparable }) => comparable?.area ?? "Not read" },
   { key: "days", label: "Days on market", isNumeric: true, cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.daysOnMarket ?? "Not given") },

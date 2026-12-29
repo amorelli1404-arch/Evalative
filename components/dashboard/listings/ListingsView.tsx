@@ -17,6 +17,7 @@ import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import WaitingForAccount from "../agency/WaitingForAccount";
 import { Card } from "../cards";
+import DownloadCsv from "../DownloadCsv";
 import type { PanelProps } from "../PremiumDashboard";
 import RecentlyDeleted from "../removed/RecentlyDeleted";
 import RecentWork from "../today/RecentWork";
@@ -147,7 +148,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
           className=""
           title="Pipeline"
           description="Every listing from first contact to closing, with its next task, list price and days on market."
-          action={listings.length > 0 && !isAdding ? <PrimaryButton onClick={startAdding}>Add a listing</PrimaryButton> : undefined}
+          action={listings.length > 0 && !isAdding ? <div className="flex flex-wrap items-center gap-3"><DownloadCsv page="listings" hasRows onSaid={desk.say} /><PrimaryButton onClick={startAdding}>Add a listing</PrimaryButton></div> : undefined}
         />
       )}
       {chosen !== null && <div className="no-print"><TextAction className="min-h-[44px]" onClick={backToList}>All listings</TextAction></div>}

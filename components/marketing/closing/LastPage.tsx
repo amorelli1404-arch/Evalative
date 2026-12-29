@@ -16,7 +16,7 @@
 import { getImageProps } from "next/image";
 import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
-import { BOOK_DEMO, PLAN_LINE, SEE_SAMPLE } from "../../../lib/plan";
+import { BOOK_DEMO, PLAN_CUSTOM_LINE, PLAN_LINE, SEE_SAMPLE } from "../../../lib/plan";
 import { useSeen } from "../cards/useSeen";
 import DashboardLink from "../DashboardLink";
 import Footer from "../Footer";
@@ -71,7 +71,9 @@ export default function LastPage() {
               <span>{SEE_SAMPLE.label}</span>
             </DashboardLink>
             <div className="last__small">
-              <p>{PLAN_LINE}.</p>
+              <p>
+                {PLAN_LINE}. {PLAN_CUSTOM_LINE}.
+              </p>
               <p className="last__place">Photo: Essex, Massachusetts</p>
             </div>
           </div>

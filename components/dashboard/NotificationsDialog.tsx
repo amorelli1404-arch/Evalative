@@ -33,7 +33,7 @@ function showView(view: TabKey) {
 
 export default function NotificationsDialog({ onClose }: { onClose: () => void }) {
   const { records, openRecord } = useWorkspace();
-  const { setChosenId, setChosenListingId, setChosenValuationId } = useAgency();
+  const { setChosenId, setChosenListingId, setChosenValuationId, setChosenLeadId } = useAgency();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export default function NotificationsDialog({ onClose }: { onClose: () => void }
   }, []);
 
   /** The views that can open on one of their items. */
-  const chooseIn: Partial<Record<TabKey, (id: string) => void>> = { clients: setChosenId, listings: setChosenListingId, valuations: setChosenValuationId };
+  const chooseIn: Partial<Record<TabKey, (id: string) => void>> = { clients: setChosenId, listings: setChosenListingId, valuations: setChosenValuationId, leads: setChosenLeadId };
 
   const open = (propertyId: string | null, view: TabKey, itemId: string | null = null) => {
     // Closed first, so the focus is back at the bell before the page takes it.

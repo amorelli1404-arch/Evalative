@@ -14,7 +14,9 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { VIEW_PATH, nextViewStep, viewPathPosition } from "../../lib/analysisPath";
-import { BAR_SECTIONS, listedViews, type WorkspaceSection } from "../../lib/workspaceNav";
+import { BAR_SECTIONS, listedViews, openingViewOf, type WorkspaceSection } from "../../lib/workspaceNav";
+import { useLeadAccount } from "./leads/useLeadDesk";
+import LeadCount from "./leads/LeadCount";
 import type { TabKey } from "./PremiumDashboard";
 import { MARKER_MOVE } from "./motion";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
@@ -49,12 +51,13 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
               {isActive && <span aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} />}
               <button
                 type="button"
-                onClick={() => onSelect(section.views[0].key)}
+                onClick={() => onSelect(openingViewOf(section))}
                 aria-current={isActive ? "page" : undefined}
                 className="ws-tab relative w-full flex flex-col items-center gap-1 pt-2.5 pb-2"
                 style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.accent : COLORS.inkMuted }}
               >
                 <Icon name={section.key} size={22} strokeWidth={isActive ? 1.9 : 1.6} />
+                {section.key === "pipeline" && <LeadCount className="absolute left-1/2 top-1 ml-1" />}
                 <span className="text-[clamp(12px,3.1vw,14px)] tracking-[-0.01em] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
               </button>
             </li>
@@ -79,7 +82,8 @@ export function ViewPills({ activeSection, activeView, isSidebarCollapsed, onSel
     const offset = pill.getBoundingClientRect().left - strip.getBoundingClientRect().left;
     strip.scrollLeft += offset - (strip.clientWidth - pill.offsetWidth) / 2;
   }, [activeView]);
-  const views = listedViews(activeSection);
+  const { isOwner } = useLeadAccount();
+  const views = listedViews(activeSection, isOwner);
   if (views.length < 2) return null;
   return (
     <nav ref={stripRef} data-guide="views" aria-label={`${activeSection.label} views`} className={`ws-scroll no-print mb-5 -mx-1 overflow-x-auto ${isSidebarCollapsed ? "" : "lg:hidden"}`}>
@@ -104,7 +108,7 @@ export function ViewPills({ activeSection, activeView, isSidebarCollapsed, onSel
               >
                 {/* The fill slides from the last open view to this one. */}
                 {isActive && <motion.span layoutId="ws-pill-marker" layoutDependency={activeView} aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "calc(var(--ws-radius) - 1px)" }} transition={MARKER_MOVE} />}
-                <span className="relative">{view.label}</span>
+                <span className="relative inline-flex items-center gap-2">{view.label}{view.key === "leads" && <LeadCount />}</span>
               </button>
             </li>
           );

@@ -1,7 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { agencyMonth } from "./agencyMonth";
+import { monthProfitText } from "../components/dashboard/profit/profitText";
+import { agencyMonth, agencyMonthProfit } from "./agencyMonth";
 import { parseListings, type Listing } from "./listings";
 import { isGivenTo, onTeam, theirsFirst } from "./opportunityDecisions";
+import { profitBook, profitReport } from "./profit/agentProfit";
+import { agentProfitFixtures as f } from "./profit/fixtures";
+import { periodOf } from "./profit/periods";
+import { sampleProfit } from "./sampleProfit";
+import { SAMPLE_TEAM } from "./sampleTeam";
 import type { Valuation } from "./valuations";
 
 const TODAY = "2027-01-15";
@@ -47,4 +53,23 @@ test("what was given to you comes first, also when it was given by name before y
   expect(onTeam({ id: null, name: "Sam Lee" }, team)).toEqual({ id: null, name: "Sam Lee" });
   expect(onTeam({ id: "gone", name: "Lee Park" }, team)).toEqual({ id: "gone", name: "Lee Park" });
   expect(isGivenTo(null, "u1") || isGivenTo({ id: null, name: "Dana Cole" }, null)).toBe(false);
+});
+
+describe("agencyMonthProfit", () => {
+  test("is the figure of the profit page for the month and the one before, on any day of the sample", () => {
+    for (const today of ["2027-01-01", "2027-01-15", "2028-02-29", "2026-12-31"]) {
+      const records = sampleProfit(today);
+      const page = (steps: number) => profitReport(profitBook(records, SAMPLE_TEAM), periodOf("month", today, steps), today).profit;
+      const { now, before } = agencyMonthProfit(records, SAMPLE_TEAM, today);
+      expect([now.profit, before.profit]).toEqual([page(0), page(-1)]);
+      expect([now.deals, now.incomplete, before.deals, before.incomplete], today).toEqual([2, 1, 2, 0]);
+      expect(now.profit).toBeGreaterThan(0);
+    }
+  });
+
+  test("never says $0 for a month without deals, or with only unfinished ones", () => {
+    const textOf = (deals: ReturnType<typeof f.deal>[]) => monthProfitText(agencyMonthProfit({ deals, terms: [], costs: [] }, f.team, TODAY).now);
+    expect(textOf([])).toBe("No deals");
+    expect(textOf([f.deal({ closedOn: "2027-01-04", commission: null })])).toBe("Not known yet");
+  });
 });

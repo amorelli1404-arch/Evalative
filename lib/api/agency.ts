@@ -59,7 +59,8 @@ export const AgencyStateSchema = z.object({
   team: z.array(PersonSchema),
   invitations: z.array(InvitationSchema),
   invitations_for_you: z.array(z.object({ id: z.string(), agency_name: z.string() })),
-  seat_limit: z.number(),
+  /** Null: as many people as they like. */
+  seat_limit: z.number().nullable(),
   seats_used: z.number(),
   /** When an owner asked for the agency to be deleted. Nothing is deleted because of it. */
   deletion_requested_at: z.string().nullish(),
@@ -72,9 +73,19 @@ const RecordStateSchema = z.object({
   version: z.number(),
   created_at: z.string(),
   data: z.record(z.string(), z.unknown()).nullable(),
+  /** The member who looks after it; null for nobody. A service from before this sends nothing. */
+  assigned_to: z.string().nullish(),
 });
 
-const RecordPageSchema = z.object({ records: z.array(RecordStateSchema), next_after: z.number(), has_more: z.boolean() });
+const RecordPageSchema = z.object({
+  records: z.array(RecordStateSchema),
+  next_after: z.number(),
+  has_more: z.boolean(),
+  /** Which view of the agency these are from; the next request says it. A service from before there were views sends none. */
+  view: z.string().default(""),
+  /** What this person can see is no longer the same: everything read so far is to be let go, and read again. */
+  restart: z.boolean().default(false),
+});
 /** What was removed in the last 30 days, newest first, with the content it had. */
 const RemovedListSchema = z.object({
   records: z.array(
@@ -90,9 +101,11 @@ const RemovedListSchema = z.object({
   has_more: z.boolean().default(false),
 });
 const SaveResultSchema = z.object({
-  results: z.array(z.object({ version: z.number().nullish(), current: RecordStateSchema.nullish(), refused: z.string().nullish() })),
+  results: z.array(z.object({ version: z.number().nullish(), assigned_to: z.string().nullish(), current: RecordStateSchema.nullish(), refused: z.string().nullish() })),
 });
-const ImportResultSchema = z.object({ added: z.number(), already_there: z.number() });
+/** `with_colleague`: left out, because a colleague looks after them or works on their home. */
+const ImportResultSchema = z.object({ added: z.number(), already_there: z.number(), with_colleague: z.number().default(0) });
+const MoveResultSchema = z.object({ moved: z.number() });
 const HomesResultSchema = z.object({ homes: z.number(), reports: z.number() });
 
 export type AgencyState = z.infer<typeof AgencyStateSchema>;
@@ -100,6 +113,7 @@ export type AgencyPerson = z.infer<typeof PersonSchema>;
 export type AgencyInvitation = z.infer<typeof InvitationSchema>;
 export type AgencyBilling = z.infer<typeof BillingSchema>;
 export type RecordState = z.infer<typeof RecordStateSchema>;
+export type RecordPage = z.infer<typeof RecordPageSchema>;
 /** A removed record as the server lists it. */
 export type RemovedListState = z.infer<typeof RemovedListSchema>;
 export type RemovedRecordState = RemovedListState["records"][number];
@@ -131,14 +145,18 @@ export function agencyApi(getToken: GetToken) {
     accept: (invitationId: string) => change(`/agency/invitations/${one(invitationId)}/accept`, "POST"),
     /** An owner removes somebody, or an agent leaves. */
     removePerson: (personId: string) => change(`/agency/members/${one(personId)}`, "DELETE"),
+    /** Owners only. The agency's only owner stays one. */
+    setRole: (personId: string, role: AgencyPerson["role"]) => change(`/agency/members/${one(personId)}`, "PATCH", { role }),
     // The agency on screen is named only so that a page left open is refused once the person works elsewhere.
-    listRecords: (agencyId: string, after: number) => request(getToken, `/agency/records?after=${after}&agency_id=${one(agencyId)}`, RecordPageSchema),
+    listRecords: (agencyId: string, after: number, view: string): Promise<RecordPage> => request<RecordPage>(getToken, `/agency/records?after=${after}&agency_id=${one(agencyId)}&view=${one(view)}`, RecordPageSchema),
     saveRecords: (agencyId: string, changes: readonly RecordChange[]) => request(getToken, "/agency/records", SaveResultSchema, send("POST", { changes, agency_id: agencyId })),
     /** Bringing one back is saving it again, with saveRecords and no base version. */
     listRemoved: (agencyId: string, kind: RecordKind): Promise<RemovedListState> => request(getToken, `/agency/records/removed?kind=${one(kind)}&agency_id=${one(agencyId)}`, RemovedListSchema),
     /** Deletes a removed record for good. There is no undo: ask first. */
     deleteRemoved: (agencyId: string, kind: RecordKind, key: string) => deleteResource(getToken, `/agency/records/removed?kind=${one(kind)}&key=${one(key)}&agency_id=${one(agencyId)}`),
     importRecords: (agencyId: string, records: readonly NewRecord[]) => request(getToken, "/agency/import", ImportResultSchema, send("POST", { records, agency_id: agencyId })),
+    /** Gives work to one member, with all that goes along. All of it or none. */
+    moveWork: (agencyId: string, personId: string, items: readonly RecordName[]) => request(getToken, "/agency/work/move", MoveResultSchema, send("POST", { agency_id: agencyId, to: personId, items })),
     /** Shares the homes this account looked up, and its saved reports. */
     importHomes: () => request(getToken, "/agency/import/homes", HomesResultSchema, send("POST")),
     /** Records the owner's request. Nothing is deleted by it. */
