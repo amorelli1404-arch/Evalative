@@ -43,6 +43,27 @@ test("a typed question gets its answer, a link and the next questions, and nothi
   expect(sent.filter((line) => /cots|include/i.test(line))).toEqual([]);
 });
 
+test("pressed twice while the window is still on its way, it opens and stays, and closes with the next press", async ({ page }) => {
+  let isSlow = false;
+  await page.route("**/_next/static/**", async (route) => {
+    if (isSlow) await new Promise((done) => setTimeout(done, 700));
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "load" });
+  const way = corner(page);
+  await expect(way).toBeAttached();
+  isSlow = true;
+  await way.dispatchEvent("click");
+  await page.waitForTimeout(150);
+  await way.dispatchEvent("click");
+  await expect(panel(page)).toBeVisible();
+  await field(page).fill("pric");
+  await page.waitForTimeout(900);
+  await expect(field(page)).toHaveValue("pric");
+  await way.dispatchEvent("click");
+  await expect(panel(page)).toHaveCount(0);
+});
+
 test("it says so when it has no answer, and helps on", async ({ page }) => {
   await page.goto("/faq");
   await openIt(page);

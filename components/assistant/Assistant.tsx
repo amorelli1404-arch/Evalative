@@ -35,9 +35,14 @@ export default function Assistant() {
   /** The window gave the focus back to the button, and it is still there. */
   const [hasFocusBack, setHasFocusBack] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
+  /** What stood on the screen at the moment of a press. */
+  const shown = useRef<Open>(null);
   const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => setIsMounted(true), []);
+  useEffect(() => {
+    shown.current = open;
+  }, [open]);
 
   const startWalk = useCallback(() => {
     loadWalk().then(
@@ -54,10 +59,12 @@ export default function Assistant() {
       const { detail } = event as CustomEvent<HTMLElement>;
       opener.current = detail;
       setHasFocusBack(false);
+      // Decided now, not when the file has arrived: pressed twice while it is on its way, the window opens and stays.
+      const next = shown.current === "panel" ? null : "panel";
       loadPanel().then(
         ({ default: Window }) => {
           setPanel(() => Window);
-          setOpen((now) => (now === "panel" ? null : "panel"));
+          setOpen(next);
         },
         // The window could not be fetched: the FAQ is a page of its own.
         () => window.location.assign("/faq"),
