@@ -18,6 +18,7 @@ import { MAX_KEPT } from "./keptLimit";
 import { isStateCode } from "./kitchenRenovation/stateLabor";
 import { amount, asRecord, asText, isDay, price, tidy, type TypicalDays } from "./listings";
 import { median } from "./pricingStrategy";
+import { remember } from "./remember";
 import { formatAsOf } from "./sourceMeta";
 import { MAX_ADDRESS_LENGTH, MAX_ROOMS, MAX_SOURCE_LENGTH, MAX_SQFT, addressKey } from "./valuations";
 
@@ -150,20 +151,31 @@ export function mayBeListed(property: PropertyAddress, record: Pick<MarketRecord
   return a.place.state === "" || b.place.state === "" || a.place.state === b.place.state;
 }
 
+const AREA_ORDER = new Intl.Collator("en-US", { numeric: true });
 /** Every area with a record, as first written, in order. */
 export function areasOf(records: readonly Pick<MarketRecord, "area">[]): string[] {
   const names = new Map<string, string>();
   records.forEach(({ area }) => { if (!names.has(areaKey(area))) names.set(areaKey(area), area); });
-  return Array.from(names.values()).sort((a, b) => a.localeCompare(b, "en-US", { numeric: true }));
+  return Array.from(names.values()).sort(AREA_ORDER.compare);
 }
 
-/** The areas with records a property lies in, the closest first: its ZIP code, then its town however it is written. */
-export function areasOfProperty(property: PropertyAddress, areas: readonly string[]): string[] {
-  const where = localityOf(property);
-  const zip = zipIn(where);
-  const place = placeOf(where);
-  return [...areas.filter((area) => area === zip), ...areas.filter((area) => !ZIP.test(area) && isSamePlace(placeOf(area), place))];
+/** For many properties: the areas with records each one lies in, the closest first: its ZIP code, then its town however it is written. */
+export function areaFinder(areas: readonly string[]): (property: PropertyAddress) => readonly string[] {
+  const towns = areas.filter((area) => !ZIP.test(area)).map((area) => ({ area, place: placeOf(area) }));
+  const known = new Map<string, readonly string[]>();
+  return (property) => {
+    const where = localityOf(property);
+    const found = known.get(where);
+    if (found !== undefined) return found;
+    const [zip, place] = [zipIn(where), placeOf(where)];
+    const around = [...areas.filter((area) => area === zip), ...towns.filter((town) => isSamePlace(town.place, place)).map(({ area }) => area)];
+    known.set(where, around);
+    return around;
+  };
 }
+
+/** The same for one property. */
+export const areasOfProperty = (property: PropertyAddress, areas: readonly string[]): readonly string[] => areaFinder(areas)(property);
 
 // ---------------------------------------------------------------------------
 // Adding records
@@ -177,7 +189,7 @@ export const recordKey = (record: Pick<NewMarketRecord, "address" | "area" | "ki
 export const standingKey = (record: Pick<NewMarketRecord, "address" | "area" | "kind" | "soldOn">): string => (record.kind === "sold" ? recordKey(record) : `${homeKey(record)}|listing`);
 
 const MS_PER_DAY = 86_400_000;
-export const daysBefore = (day: string, days: number): string => new Date(Date.parse(`${day}T00:00:00Z`) - days * MS_PER_DAY).toISOString().slice(0, 10);
+export const daysBefore = remember((day: string, days: number): string => new Date(Date.parse(`${day}T00:00:00Z`) - days * MS_PER_DAY).toISOString().slice(0, 10));
 
 /** The first day a listing can have been on the market, as far as its record says. */
 export const listedSince = (listing: Pick<MarketRecord, "importedOn" | "daysOnMarket">): string => daysBefore(listing.importedOn, listing.daysOnMarket ?? 0);
@@ -280,11 +292,11 @@ export interface AreaFigures {
 }
 
 /** The same day `months` months earlier, or the last day of that month where it has no such day. */
-export function monthsBefore(today: string, months: number): string {
+export const monthsBefore = remember((today: string, months: number): string => {
   const [year, month, day] = today.split("-").map(Number);
   const lastDay = new Date(Date.UTC(year, month - months, 0)).getUTCDate();
   return new Date(Date.UTC(year, month - 1 - months, Math.min(day, lastDay))).toISOString().slice(0, 10);
-}
+});
 
 function figureOf(sales: readonly MarketRecord[], read: (sale: MarketRecord) => number | null): MarketFigure {
   const used = sales.flatMap((sale) => { const value = read(sale); return value === null ? [] : [{ value, soldOn: sale.soldOn ?? "" }]; });
@@ -346,7 +358,7 @@ function typicalInArea(records: readonly MarketRecord[], name: string, today: st
 
 /** The local typical days on market around each property that is asked about. An area is worked out once, however many properties are in it. */
 export function typicalAround(records: readonly MarketRecord[], today: string, isSample: boolean): (property: { title: string; locality: string } | null) => TypicalDays | null {
-  const names = areasOf(records);
+  const areasAround = areaFinder(areasOf(records));
   const known = new Map<string, TypicalDays | null>();
   const typicalOf = (name: string): TypicalDays | null => {
     const typical = known.has(name) ? known.get(name) ?? null : typicalInArea(records, name, today, isSample);
@@ -354,7 +366,7 @@ export function typicalAround(records: readonly MarketRecord[], today: string, i
     return typical;
   };
   // A ZIP code with too few sales gives way to the town around it.
-  return (property) => (property === null ? null : areasOfProperty(property, names).reduce<TypicalDays | null>((found, name) => found ?? typicalOf(name), null));
+  return (property) => (property === null ? null : areasAround(property).reduce<TypicalDays | null>((found, name) => found ?? typicalOf(name), null));
 }
 
 /** The same for one property. */

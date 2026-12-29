@@ -8,7 +8,7 @@
  * (lib/agencyOpportunities.ts).
  */
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { OPPORTUNITY_KINDS, OPPORTUNITY_RULES, type DecidedOpportunity } from "../../../lib/agencyOpportunities";
 import { WHO_SEES } from "../../../lib/agency/workScope";
 import { markContacted } from "../../../lib/clients";
@@ -27,7 +27,7 @@ import type { PanelProps } from "../PremiumDashboard";
 import SlidingTabs from "../SlidingTabs";
 import { DemoNotice, EmptyState, LoadingState } from "../states";
 import { COLORS, TYPE } from "../theme";
-import { Disclosure, SectionHeader, SourceNote, TextAction } from "../ui";
+import { Disclosure, SectionHeader, SourceNote, TextAction, useShowMore } from "../ui";
 import { draftKey, useDraftShelf } from "../useKeptDraft";
 import OpportunityRow, { assigneeKey, assigneeOptions } from "./OpportunityRow";
 import SettingsFields from "./SettingsFields";
@@ -69,6 +69,27 @@ function Rules() {
       <SettingsFields notKept={NOT_KEPT} />
     </Disclosure>
   );
+}
+
+/** A big agency has thousands: they come a part at a time, from the top again with another list. One with a message begun is always there. */
+function OpportunityRows({ items, children }: { items: readonly DecidedOpportunity[]; children: (item: DecidedOpportunity) => ReactNode }) {
+  const shelf = useDraftShelf();
+  const { shown, more } = useShowMore(items);
+  const begun = items.slice(shown.length).filter(({ reminder }) => reminder !== undefined && shelf.read(draftKey("message", reminder.clientId)) !== null);
+  return (
+    <div>
+      <ul className="flex flex-col gap-4">{[...shown, ...begun].map(children)}</ul>
+      {more}
+    </div>
+  );
+}
+
+const MOST_NAMED = 20;
+/** Homes of clients that somebody has for sale. More than a few are folded away, and none is left unsaid. */
+function LeftOut({ homes }: { homes: readonly string[] }) {
+  if (homes.length === 0) return null;
+  const note = <SourceNote>Left out, because your files have a home with this address for sale or under contract: {homes.join("; ")}. Check who has the listing before you contact the owner.</SourceNote>;
+  return homes.length <= MOST_NAMED ? note : <Disclosure summary={`${homes.length.toLocaleString("en-US")} homes left out`}>{note}</Disclosure>;
 }
 
 /** Who or what an opportunity is called in the list. */
@@ -161,7 +182,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
       <SectionHeader level="view" className="" eyebrow={whoseWork} title="Opportunities" description="What you could act on, from your own records and the files you import." action={<DownloadCsv page="opportunities" hasRows={items.length > 0 || decisions.some(isDecided)} onSaid={(text, isError) => setSaid({ text, isError, undo: null })} />} />
       {isSample && <DemoNotice>These homes, clients and sales are made up. Your own records replace all sample data.</DemoNotice>}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <SlidingTabs label="Show" options={LIST_KEYS.map((key) => ({ key, label: `${LISTS[key].label} (${theirs.filter(LISTS[key].has).length})` }))} active={list} onChange={setList} />
+        <SlidingTabs label="Show" options={LIST_KEYS.map((key) => ({ key, label: `${LISTS[key].label} (${theirs.filter(LISTS[key].has).length.toLocaleString("en-US")})` }))} active={list} onChange={setList} />
         {assignees.length > 0 && (
           <div className="w-full sm:w-64">
             <SelectField label="Assigned to" value={person} onChange={(key) => { setPerson(key); setSaid(null); }} emptyLabel="Everyone" options={[{ value: NOBODY, label: "Nobody yet" }, ...assigneeOptions(assignees, teams)]} />
@@ -181,8 +202,8 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
       {isLoading && <LoadingState label="Loading your properties" />}
       {shown.length === 0 && !isLoading
         ? <EmptyState title="Nothing here" action={person === "" ? undefined : <SecondaryButton size="md" onClick={() => showOnly("")}>Show everyone&apos;s</SecondaryButton>}>{person === "" ? LISTS[list].empty : emptyText(person, person === myKey)}</EmptyState>
-        : <ul className="flex flex-col gap-4">{shown.map((item) => <OpportunityRow key={item.id} item={item} assignees={assignees} teams={teams} onOpen={() => open(item.target)} onDecide={(next) => change(item, next)} onContacted={() => contacted(item)} onOpenClient={(id) => open({ kind: "client", id })} />)}</ul>}
-      {forSaleElsewhere.length > 0 && <SourceNote>Left out, because your files have a home with this address for sale or under contract: {forSaleElsewhere.join("; ")}. Check who has the listing before you contact the owner.</SourceNote>}
+        : <OpportunityRows key={`${list} ${person}`} items={shown}>{(item) => <OpportunityRow key={item.id} item={item} assignees={assignees} teams={teams} onOpen={() => open(item.target)} onDecide={(next) => change(item, next)} onContacted={() => contacted(item)} onOpenClient={(id) => open({ kind: "client", id })} />}</OpportunityRows>}
+      <LeftOut homes={forSaleElsewhere} />
       {uncheckedCount > 0 && !isLoading && <SourceNote>{uncheckedCount === 1 ? "1 lead or appointment has" : `${uncheckedCount} leads or appointments have`} no property on file, so nothing could be checked. Add the property in the pipeline.</SourceNote>}
       {restingCount > 0 && <SourceNote>{restingCount === 1 ? "1 past client was" : `${restingCount} past clients were`} contacted in the last {contactEveryDays === 1 ? "day" : `${contactEveryDays} days`}, so no reminder is shown for them.</SourceNote>}
       {isPastUnchecked && !isLoading && <SourceNote>The properties in your account could not be loaded, so past clients could not be checked against your listings and are left out. Reload the page to try again.</SourceNote>}

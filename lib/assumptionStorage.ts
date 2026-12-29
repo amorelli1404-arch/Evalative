@@ -16,6 +16,7 @@
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
 
 export type AssumptionKey = keyof PropertyAssumptions;
+export const ASSUMPTION_KEYS = Object.keys(DEFAULT_ASSUMPTIONS) as AssumptionKey[];
 
 /** The key AssumptionsContext has always used. It now holds the sample property's set. */
 export const ASSUMPTIONS_STORAGE_KEY = "evalative.dashboard.assumptions.v1";
@@ -40,11 +41,11 @@ export type AssumptionLimits = Partial<Record<AssumptionKey, { min: number; max?
 /** Every figure pulled inside its field's range, so no saved set can carry one the inputs would refuse. */
 export function clampAssumptions(assumptions: PropertyAssumptions, limits: AssumptionLimits): PropertyAssumptions {
   const keys = Object.keys(assumptions) as AssumptionKey[];
-  return keys.reduce<PropertyAssumptions>((clamped, key) => {
+  // Written in one go: a big agency reads thousands of these.
+  return Object.fromEntries(keys.map((key) => {
     const limit = limits[key];
-    if (!limit) return clamped;
-    return { ...clamped, [key]: Math.min(limit.max ?? Infinity, Math.max(limit.min, assumptions[key])) };
-  }, assumptions);
+    return [key, limit ? Math.min(limit.max ?? Infinity, Math.max(limit.min, assumptions[key])) : assumptions[key]];
+  })) as unknown as PropertyAssumptions;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -73,19 +74,16 @@ export function parseStoredAssumptions(raw: string | null | undefined, options: 
 
   const defaults = options.defaults ?? DEFAULT_ASSUMPTIONS;
   const keys = Object.keys(defaults) as AssumptionKey[];
-  const merged = keys.reduce<PropertyAssumptions>((picked, key) => {
+  const merged = Object.fromEntries(keys.map((key) => {
     const value = Object.prototype.hasOwnProperty.call(parsed, key) ? parsed[key] : undefined;
-    if (typeof value !== "number" || !Number.isFinite(value)) return picked;
-    return { ...picked, [key]: value };
-  }, { ...defaults });
+    return [key, typeof value === "number" && Number.isFinite(value) ? value : defaults[key]];
+  })) as unknown as PropertyAssumptions;
   return clampAssumptions(merged, options.limits ?? {});
 }
 
 /** The JSON written to storage: the known assumption fields only, in a stable order. */
 export function serialiseAssumptions(assumptions: PropertyAssumptions): string {
-  const keys = Object.keys(DEFAULT_ASSUMPTIONS) as AssumptionKey[];
-  const known = keys.reduce<Partial<PropertyAssumptions>>((picked, key) => ({ ...picked, [key]: assumptions[key] }), {});
-  return JSON.stringify(known);
+  return JSON.stringify(Object.fromEntries(ASSUMPTION_KEYS.map((key) => [key, assumptions[key]])));
 }
 
 /** The part of the Web Storage API these helpers use; window.localStorage satisfies it. */

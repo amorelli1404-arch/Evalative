@@ -16,7 +16,7 @@
  * Ids start with "local-": they are never sent to the backend.
  */
 
-import { parseStoredAssumptions, serialiseAssumptions, type AssumptionParseOptions } from "./assumptionStorage";
+import { ASSUMPTION_KEYS, parseStoredAssumptions, type AssumptionParseOptions } from "./assumptionStorage";
 import { MAX_KEPT } from "./keptLimit";
 import { calculateFinancing, calculateInvestmentScenario, toFinancingInputs, toInvestmentScenarioInputs, type PropertyAssumptions } from "./premiumTypes";
 import type { ComparisonRow } from "./propertyComparison";
@@ -26,7 +26,7 @@ export const LOCAL_ID_PREFIX = "local-";
 export const LOCAL_PORTFOLIO_KEY = "evalative.local.properties.v1";
 /** How many typed-in properties one browser keeps, and how many an agency does. */
 export const MAX_LOCAL_PROPERTIES = 500;
-export const MAX_AGENCY_PROPERTIES = 2_000;
+export const MAX_AGENCY_PROPERTIES = 10_000;
 export const MAX_NAME_LENGTH = 60;
 export const MAX_LOCATION_LENGTH = 80;
 /** Shown wherever a row's status is printed: these are the user's figures, not synced data. */
@@ -99,7 +99,8 @@ export function removeLocalProperty(list: readonly LocalProperty[], id: string):
 
 /** True when the workspace's figures are exactly the ones saved for this property. */
 export function matchesSaved(property: LocalProperty, assumptions: PropertyAssumptions): boolean {
-  return serialiseAssumptions(property.assumptions) === serialiseAssumptions(assumptions);
+  // Figure by figure, to stop at the first that differs: this is asked of every home at once.
+  return ASSUMPTION_KEYS.every((key) => property.assumptions[key] === assumptions[key] || JSON.stringify(property.assumptions[key]) === JSON.stringify(assumptions[key]));
 }
 
 // ---------------------------------------------------------------------------

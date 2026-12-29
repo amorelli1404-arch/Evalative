@@ -21,7 +21,7 @@ import { parseListings } from "../listings";
 import { parseMarketRecords } from "../marketRecords";
 import { DECISIONS_NAME, WATCHED_AREAS_NAME, parseDecisions, parseWatchedAreas } from "../opportunityDecisions";
 import { SETTINGS_NAME, parseSettings } from "../opportunitySettings";
-import { MONTHLY_REPORTS_KEY } from "../personalSlots";
+import { ENTERED_VALUES_NAME, MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { SCENARIOS_STORAGE_KEY } from "../scenarioCompare";
 import { VALUATION_HISTORY_STORAGE_KEY } from "../valuationHistory";
 import { parseValuations } from "../valuations";
@@ -109,13 +109,16 @@ const SLOTS: readonly SlotValue[] = [
 /** The home's own record of its months; the screens read them as one report per month (monthlyReport/homeRecords.ts). */
 export const monthlyHomeRecord = (homeId: string): RecordName => ({ kind: "report", key: `${MONTHLY_HOMES_NAME}~${encodeURIComponent(homeId)}` });
 export const isMonthlyHome = ({ kind, key }: RecordName): boolean => kind === "report" && key.startsWith(`${MONTHLY_HOMES_NAME}~`);
+/** Kept by the dashboard itself, a home at a time: its prices over time and its month. Thousands at once in a big agency. */
+export const isKeptByItself = (record: RecordName): boolean => isMonthlyHome(record) || record.key.startsWith(`${ENTERED_VALUES_NAME}:`);
 
 /** What a slot is called when it is the sample's, or nobody's in particular. */
 const PERSONAL_SUFFIXES: readonly string[] = ["", "sample"];
 
+const FIXED = [...LISTS, ...MAPS];
 /** The shared value kept under this name; null when it is the person's own. */
 export function sharedValueOf(storageKey: string): SharedValue | null {
-  const fixed = [...LISTS, ...MAPS].find((value) => (value.shape === "list" && value.isPerAccount ? storageKey.startsWith(`${value.name}:`) : storageKey === value.name));
+  const fixed = FIXED.find((value) => (value.shape === "list" && value.isPerAccount ? storageKey.startsWith(`${value.name}:`) : storageKey === value.name));
   if (fixed) return fixed;
   const slot = SLOTS.find((value) => storageKey.startsWith(`${value.name}:`));
   return slot && !PERSONAL_SUFFIXES.includes(storageKey.slice(slot.name.length + 1)) ? slot : null;

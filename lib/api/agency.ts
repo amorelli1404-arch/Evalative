@@ -8,6 +8,7 @@
  */
 
 import { z } from "zod";
+import { groupBy } from "../groupBy";
 import type { PersonToInvite } from "../agency/inviteList";
 import type { RecordData } from "../agency/merge";
 import type { RecordKind, RecordName } from "../agency/sharedKeys";
@@ -198,6 +199,13 @@ export interface NewRecord extends RecordName {
   data: RecordData;
 }
 
+/** The host refuses a request over 4.5 MB: more choices than this go by person and kind, which takes a third of the room. An API from before there were groups takes no more than this either. */
+const MOST_ONE_BY_ONE = 25_000;
+type WorkChoice = WorkItem & { person_id: string | null };
+const inGroups = (choices: readonly WorkChoice[]) =>
+  Array.from(groupBy(choices, ({ kind, person_id: personId }) => [`${kind} ${personId}`]).values())
+    .map((same) => ({ kind: same[0].kind, person_id: same[0].person_id, keys: same.map(({ key }) => key) }));
+
 const send = (method: string, body?: unknown): RequestInit => ({ method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 export function agencyApi(getToken: GetToken) {
@@ -235,7 +243,7 @@ export function agencyApi(getToken: GetToken) {
     /** Owners only. Changes nothing. */
     readPrivacyPlan: (agencyId: string): Promise<PrivacyPlan> => request<PrivacyPlan>(getToken, `/agency/privacy?agency_id=${one(agencyId)}`, PrivacyPlanSchema),
     /** Owners only. `people` is what differs from the plan or was confirmed; the rest follows the server's proposal. */
-    keepWorkApart: (agencyId: string, people: readonly (WorkItem & { person_id: string | null })[]) => change("/agency/privacy", "POST", { agency_id: agencyId, people }),
+    keepWorkApart: (agencyId: string, people: readonly WorkChoice[]) => change("/agency/privacy", "POST", { agency_id: agencyId, ...(people.length > MOST_ONE_BY_ONE ? { groups: inGroups(people) } : { people }) }),
     /** Owners only. Everybody sees everything again; whose work it is stays. */
     shareAllWork: (agencyId: string) => change(`/agency/privacy?agency_id=${one(agencyId)}`, "DELETE"),
     /** Whether a colleague already works on the home at this address. Never says who. False while everybody sees everything. */

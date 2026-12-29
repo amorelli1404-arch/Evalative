@@ -9,8 +9,9 @@ const slot = (prefix: string, propertyId: string): string => `${prefix}:${encode
 
 /** The former renovation projects of one property. No longer read; the key stays so they go when the property is removed. */
 export const renovationProjectsKey = (propertyId: string): string => slot("evalative.renovation.projects.v1", propertyId);
+export const ENTERED_VALUES_NAME = "evalative.monitoring.enteredValues.v1";
 /** The prices the user entered for one browser-kept home, over time. */
-export const enteredValueLogKey = (propertyId: string): string => slot("evalative.monitoring.enteredValues.v1", propertyId);
+export const enteredValueLogKey = (propertyId: string): string => slot(ENTERED_VALUES_NAME, propertyId);
 /** What the user chose to watch for one home. */
 export const monitorSettingsKey = (propertyId: string): string => slot("evalative.monitoring.settings.v1", propertyId);
 

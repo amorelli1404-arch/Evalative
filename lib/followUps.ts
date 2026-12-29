@@ -6,6 +6,7 @@
  * the screen must not promise a notification.
  */
 
+import { shortDay } from "./daysText";
 import { MAX_KEPT } from "./keptLimit";
 
 export const FOLLOW_UPS_KEY = "evalative.workspace.followUps.v1";
@@ -52,7 +53,7 @@ export interface DueState {
 
 export function dueState(item: Pick<FollowUp, "dueOn" | "isDone">, today: string): DueState | null {
   if (item.dueOn === null) return null;
-  const date = new Date(`${item.dueOn}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const date = shortDay(item.dueOn);
   if (item.isDone || item.dueOn > today) return { label: date, tone: "later" };
   return item.dueOn === today ? { label: "Today", tone: "today" } : { label: `Overdue since ${date}`, tone: "overdue" };
 }

@@ -401,9 +401,12 @@ export function stressToAssumptions(base: PropertyAssumptions, stress: ScenarioI
 
 export const NO_FIGURE = "—";
 const MINUS = "−";
+/** Made once: making one takes far longer than using it. */
+const WHOLE_DOLLARS = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const ONE_DECIMAL = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
 function currency(value: number): string {
-  return Math.abs(value).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  return WHOLE_DOLLARS.format(Math.abs(value));
 }
 
 function magnitude(unit: ScenarioMetricUnit, value: number): string {
@@ -450,7 +453,7 @@ export function formatAssumption(key: AssumptionKey, value: number): string {
   if (!Number.isFinite(value)) return NO_FIGURE;
   if (PERCENT_KEYS.indexOf(key) >= 0) return `${value < 0 ? MINUS : ""}${Math.abs(value).toFixed(2)}%`;
   if (CURRENCY_KEYS.indexOf(key) >= 0) return formatMetricValue("currency", value);
-  return value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  return ONE_DECIMAL.format(value);
 }
 
 // ---------------------------------------------------------------------------

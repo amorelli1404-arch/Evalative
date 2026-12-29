@@ -14,7 +14,7 @@ import KeptWhere from "../agency/KeptWhere";
 import { Card } from "../cards";
 import SlidingTabs from "../SlidingTabs";
 import { COLORS, TYPE } from "../theme";
-import { SourceNote, formatSignedCurrency } from "../ui";
+import { SourceNote, formatSignedCurrency, useShowMore } from "../ui";
 import { eventDate } from "./ActivityList";
 
 const PERIOD_OPTIONS = (Object.keys(PERIODS) as Period[]).map((key) => ({ key, label: PERIODS[key].label }));
@@ -46,10 +46,12 @@ function HomeSummary({ home }: { home: Summary["homes"][number] }) {
 export default function PeriodSummary({ homes, now }: { homes: readonly MonitoredHome[]; now: Date }) {
   const [period, setPeriod] = useState<Period>("week");
   const summary = useMemo(() => summarisePeriod(homes, period, now), [homes, period, now]);
+  const { shown, more } = useShowMore(summary.homes);
   return (
     <Card titleId="period-title" title="Summary for all properties" action={<SlidingTabs label="Period" options={PERIOD_OPTIONS} active={period} onChange={setPeriod} />}>
       <p role="status" className="mb-3" style={{ ...TYPE.body, color: COLORS.ink }}>{summaryHeadline(summary)}</p>
-      {summary.homes.length > 0 && <ul>{summary.homes.map((home) => <HomeSummary key={home.id} home={home} />)}</ul>}
+      {shown.length > 0 && <ul>{shown.map((home) => <HomeSummary key={home.id} home={home} />)}</ul>}
+      {more}
       <div className="mt-3">
         <SourceNote><KeptWhere shared="Built from the dated entries of your team." apart={(scope) => ({ own: "Built from your own dated entries.", team: "Built from your own and your team's dated entries.", all: "Built from the dated entries of the whole agency." })[scope]} here="Built from dated entries in this browser." /> Valuations are compared when a property updates or you open the workspace, so a move in between shows up later. Entries without a date are left out.</SourceNote>
       </div>

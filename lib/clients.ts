@@ -17,6 +17,7 @@
  */
 
 import { dueState, type DueState } from "./followUps";
+import { groupBy } from "./groupBy";
 import { MAX_KEPT } from "./keptLimit";
 import { parsePastDeals, type PastDeal } from "./pastDeals";
 import type { PropertyRecord } from "./propertyRecords";
@@ -178,8 +179,16 @@ export function assignProperty(list: readonly Client[], propertyId: string, clie
   });
 }
 
+/** Who has each property, worked out once for a list: pages ask it of thousands of properties. A list is never changed, only replaced. */
+const holders = new WeakMap<readonly Client[], ReadonlyMap<string, readonly Client[]>>();
+function holdersIn(list: readonly Client[]): ReadonlyMap<string, readonly Client[]> {
+  const known = holders.get(list) ?? groupBy(list, ({ propertyIds }) => propertyIds);
+  holders.set(list, known);
+  return known;
+}
+
 export const clientOfProperty = (list: readonly Client[], propertyId: string | null): Client | null =>
-  propertyId === null ? null : list.find((client) => client.propertyIds.includes(propertyId)) ?? null;
+  propertyId === null ? null : holdersIn(list).get(propertyId)?.[0] ?? null;
 
 /** The records with each client's name on their homes. A home not filed here keeps the group its account gave it. */
 export function withClientNames(records: readonly PropertyRecord[], list: readonly Client[]): PropertyRecord[] {
@@ -202,6 +211,8 @@ export interface ClientRow {
 
 const isOpenClient = (client: Client): boolean => client.stage !== "closed";
 const sortDay = (client: Client): string => client.nextStepOn ?? "9999";
+/** Made once, for thousands of names. */
+const NAME_ORDER = new Intl.Collator("en", { sensitivity: "base" });
 
 /** Each client with their homes: open ones first, the next step that is due soonest at the top, then by name. */
 export function clientRows(list: readonly Client[], records: readonly PropertyRecord[], today: string): ClientRow[] {
@@ -210,7 +221,7 @@ export function clientRows(list: readonly Client[], records: readonly PropertyRe
   const homesOf = ({ propertyIds }: Client): PropertyRecord[] =>
     Array.from(new Set(propertyIds.flatMap((id) => places.get(id) ?? []))).sort((a, b) => a - b).map((index) => records[index]);
   return [...list]
-    .sort((a, b) => Number(isOpenClient(b)) - Number(isOpenClient(a)) || sortDay(a).localeCompare(sortDay(b)) || a.name.localeCompare(b.name, "en", { sensitivity: "base" }))
+    .sort((a, b) => Number(isOpenClient(b)) - Number(isOpenClient(a)) || sortDay(a).localeCompare(sortDay(b)) || NAME_ORDER.compare(a.name, b.name))
     .map((client) => {
       const homes = homesOf(client);
       const values = homes.flatMap((home) => (home.value === null ? [] : [home.value]));

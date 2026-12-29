@@ -201,8 +201,11 @@ const MINUS = "\u2212";
 export const NO_VALUE = "\u2014";
 const DEFAULT_PERCENT_DIGITS = 1;
 
+/** Made once: making a format takes far longer than using it. */
+const WHOLE_DOLLARS = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
 function wholeDollars(value: number): string {
-  return Math.abs(value).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  return WHOLE_DOLLARS.format(Math.abs(value));
 }
 
 function signFor(value: number, hasPlus: boolean): string {

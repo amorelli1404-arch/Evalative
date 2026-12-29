@@ -18,16 +18,17 @@
 
 import type { Opportunity, OpportunityTarget } from "./agencyOpportunities";
 import { formatChartValue } from "./chartScale";
-import { clientOfProperty, type Client } from "./clients";
+import type { Client } from "./clients";
 import { localDay } from "./followUps";
+import { groupBy } from "./groupBy";
 import { isOpenListing, type Listing } from "./listings";
-import { areaKey, areasOf, areasOfProperty, daysBefore, importsOf, mayBeHome, monthsBefore, type MarketImport, type MarketRecord, type PropertyAddress } from "./marketRecords";
+import { areaFinder, areaKey, areasOf, daysBefore, importsOf, mayBeHome, monthsBefore, type MarketImport, type MarketRecord, type PropertyAddress } from "./marketRecords";
 import { homeOfDeal, type PastDeal } from "./pastDeals";
 import type { PropertyRecord } from "./propertyRecords";
 import { isSameHome } from "./sameHome";
 import { formatAsOf } from "./sourceMeta";
 import { valueRange } from "./valuationRange";
-import type { Valuation } from "./valuations";
+import { addressKey, type Valuation } from "./valuations";
 
 /** Sales from longer ago say little about now. */
 export const RECENT_MONTHS = 12;
@@ -85,8 +86,52 @@ export interface PastClientInput {
   isWithBroker: (property: PropertyAddress | null) => boolean;
 }
 
+/**
+ * The input with its records by home, since every past client is held against
+ * all of them. "At" is by street address as addresses are compared, so whatever
+ * can be the same home (isSameHome, mayBeHome) is under the same one.
+ */
+interface Library extends PastClientInput {
+  /** Clients with a listing that closed. */
+  sellers: ReadonlySet<string | null>;
+  listedIds: ReadonlySet<string>;
+  /** The first client each saved property is filed under. */
+  holders: ReadonlyMap<string, readonly Client[]>;
+  listingsAt: ReadonlyMap<string, readonly Listing[]>;
+  dealsAt: ReadonlyMap<string, readonly { client: Client; deal: PastDeal }[]>;
+  /** The saved homes of clients the agency is working with now. */
+  openHomesAt: ReadonlyMap<string, readonly { client: Client; home: PropertyRecord }[]>;
+  soldAt: ReadonlyMap<string, readonly MarketRecord[]>;
+  /** Each valuation with its place in the list, under its property and its address. */
+  valuationsAbout: ReadonlyMap<string, readonly { valuation: Valuation; place: number }[]>;
+  salesAround: (home: PastHome, boughtOn: string) => NearbySales | null;
+}
+
+const PROPERTY = "property:";
+const ADDRESS = "address:";
+
+function libraryOf(input: PastClientInput): Library {
+  const { clients, listings, valuations, marketRecords, recordOf } = input;
+  const holders = groupBy(clients, ({ propertyIds }) => propertyIds);
+  const listedIds = new Set(listings.map(({ propertyId }) => propertyId));
+  const sold = marketRecords.filter(({ kind }) => kind === "sold");
+  const soldAt = groupBy(sold, ({ address }) => [addressKey(address)]);
+  const open = clients.filter(({ stage }) => stage !== "closed");
+  return {
+    ...input, holders, listedIds, soldAt,
+    sellers: new Set(listings.filter((listing) => !isOpenListing(listing)).map(({ clientId }) => clientId)),
+    listingsAt: groupBy(listings, ({ propertyId }) => { const property = recordOf(propertyId); return property === null ? [] : [addressKey(property.title)]; }),
+    dealsAt: groupBy(clients.flatMap((client) => (client.pastDeals ?? []).map((deal) => ({ client, deal }))), ({ deal }) => [addressKey(homeOfDeal(deal).title)]),
+    openHomesAt: groupBy(open.flatMap((client) => savedHomes(client, { holders, listedIds, recordOf }).map((home) => ({ client, home }))), ({ home }) => [addressKey(home.title)]),
+    valuationsAbout: groupBy(valuations.map((valuation, place) => ({ valuation, place })), ({ valuation: { propertyId, property } }) => [...(propertyId === null ? [] : [PROPERTY + propertyId]), ADDRESS + addressKey(property.address)]),
+    salesAround: salesFinder(sold, soldAt, input.today),
+  };
+}
+
 /** A home of a past client: a saved property, one from a past deal, or both. */
 interface PastHome extends PropertyAddress {
+  /** The title as addresses are compared. */
+  address: string;
   property: PropertyRecord | null;
   deal: PastDeal | null;
 }
@@ -101,52 +146,52 @@ const latest = (days: readonly string[]): string => [...days].sort()[days.length
 // ---------------------------------------------------------------------------
 
 /** Finished with: marked closed, or their listing closed. */
-const isPastClient = (client: Client, listings: readonly Listing[]): boolean =>
-  client.stage === "closed" || listings.some((listing) => listing.clientId === client.id && !isOpenListing(listing));
+const isPastClient = (client: Client, { sellers }: Library): boolean => client.stage === "closed" || sellers.has(client.id);
 
-function savedHomes(client: Client, { clients, listings, recordOf }: PastClientInput): PropertyRecord[] {
+function savedHomes(client: Client, { holders, listedIds, recordOf }: Pick<Library, "holders" | "listedIds" | "recordOf">): PropertyRecord[] {
   return client.propertyIds.flatMap((id) => {
     const property = recordOf(id);
-    return property !== null && clientOfProperty(clients, id)?.id === client.id && !listings.some(({ propertyId }) => propertyId === id) ? [property] : [];
+    return property !== null && holders.get(id)?.[0].id === client.id && !listedIds.has(id) ? [property] : [];
   });
 }
 
 const isForAnother = ({ clientId }: Pick<Valuation, "clientId">, client: Client): boolean => clientId !== null && clientId !== client.id;
 
 /** The home left the client's hands after they bought it, or the agency is working on it. */
-function isGone(home: PastHome, deal: PastDeal, client: Client, input: PastClientInput): boolean {
-  const { clients, listings, valuations, marketRecords, recordOf } = input;
+function isGone(home: PastHome, deal: PastDeal, client: Client, library: Library): boolean {
+  const { listingsAt, dealsAt, openHomesAt, soldAt, recordOf } = library;
   const soldAfter = daysBefore(deal.closedOn, -SAME_SALE_DAYS);
-  const isListed = listings.some((listing) => {
+  const { address } = home;
+  const isListed = (listingsAt.get(address) ?? []).some((listing) => {
     const property = recordOf(listing.propertyId);
     if (property === null || !isSameHome(property, home)) return false;
     return isOpenListing(listing) || listing.clientId === client.id || (listing.closesOn !== null && listing.closesOn > soldAfter);
   });
-  const isBoughtSince = clients.some((other) => (other.pastDeals ?? []).some((later) => later.closedOn > soldAfter && other.id !== client.id && isSameHome(homeOfDeal(later), home)));
+  const isBoughtSince = (dealsAt.get(address) ?? []).some(({ client: other, deal: later }) => later.closedOn > soldAfter && other.id !== client.id && isSameHome(homeOfDeal(later), home));
   // The agency is working on it with somebody else, who has it now.
-  const isWithAnother = clients.some((other) => other.id !== client.id && other.stage !== "closed" && savedHomes(other, input).some((saved) => isSameHome(saved, home)))
-    || valuations.some((valuation) => isForAnother(valuation, client) && dayOf(valuation.addedAt) > soldAfter && isAbout(valuation, home));
-  return isListed || isBoughtSince || isWithAnother || marketRecords.some((sale) => sale.kind === "sold" && (sale.soldOn ?? "") > soldAfter && mayBeHome(home, sale));
+  const isWithAnother = (openHomesAt.get(address) ?? []).some(({ client: other, home: saved }) => other.id !== client.id && isSameHome(saved, home))
+    || valuationsOf(home, library).some((valuation) => isForAnother(valuation, client) && dayOf(valuation.addedAt) > soldAfter);
+  return isListed || isBoughtSince || isWithAnother || (soldAt.get(address) ?? []).some((sale) => (sale.soldOn ?? "") > soldAfter && mayBeHome(home, sale));
 }
 
-function homesOf(client: Client, input: PastClientInput): PastHome[] {
-  const saved = savedHomes(client, input);
+function homesOf(client: Client, library: Library): PastHome[] {
+  const saved = savedHomes(client, library);
   // Bought twice over the years: the last purchase is the one that counts.
   const deals = [...(client.pastDeals ?? [])].sort((a, b) => b.closedOn.localeCompare(a.closedOn));
   const lastDeals = deals.filter((deal, index) => !deals.slice(0, index).some((later) => isSameHome(homeOfDeal(later), homeOfDeal(deal))));
   const fromDeals = lastDeals.map((deal): PastHome => {
     const property = saved.find((home) => isSameHome(home, homeOfDeal(deal))) ?? null;
     const { title, locality } = homeOfDeal(deal);
-    return { title: property?.title ?? title, locality: property?.locality || locality, property, deal };
+    return { address: addressKey(property?.title ?? title), title: property?.title ?? title, locality: property?.locality || locality, property, deal };
   });
-  const oldest = monthsBefore(input.today, RECENT_MONTHS);
+  const oldest = monthsBefore(library.today, RECENT_MONTHS);
   // Without a closing date, its own recent sale can be to this client or by them: nothing tells which.
   const others = saved
     .filter((property) => !fromDeals.some((home) => home.property?.id === property.id))
-    .filter((property) => !input.marketRecords.some((sale) => sale.kind === "sold" && (sale.soldOn ?? "") >= oldest && mayBeHome(property, sale)))
-    .filter((property) => !input.clients.some((other) => other.id !== client.id && (other.pastDeals ?? []).some((deal) => isSameHome(homeOfDeal(deal), property))))
-    .map((property): PastHome => ({ title: property.title, locality: property.locality, property, deal: null }));
-  return [...fromDeals.filter((home) => home.deal !== null && !isGone(home, home.deal, client, input)), ...others];
+    .filter((property) => !(library.soldAt.get(addressKey(property.title)) ?? []).some((sale) => (sale.soldOn ?? "") >= oldest && mayBeHome(property, sale)))
+    .filter((property) => !(library.dealsAt.get(addressKey(property.title)) ?? []).some(({ client: other, deal }) => other.id !== client.id && isSameHome(homeOfDeal(deal), property)))
+    .map((property): PastHome => ({ address: addressKey(property.title), title: property.title, locality: property.locality, property, deal: null }));
+  return [...fromDeals.filter((home) => home.deal !== null && !isGone(home, home.deal, client, library)), ...others];
 }
 
 // ---------------------------------------------------------------------------
@@ -166,9 +211,10 @@ function anniversary({ title, deal }: PastHome, today: string): ReminderReason[]
   // Around New Year the nearest one can be last year's or next year's.
   return [thisYear - 1, thisYear, thisYear + 1].flatMap((year): ReminderReason[] => {
     const day = sameDayIn(year, deal.closedOn);
-    const from = daysBefore(day, DAYS_BEFORE_ANNIVERSARY);
     const years = year - bought;
-    if (years < 1 || today < from || today > daysBefore(day, -DAYS_AFTER_ANNIVERSARY)) return [];
+    if (years < 1) return [];
+    const from = daysBefore(day, DAYS_BEFORE_ANNIVERSARY);
+    if (today < from || today > daysBefore(day, -DAYS_AFTER_ANNIVERSARY)) return [];
     const isAhead = today < day;
     return [{
       kind: "anniversary", home: title, years, isAhead, since: from, asOf: deal.closedOn, key: `a:${deal.closedOn}:${years}`,
@@ -181,48 +227,85 @@ function anniversary({ title, deal }: PastHome, today: string): ReminderReason[]
 interface NearbySales {
   file: MarketImport;
   area: string;
-  sales: MarketRecord[];
+  count: number;
+  lastSoldOn: string;
 }
 
-const lastSaleOf = (sales: readonly MarketRecord[]): string => latest(sales.map(({ soldOn }) => soldOn ?? ""));
+const soldDay = ({ soldOn }: MarketRecord): string => soldOn ?? "";
+/** How many there are, with the days of the first and the last. */
+const spanOf = (sales: readonly MarketRecord[]): { count: number; first: string; last: string } => sales.map(soldDay).reduce(
+  ({ count, first, last }, day) => ({ count: count + 1, first: count === 0 || day < first ? day : first, last: day > last ? day : last }), { count: 0, first: "", last: "" });
 
 /**
- * What the newest file with recent sales around a property has there. They are counted from the day of the import, so the
- * number is the same tomorrow. The file can be a year old and its sales a year older, so the last one has to be recent today.
+ * What the newest file with recent sales around a property has there, of the homes that sold after it was bought. They are
+ * counted from the day of the import, so the number is the same tomorrow. The file can be a year old and its sales a year
+ * older, so the last one has to be recent today.
  */
-function nearbySales(property: PropertyAddress, sold: readonly MarketRecord[], files: readonly MarketImport[], today: string): NearbySales | null {
-  const areas = areasOfProperty(property, areasOf(sold));
-  const found = files.filter(({ importedOn }) => importedOn >= monthsBefore(today, RECENT_MONTHS)).flatMap((file) => areas.map((area): NearbySales => {
-    const oldest = monthsBefore(file.importedOn, RECENT_MONTHS);
-    return { file, area, sales: sold.filter((sale) => sale.importId === file.importId && areaKey(sale.area) === areaKey(area) && (sale.soldOn ?? "") >= oldest) };
-  }));
-  return found.find(({ sales }) => sales.length > 0 && lastSaleOf(sales) >= monthsBefore(today, RECENT_MONTHS)) ?? null;
+function salesFinder(sold: readonly MarketRecord[], soldAt: Library["soldAt"], today: string): Library["salesAround"] {
+  const recent = monthsBefore(today, RECENT_MONTHS);
+  const files = importsOf(sold).filter(({ importedOn }) => importedOn >= recent).map((file) => ({ file, oldest: monthsBefore(file.importedOn, RECENT_MONTHS) }));
+  const byArea = groupBy(sold, ({ area }) => [areaKey(area)]);
+  const oldestIn = new Map(files.map(({ file, oldest }) => [file.importId, oldest]));
+  const byFile = groupBy(sold.filter((sale) => soldDay(sale) >= (oldestIn.get(sale.importId) ?? today)), ({ area, importId }) => [`${importId}|${areaKey(area)}`]);
+  const spans = new Map(Array.from(byFile, ([key, sales]) => [key, spanOf(sales)]));
+  const orders = new Map<string, ReturnType<typeof areaFinder>>();
+  const orderOf = (firsts: readonly MarketRecord[]): ReturnType<typeof areaFinder> => {
+    const names = firsts.map(({ area }) => area).join("\n");
+    const known = orders.get(names) ?? areaFinder(areasOf(firsts));
+    orders.set(names, known);
+    return known;
+  };
+  // However each area is written: the same letters can be a town with its state in one record and not in another.
+  const areasAround = areaFinder(Array.from(new Set(sold.map(({ area }) => area))));
+  return (home, boughtOn) => {
+    const own = new Set((soldAt.get(home.address) ?? []).filter((sale) => mayBeHome(home, sale)));
+    const isCounted = (sale: MarketRecord): boolean => soldDay(sale) > boughtOn && !own.has(sale);
+    const keys = Array.from(new Set(areasAround(home).map(areaKey)));
+    // An area is called what the first sale that counts calls it.
+    const firsts = keys.flatMap((key) => (byArea.get(key) ?? []).find(isCounted) ?? []);
+    const areas = orderOf(firsts)(home);
+    for (const { file } of files) {
+      for (const area of areas) {
+        const key = `${file.importId}|${areaKey(area)}`;
+        const all = spans.get(key);
+        // Mostly they all count, and then they are added up once for everybody around.
+        const span = all === undefined || (own.size === 0 && all.first > boughtOn) ? all : spanOf((byFile.get(key) ?? []).filter(isCounted));
+        if (span !== undefined && span.count > 0 && span.last >= recent) return { file, area, count: span.count, lastSoldOn: span.last };
+      }
+    }
+    return null;
+  };
 }
 
 const isAbout = (valuation: Valuation, { property, title, locality }: PastHome): boolean =>
   property !== null && valuation.propertyId !== null ? valuation.propertyId === property.id : isSameHome({ title: valuation.property.address, locality: valuation.property.locality }, { title, locality });
 
-function nearby(home: PastHome, { marketRecords, valuations, today }: PastClientInput): ReminderReason[] {
+/** The valuations of a home, in the order of the list. */
+function valuationsOf(home: PastHome, { valuationsAbout }: Library): Valuation[] {
+  const ofProperty = home.property === null ? [] : valuationsAbout.get(PROPERTY + home.property.id) ?? [];
+  const atAddress = valuationsAbout.get(ADDRESS + home.address) ?? [];
+  return Array.from(new Set([...ofProperty, ...atAddress])).filter(({ valuation }) => isAbout(valuation, home)).sort((a, b) => a.place - b.place).map(({ valuation }) => valuation);
+}
+
+function nearby(home: PastHome, library: Library): ReminderReason[] {
   // What they paid is newer than most of the sales.
-  if (home.deal !== null && home.deal.closedOn >= monthsBefore(today, RECENT_MONTHS)) return [];
+  if (home.deal !== null && home.deal.closedOn >= monthsBefore(library.today, RECENT_MONTHS)) return [];
   // Sales from before they bought say nothing new about their home.
-  const boughtOn = home.deal?.closedOn ?? "";
-  const sold = marketRecords.filter((sale) => sale.kind === "sold" && (sale.soldOn ?? "") > boughtOn && !mayBeHome(home, sale));
-  const near = nearbySales(home, sold, importsOf(marketRecords.filter(({ kind }) => kind === "sold")), today);
+  const near = library.salesAround(home, home.deal?.closedOn ?? "");
   if (near === null) return [];
-  const { file, area, sales } = near;
-  if (valuations.some((valuation) => isAbout(valuation, home) && dayOf(valuation.updatedAt) >= file.importedOn)) return [];
+  const { file, area, count, lastSoldOn } = near;
+  if (valuationsOf(home, library).some((valuation) => dayOf(valuation.updatedAt) >= file.importedOn)) return [];
   return [{
     kind: "nearby", home: home.title, since: file.importedOn, asOf: file.importedOn, source: file.source, key: `${areaKey(area)}|${file.importId}`,
-    evidence: `${sales.length} ${sales.length === 1 ? "home" : "homes"} sold in ${area}, the last on ${dayText(lastSaleOf(sales))}.`,
+    evidence: `${count} ${count === 1 ? "home" : "homes"} sold in ${area}, the last on ${dayText(lastSoldOn)}.`,
   }];
 }
 
 /** The valuation the agent approved last, else a looked-up value that changed. */
-function updatedValue(home: PastHome, client: Client, { valuations, today }: PastClientInput): ReminderReason[] {
-  const oldest = daysBefore(today, NEW_VALUE_DAYS);
-  const approved = valuations
-    .flatMap((valuation) => (valuation.approval !== null && valuation.approvedOn !== null && !isForAnother(valuation.approval.content, client) && isAbout(valuation, home) ? [{ on: valuation.approvedOn, id: valuation.id, range: valueRange(valuation.approval.content) }] : []))
+function updatedValue(home: PastHome, client: Client, library: Library): ReminderReason[] {
+  const oldest = daysBefore(library.today, NEW_VALUE_DAYS);
+  const approved = valuationsOf(home, library)
+    .flatMap((valuation) => (valuation.approval !== null && valuation.approvedOn !== null && !isForAnother(valuation.approval.content, client) ? [{ on: valuation.approvedOn, id: valuation.id, range: valueRange(valuation.approval.content) }] : []))
     .sort((a, b) => b.on.localeCompare(a.on))[0];
   if (approved !== undefined && approved.on >= oldest && approved.range.status === "ok" && (home.deal === null || approved.on > home.deal.closedOn)) {
     const { low, high, count } = approved.range.range;
@@ -275,11 +358,10 @@ function inWords(labels: readonly string[]): string {
   return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 }
 
-function reminderFor(client: Client, input: PastClientInput): Opportunity[] {
-  const homes = homesOf(client, input).filter((home) => !input.isWithBroker(home));
+function reminderFor(client: Client, homes: readonly PastHome[], library: Library): Opportunity[] {
   const handledOn = client.contactedOn ?? "";
   const reasons = homes
-    .flatMap((home) => [...anniversary(home, input.today), ...nearby(home, input), ...updatedValue(home, client, input)])
+    .flatMap((home) => [...anniversary(home, library.today), ...nearby(home, library), ...updatedValue(home, client, library)])
     // What was there when they were last contacted is no reason to contact them again.
     .filter(({ since }) => since > handledOn)
     .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
@@ -294,7 +376,7 @@ function reminderFor(client: Client, input: PastClientInput): Opportunity[] {
     target: targetOf(client, homes, reasons),
     since: [...reasons.map(({ since }) => since)].sort()[0],
     evidenceKey: joinKeys(reasons.map(({ key }) => key)),
-    reminder: { clientId: client.id, clientName: client.name, email: client.email, phone: client.phone, reasons, quietSince: daysBefore(input.today, input.contactEveryDays) },
+    reminder: { clientId: client.id, clientName: client.name, email: client.email, phone: client.phone, reasons, quietSince: daysBefore(library.today, library.contactEveryDays) },
   }];
 }
 
@@ -311,11 +393,15 @@ export interface PastClientList {
 }
 
 export function pastClientReminders(input: PastClientInput): PastClientList {
-  const past = input.clients.filter((client) => canBeContacted(client) && isPastClient(client, input.listings));
-  const due = past.filter((client) => !isResting(client, input));
+  const library = libraryOf(input);
+  const past = input.clients.filter((client) => canBeContacted(client) && isPastClient(client, library));
+  const due = past.filter((client) => !isResting(client, input)).map((client) => {
+    const homes = homesOf(client, library).map((home) => ({ home, isListed: input.isWithBroker(home) }));
+    return { client, free: homes.filter(({ isListed }) => !isListed).map(({ home }) => home), listed: homes.filter(({ isListed }) => isListed).map(({ home }) => home) };
+  });
   return {
-    items: due.flatMap((client) => reminderFor(client, input)),
-    withBroker: due.flatMap((client) => homesOf(client, input).filter(input.isWithBroker).map(({ title }) => title)),
+    items: due.flatMap(({ client, free }) => reminderFor(client, free, library)),
+    withBroker: due.flatMap(({ listed }) => listed.map(({ title }) => title)),
     restingCount: past.length - due.length,
   };
 }

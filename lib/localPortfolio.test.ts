@@ -51,7 +51,7 @@ describe("the list", () => {
     expect(saveError(list(), "A new one")).toBeNull();
     // An agency has room for more of them than one browser.
     expect(saveError(full, "One more", MAX_AGENCY_PROPERTIES)).toBeNull();
-    expect(saveErrorText("list_full", MAX_AGENCY_PROPERTIES)).toContain("up to 2,000");
+    expect(saveErrorText("list_full", MAX_AGENCY_PROPERTIES)).toContain("up to 10,000");
   });
 
   it("updates one property's figures and removes one", () => {

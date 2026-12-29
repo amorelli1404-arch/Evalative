@@ -6,6 +6,7 @@
  * never changed again, except to remove a home the user deleted.
  */
 
+import { groupBy } from "../groupBy";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { homeSchema, reportSchema, type HomeSnapshot, type MonthlyReport } from "./types";
 
@@ -110,8 +111,10 @@ export function upsertMonthlyReport(reports: MonthlyReport[], update: MonthlyUpd
   if (reports.some((report) => report.accountId === accountId && report.month > month)) return reports;
   const current = reports.find((report) => isSameSlot(report, { accountId, month }));
   const known = current?.homes ?? [];
-  const fresh = update.homes.map((home) => carryForward(home, known.find((earlier) => earlier.id === home.id)));
-  const waiting = update.isAccountComplete ? [] : known.filter((home) => home.status !== "own" && !fresh.some((entry) => entry.id === home.id));
+  const knownById = groupBy(known, ({ id }) => [id]);
+  const fresh = update.homes.map((home) => carryForward(home, knownById.get(home.id)?.[0]));
+  const freshIds = new Set(fresh.map(({ id }) => id));
+  const waiting = update.isAccountComplete ? [] : known.filter((home) => home.status !== "own" && !freshIds.has(home.id));
   // Parsed so that new and stored homes have the same shape and can be compared as text.
   const homes = inOrder([...fresh, ...waiting].flatMap((home) => {
     const parsed = homeSchema.safeParse(home);

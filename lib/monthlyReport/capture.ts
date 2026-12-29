@@ -27,13 +27,16 @@ export type CaptureResult = "saved" | "unchanged" | "refused" | "waiting";
 
 export function captureMonthlyReport(store: MonthlyStore, input: CaptureInput, now: Date): CaptureResult {
   const { records, isAccountComplete, connected, limits } = input;
-  const isListed = (id: string) => records.some((record) => record.id === id);
-  if (readLocalProperties(store, { limits }).some((property) => !isListed(property.id))) return "waiting";
+  const listed = new Set(records.map(({ id }) => id));
+  // Read once: each of thousands of homes would otherwise read the whole list again.
+  const own = readLocalProperties(store, { limits });
+  if (own.some(({ id }) => !listed.has(id))) return "waiting";
+  const ownAssumptions = new Map(own.map(({ id, assumptions }) => [id, assumptions]));
   const usable = isAccountComplete ? records : records.filter((record) => record.status === "own");
   const reports = readMonthlyReports(store);
   const next = upsertMonthlyReport(reports, {
     accountId: input.accountId,
-    homes: usable.map((record) => buildHomeSnapshot(record, { store, connected, limits })),
+    homes: usable.map((record) => buildHomeSnapshot(record, { store, connected, limits, ownAssumptions })),
     isAccountComplete,
     now,
   });

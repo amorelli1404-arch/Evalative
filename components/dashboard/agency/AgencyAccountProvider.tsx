@@ -114,6 +114,8 @@ function useAgencyView(accountId: string | null, api: AgencyApi | null) {
       setView({ phase: "open", state, session: current, problem: null });
       return;
     }
+    // Known before the records are read: a big agency's take a while, and the person's own workspace is not to come first.
+    if (agencyId !== null) rememberMember(accountId, true);
     const next = agencyId === null ? null : new SharedSession({ accountId, agencyId, api, browser: window.localStorage, onRemoteChange: announceStoredChange, isHidden: () => document.hidden });
     try {
       if (next !== null) await next.open();
