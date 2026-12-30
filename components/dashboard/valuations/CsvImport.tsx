@@ -15,13 +15,18 @@ import KeptWhere from "../agency/KeptWhere";
 import { Notice } from "../cards";
 import { SelectField, TextField } from "../personal/fields";
 import { COLORS, TYPE } from "../theme";
-import { PrimaryButton, TextAction } from "../ui";
+import { PrimaryButton, TextAction, type DataTableColumn } from "../ui";
 import { KIND_OPTIONS } from "./ComparableEntry";
 import CsvPreview from "./CsvPreview";
 import { ColumnMapping, FilePicker, Part, type OpenFile } from "./csvParts";
 
-const TEMPLATE = { headers: "Address,Status,Sold Price,List Price,Sale Date,Sq Ft,Beds,Baths,Distance", fileName: "comparables-template.csv" };
+const TEMPLATE = { headers: "Address,Status,Sold Price,List Price,Sale Date,Sq Ft,Beds,Baths,Distance,Property Type", fileName: "comparables-template.csv" };
 const MUTED = { ...TYPE.caption, color: COLORS.inkMuted } as const;
+
+/** Shown when the file has a column for it. */
+const TYPE_COLUMN: readonly DataTableColumn<CheckedRow>[] = [
+  { key: "propertyType", label: "Property type", cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.propertyType ?? "Not known") },
+];
 
 interface CsvImportProps {
   valuation: Valuation;
@@ -91,7 +96,7 @@ export default function CsvImport({ valuation, lastSource, today, onAdd, onClose
             </div>
           </Part>
           <Part title="2. Check the rows">
-            {isMapped ? <CsvPreview rows={rows} chosen={chosen} onChoose={setTicked} /> : <p style={MUTED}>The rows appear here once the address and the price have a column.</p>}
+            {isMapped ? <CsvPreview rows={rows} chosen={chosen} onChoose={setTicked} extraColumns={mapping.propertyType === null ? undefined : TYPE_COLUMN} /> : <p style={MUTED}>The rows appear here once the address and the price have a column.</p>}
             {ticked === null && rows.filter(({ status }) => status === "ready").length > room && <Notice tone="warning" title={`There is room for ${room} more homes`}>The first {room} are chosen. Untick some to choose others.</Notice>}
           </Part>
         </>

@@ -1,96 +1,54 @@
 /**
  * lib/buyerSearch.ts
  *
- * What a buyer is looking for, as the agent typed it in: areas, price, rooms
- * and the kind of home. Nothing about the buyer or about who lives in an area
- * is asked for or used, and a search is only ever compared with homes.
+ * What clients are looking for (lib/buyerWishes.ts) held against the homes in
+ * the imported files. lib/buyerMatch.ts does the same for the agency's own
+ * listings. Homes are matched by price, area, size, rooms and type alone.
  *
  * Something a file does not say about a home rules nothing out: it is named
  * as not given instead.
  */
 
+import { wishLines } from "./buyerMatch";
+import type { BuyerWishes } from "./buyerWishes";
 import type { Client } from "./clients";
-import { amount, asRecord, asText, price, tidy } from "./listings";
-import { MAX_AREA_LENGTH, areaKey, areaName, areasOfProperty, type MarketRecord } from "./marketRecords";
-import { PROPERTY_TYPES, asPropertyType, type PropertyType } from "./propertyTypes";
-
-const MAX_AREAS = 20;
-const MAX_WANTED_ROOMS = 10;
-
-export interface BuyerSearch {
-  /** ZIP codes or towns, as an agent writes them in one line: "78701, Austin". */
-  areas: string;
-  minPrice: number | null;
-  maxPrice: number | null;
-  /** At least this many. */
-  bedrooms: number | null;
-  bathrooms: number | null;
-  propertyType: PropertyType | null;
-}
-
-export const EMPTY_SEARCH: BuyerSearch = { areas: "", minPrice: null, maxPrice: null, bedrooms: null, bathrooms: null, propertyType: null };
-
-/** "Austin, TX" is one town, "Austin, Dallas" are two: a state goes with the town before it. A semicolon always parts them. */
-export function wantedAreas(text: string): string[] {
-  const names = text.split(";").flatMap((part) => part.split(",").reduce<string[]>((list, piece) => {
-    const isState = /^\s*[A-Z]{2}(\s+\d{5})?\s*$/.test(piece) && list.length > 0;
-    return isState ? [...list.slice(0, -1), `${list[list.length - 1]}, ${piece.trim()}`] : [...list, piece];
-  }, [])).map((name) => areaName(name).slice(0, MAX_AREA_LENGTH)).filter((name) => name !== "");
-  return Array.from(new Map(names.map((name) => [areaKey(name), name])).values()).slice(0, MAX_AREAS);
-}
-
-/** Null for a search that says nothing. */
-export function parseSearch(raw: unknown): BuyerSearch | null {
-  const r = asRecord(raw);
-  const search: BuyerSearch = {
-    areas: tidy(asText(r.areas), MAX_AREAS * MAX_AREA_LENGTH), minPrice: price(r.minPrice), maxPrice: price(r.maxPrice),
-    bedrooms: amount(r.bedrooms, MAX_WANTED_ROOMS, 1), bathrooms: amount(r.bathrooms, MAX_WANTED_ROOMS, 1), propertyType: asPropertyType(r.propertyType),
-  };
-  return Object.values(search).every((value) => value === null || value === "") ? null : search;
-}
-
-export const searchError = ({ minPrice, maxPrice }: BuyerSearch): string | null => (minPrice !== null && maxPrice !== null && minPrice > maxPrice ? "The lowest price is above the highest price." : null);
+import { areaKey, areasOfProperty, type MarketRecord } from "./marketRecords";
 
 export interface Buyer {
   client: Client;
-  search: BuyerSearch;
+  search: BuyerWishes;
   areas: string[];
 }
 
-/** The open clients who want to buy or invest and have said where. */
-export const buyersOf = (clients: readonly Client[]): Buyer[] => clients.flatMap((client): Buyer[] => {
-  const { goal, stage, search } = client;
-  if ((goal !== "buy" && goal !== "invest") || stage === "closed" || !search) return [];
-  const areas = wantedAreas(search.areas);
-  return areas.length === 0 ? [] : [{ client, search, areas }];
-});
+/** The open clients who have said where they are looking, whatever else they do with the agency: a seller often buys too. */
+export const buyersOf = (clients: readonly Client[]): Buyer[] =>
+  clients.flatMap((client): Buyer[] => (client.stage === "closed" || client.buying === undefined || client.buying.areas.length === 0 ? [] : [{ client, search: client.buying, areas: client.buying.areas }]));
 
 /** Whether a wanted area is the one a file names: the same ZIP code, or the same town with or without its state. */
 export const isSameArea = (wanted: string, area: string): boolean => areaKey(wanted) === areaKey(area) || areasOfProperty({ title: "", locality: wanted }, [area]).length > 0;
 
-type Home = Pick<MarketRecord, "area" | "price" | "bedrooms" | "bathrooms" | "propertyType">;
-const isAtLeast = (value: number | undefined, wanted: number | null): boolean => wanted === null || value === undefined || value >= wanted;
+type Home = Pick<MarketRecord, "area" | "price" | "sqft" | "bedrooms" | "bathrooms" | "propertyType">;
+const isAtLeast = (value: number | null | undefined, wanted: number | null): boolean => wanted === null || value === undefined || value === null || value >= wanted;
 
-export const isInPrice = (value: number, { minPrice, maxPrice }: BuyerSearch): boolean => (minPrice === null || value >= minPrice) && (maxPrice === null || value <= maxPrice);
+export const isInPrice = (value: number, { minPrice, maxPrice }: Pick<BuyerWishes, "minPrice" | "maxPrice">): boolean => (minPrice === null || value >= minPrice) && (maxPrice === null || value <= maxPrice);
 
 export const matchesBuyer = (home: Home, { search, areas }: Pick<Buyer, "search" | "areas">): boolean =>
-  isInPrice(home.price, search) && isAtLeast(home.bedrooms, search.bedrooms) && isAtLeast(home.bathrooms, search.bathrooms)
-  && (search.propertyType === null || home.propertyType === undefined || home.propertyType === search.propertyType)
+  isInPrice(home.price, search) && isAtLeast(home.bedrooms, search.minBedrooms) && isAtLeast(home.bathrooms, search.minBathrooms) && isAtLeast(home.sqft, search.minSqft)
+  && (search.propertyTypes.length === 0 || home.propertyType === undefined || search.propertyTypes.includes(home.propertyType))
   && areas.some((wanted) => isSameArea(wanted, home.area));
 
 /** What was asked for and the file does not say: "bedrooms, property type". */
-export const notGiven = (home: Home, { bedrooms, bathrooms, propertyType }: BuyerSearch): string[] => [
-  ...(bedrooms !== null && home.bedrooms === undefined ? ["bedrooms"] : []),
-  ...(bathrooms !== null && home.bathrooms === undefined ? ["bathrooms"] : []),
-  ...(propertyType !== null && home.propertyType === undefined ? ["property type"] : []),
+export const notGiven = (home: Home, { minBedrooms, minBathrooms, minSqft, propertyTypes }: BuyerWishes): string[] => [
+  ...(minBedrooms !== null && home.bedrooms === undefined ? ["bedrooms"] : []),
+  ...(minBathrooms !== null && home.bathrooms === undefined ? ["bathrooms"] : []),
+  ...(minSqft !== null && home.sqft === null ? ["size"] : []),
+  ...(propertyTypes.length > 0 && home.propertyType === undefined ? ["property type"] : []),
 ];
 
 const dollars = (value: number): string => `$${value.toLocaleString("en-US")}`;
 export const priceText = (minPrice: number | null, maxPrice: number | null): string | null =>
   minPrice !== null && maxPrice !== null ? `${dollars(minPrice)} to ${dollars(maxPrice)}` : maxPrice !== null ? `up to ${dollars(maxPrice)}` : minPrice !== null ? `from ${dollars(minPrice)}` : null;
 
-/** "Austin or 78701, up to $450,000, 3 bedrooms or more" */
-export function searchText({ areas, minPrice, maxPrice, bedrooms, bathrooms, propertyType }: BuyerSearch): string {
-  const rooms = (count: number | null, what: string): string | null => (count === null ? null : `${count} ${what}${count === 1 ? "" : "s"} or more`);
-  return [wantedAreas(areas).join(" or ") || null, priceText(minPrice, maxPrice), rooms(bedrooms, "bedroom"), rooms(bathrooms, "bathroom"), propertyType === null ? null : PROPERTY_TYPES[propertyType].toLowerCase()].filter((part) => part !== null).join(", ");
-}
+/** "up to $450,000, Austin or 78701, bedrooms: at least 3", in the words of the client's page. */
+export const searchText = (search: BuyerWishes): string =>
+  wishLines(search).map(({ key, label, wanted }) => (key === "bedrooms" || key === "bathrooms" ? `${wanted} ${label.toLowerCase()}` : wanted)).join(", ");

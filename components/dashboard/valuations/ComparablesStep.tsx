@@ -9,7 +9,8 @@
  */
 
 import { useId, useRef, useState } from "react";
-import { MAX_VALUATION_COMPARABLES, changeComparable, withComparables, type NewComparable, type Valuation, type ValuationComparable } from "../../../lib/valuations";
+import { ORDER_RULE, closestFirst, comparisonText, lastTypedSource } from "../../../lib/comparableSuggestions";
+import { MAX_VALUATION_COMPARABLES, changeComparable, withComparables, type NewComparable, type Valuation, type ValuationComparable, type ValuationProperty } from "../../../lib/valuations";
 import { MIN_SALES } from "../../../lib/valuationRange";
 import { Card, SecondaryButton } from "../cards";
 import { dayText, sqftText } from "../listings/listingText";
@@ -26,13 +27,19 @@ import type { PatchValuation } from "./useValuationDesk";
 const withIds = (homes: readonly NewComparable[]) => homes.map((home) => ({ ...home, id: crypto.randomUUID() }));
 const roomsText = ({ bedrooms, bathrooms }: ValuationComparable): string => (bedrooms === null && bathrooms === null ? "Not given" : `${bedrooms ?? "?"} bed, ${bathrooms ?? "?"} bath`);
 
-const columnsFor = (onEdit: (id: string) => void, onRemove: (home: ValuationComparable) => void): DataTableColumn<ValuationComparable>[] => [
+interface RowActions {
+  onEdit: (id: string) => void;
+  onRemove: (home: ValuationComparable) => void;
+}
+
+const columnsFor = (property: ValuationProperty, today: string, { onEdit, onRemove }: RowActions): DataTableColumn<ValuationComparable>[] => [
   {
-    key: "address", label: "Home", isRowHeader: true, minWidth: 170, sortValue: ({ address }) => address,
-    cell: ({ address, source }) => (
+    key: "address", label: "Home", isRowHeader: true, minWidth: 230, sortValue: ({ address }) => address,
+    cell: (home) => (
       <span className="block min-w-0 break-words" style={{ ...TYPE.body, fontWeight: 600 }}>
-        {address}
-        <span className="block" style={{ ...TYPE.caption, fontWeight: 400, color: COLORS.inkMuted }}>{source || "Source not named"}</span>
+        {home.address}
+        <span className="block" style={{ fontWeight: 400, color: COLORS.ink }}>{comparisonText(home, property, today)}</span>
+        <span className="block" style={{ ...TYPE.caption, fontWeight: 400, color: COLORS.inkMuted }}>{home.source || "Source not named"}</span>
       </span>
     ),
   },
@@ -94,8 +101,10 @@ export default function ComparablesStep({ valuation, today, onPatch, onNavigate 
   const [removed, setRemoved] = useState<{ home: ValuationComparable; at: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const { comparables, hasDataRights, property } = valuation;
-  const lastSource = comparables[comparables.length - 1]?.source ?? "";
-  const soldCount = comparables.filter(({ kind }) => kind === "sold").length;
+  const lastSource = lastTypedSource(comparables);
+  const soldHomes = comparables.filter(({ kind }) => kind === "sold");
+  const soldCount = soldHomes.length;
+  const ordered = [...closestFirst(soldHomes, property, today), ...comparables.filter(({ kind }) => kind === "asking")];
   const leftOutCount = comparables.filter(({ kind, isIncluded }) => kind === "sold" && !isIncluded).length;
   const editing = mode.kind === "edit" ? comparables.find(({ id }) => id === mode.id) ?? null : null;
 
@@ -160,7 +169,12 @@ export default function ComparablesStep({ valuation, today, onPatch, onNavigate 
             {removed && <p style={{ ...TYPE.body, color: COLORS.ink }}>{removed.home.address} was removed. <TextAction className="min-h-[44px]" onClick={putBack}>Undo</TextAction></p>}
             {comparables.length === 0
               ? <EmptyState title="No homes yet">Choose homes near the property that sold recently and are close to it in size. Homes for sale can be added too. They show what your client competes with and never count toward the value range.</EmptyState>
-              : <div className="min-w-0 overflow-x-auto"><DataTable caption="Comparable homes" mobile="stack" columns={columnsFor((id) => openForm({ kind: "edit", id }), remove)} rows={comparables} rowKey={({ id }) => id} /></div>}
+              : (
+                <>
+                  {soldCount > 1 && <p className="max-w-3xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{ORDER_RULE}{soldCount < comparables.length && " Homes for sale come after the sales."}</p>}
+                  <div className="min-w-0 overflow-x-auto"><DataTable caption="Comparable homes" mobile="stack" columns={columnsFor(property, today, { onEdit: (id) => openForm({ kind: "edit", id }), onRemove: remove })} rows={ordered} rowKey={({ id }) => id} /></div>
+                </>
+              )}
           </div>
         </Card>
       </div>

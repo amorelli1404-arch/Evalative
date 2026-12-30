@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import { MIN_SAMPLE, areaKey, areasOf, type MarketFigure, type MarketPeriod, type MarketRecord } from "../../../lib/marketRecords";
 import { marketSnapshot, shownMarket, type MarketSnapshot } from "../../../lib/marketSnapshot";
-import { PROPERTY_TYPES, PROPERTY_TYPE_KEYS, type PropertyType } from "../../../lib/propertyTypes";
+import { KNOWN_TYPES, type PropertyType } from "../../../lib/propertyTypes";
 import { Card } from "../cards";
 import { COLORS } from "../theme";
 import { DataTable, SourceNote, formatCurrency, type DataTableColumn } from "../ui";
@@ -16,7 +16,7 @@ const orTooFew = ({ value }: MarketFigure, format: (value: number) => string): s
 const signed = (percent: number | null): string => (percent === null ? "Too few" : `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`);
 
 const COLUMNS: DataTableColumn<Row>[] = [
-  { key: "type", label: "Property type", isRowHeader: true, cell: ({ type }) => PROPERTY_TYPES[type] },
+  { key: "type", label: "Property type", isRowHeader: true, cell: ({ type }) => type },
   { key: "sales", label: "Sales", isNumeric: true, cell: ({ shown }) => `${shown.sales.now} (${shown.sales.before} before)` },
   { key: "price", label: "Median price", isNumeric: true, color: COLORS.ink, cell: ({ shown }) => orTooFew(shown.price.now, formatCurrency) },
   { key: "change", label: "Against before", isNumeric: true, cell: ({ shown }) => signed(shown.price.percent) },
@@ -38,7 +38,7 @@ export default function TypeTrends({ records, area, months, today, isSample }: T
   const rows = useMemo(() => {
     if (shownArea === null) return [];
     const here = records.filter((record) => areaKey(record.area) === areaKey(shownArea));
-    return PROPERTY_TYPE_KEYS.map((type): Row => ({ type, shown: marketSnapshot(here.filter(({ propertyType }) => propertyType === type), shownArea, months, today) })).filter(({ shown }) => shown.sales.now + shown.sales.before > 0);
+    return KNOWN_TYPES.map((type): Row => ({ type, shown: marketSnapshot(here.filter(({ propertyType }) => propertyType === type), shownArea, months, today) })).filter(({ shown }) => shown.sales.now + shown.sales.before > 0);
   }, [records, shownArea, months, today]);
   if (shownArea === null || rows.length === 0) return null;
   const isOneOfMany = area === null && areasOf(records).length > 1;

@@ -96,6 +96,53 @@ const LeadSummarySchema = z.object({
 export type ResponseTimes = z.infer<typeof ResponseTimesSchema>;
 export type LeadSummary = z.infer<typeof LeadSummarySchema>;
 
+/** Counted over the leads that arrived in a period, whenever they were answered. */
+const ResultFiguresSchema = z.object({
+  /** For a person the leads they had, for a team those that somebody in it had, and in all every lead. */
+  received: z.number(),
+  answered: z.number(),
+  /** Turns that ran out: one lead can count more than once. */
+  missed: z.number(),
+  /** The answers the middle value rests on. An answer by somebody who never had the lead has no time. */
+  timed_answers: z.number(),
+  median_seconds: z.number().nullable(),
+});
+export type ResultFigures = z.infer<typeof ResultFiguresSchema>;
+
+const ResultLeadSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  created_at: z.string(),
+  /** The day it arrived and the day of the first recorded meeting, in the agency's time zone. */
+  received_on: z.string(),
+  met_on: z.string().nullable(),
+  status: LeadSchema.shape.status,
+  answered_at: z.string().nullable(),
+  response_seconds: z.number().nullable(),
+  holder: MemberNameSchema.nullable(),
+  answered_by: MemberNameSchema.nullable(),
+  client_key: z.string().nullable(),
+  listing_key: z.string().nullable(),
+  had_by: z.array(z.string()),
+  /** Once for each time somebody did not answer in time. */
+  missed_by: z.array(z.string()),
+});
+export type ResultLead = z.infer<typeof ResultLeadSchema>;
+
+const LeadResultsSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  time_zone: z.string(),
+  agents: z.array(ResultFiguresSchema.extend({ id: z.string(), name: z.string().nullable(), team_id: z.string().nullable(), has_left: z.boolean() })),
+  /** By the team each person is in now. */
+  teams: z.array(ResultFiguresSchema.extend({ id: z.string(), name: z.string() })),
+  total: ResultFiguresSchema,
+  /** The newest first. The service sends a limited number, and `is_cut` says that there are more. */
+  leads: z.array(ResultLeadSchema),
+  is_cut: z.boolean(),
+});
+export type LeadResults = z.infer<typeof LeadResultsSchema>;
+
 /** One day's office hours, "09:00" to "17:00" in the agency's time zone. Null means closed. */
 const OfficeDaySchema = z.object({ opens: z.string(), closes: z.string() }).nullable();
 export type OfficeDay = z.infer<typeof OfficeDaySchema>;
@@ -225,6 +272,11 @@ export const leadChanges = (getToken: GetToken, agencyId: string): LeadChanges =
 /** Owners only. */
 export function getLeadSummary(getToken: GetToken, agencyId: string): Promise<LeadSummary> {
   return request(getToken, inAgency(`${LEADS_PATH}/summary`, agencyId), LeadSummarySchema);
+}
+
+/** Owners only. The leads that arrived from one day to another, both included, in the agency's time zone. A service from before this has no such address. */
+export function getLeadResults(getToken: GetToken, agencyId: string, { from, to }: { from: string; to: string }): Promise<LeadResults> {
+  return request(getToken, inAgency(`${LEADS_PATH}/results?from=${one(from)}&to=${one(to)}`, agencyId), LeadResultsSchema);
 }
 
 export const getLeadSettings = (getToken: GetToken, agencyId: string): Promise<LeadSettings> => settingsRequest(getToken, SETTINGS_PATH, agencyId);

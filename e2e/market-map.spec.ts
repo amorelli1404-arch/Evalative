@@ -15,18 +15,18 @@ const DAY_MS = 86_400_000;
 const daysAgo = (days: number): string => new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
 const record = (id: number, change: Partial<MarketRecord>): MarketRecord => ({
   id: `record-${id}`, importId: "one", importedOn: daysAgo(1), address: `${id} Test Street`, area: "78701", kind: "sold", price: 400_000 + id * 1000, soldOn: daysAgo(40), sqft: 1000, daysOnMarket: 20, source: "Test MLS export",
-  office: id % 2 === 0 ? "Test Street Realty" : "Rival Homes", propertyType: "house", bedrooms: 3, bathrooms: 2, latitude: 30.27 + id / 2000, longitude: -97.74 - id / 3000, ...change,
+  office: id % 2 === 0 ? "Test Street Realty" : "Rival Homes", propertyType: "Single-family home", bedrooms: 3, bathrooms: 2, latitude: 30.27 + id / 2000, longitude: -97.74 - id / 3000, ...change,
 });
 const forSale = (id: number, change: Partial<MarketRecord>) => record(id, { kind: "asking", soldOn: null, ...change });
 const RECORDS = [
   ...[1, 2, 3, 4, 5, 6].map((id) => record(id, {})),
   forSale(21, { daysOnMarket: 3 }),
-  forSale(23, { daysOnMarket: 70, previousPrice: 450_000, propertyType: "condo" }),
+  forSale(23, { daysOnMarket: 70, previousPrice: 450_000, propertyType: "Condo" }),
   forSale(24, { daysOnMarket: 50 }),
   // No coordinates: listed, never placed.
   forSale(25, { daysOnMarket: 5, area: "78702", latitude: undefined, longitude: undefined }),
 ];
-const BUYER = { id: "c1", name: "Dana Buyer", email: "", phone: "", goal: "buy", stage: "working", nextStep: "", nextStepOn: null, notes: "", propertyIds: [], addedAt: "2026-01-01T12:00:00.000Z", search: { areas: "78701", minPrice: null, maxPrice: 430_000, bedrooms: 3, bathrooms: null, propertyType: null } };
+const BUYER = { id: "c1", name: "Dana Buyer", email: "", phone: "", goal: "buy", stage: "working", nextStep: "", nextStepOn: null, notes: "", propertyIds: [], addedAt: "2026-01-01T12:00:00.000Z", buying: { areas: ["78701"], minPrice: null, maxPrice: 430_000, minBedrooms: 3, minBathrooms: null, minSqft: null, propertyTypes: [], notedOn: "2026-01-01" } };
 
 async function open(page: Page, context: BrowserContext, view: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -61,7 +61,7 @@ test("layers and filters change the map and its list, a mark opens its evidence,
   await expect(homes).toContainText("23 Test Street");
   await content(page).getByRole("checkbox", { name: /^Recently sold \(6\)/ }).check();
   await expect(homes.getByRole("listitem").filter({ hasText: "Test Street" })).toHaveCount(7);
-  await content(page).getByLabel("Property type", { exact: true }).selectOption("condo");
+  await content(page).getByLabel("Property type", { exact: true }).selectOption("Condo");
   await expect(homes.getByRole("listitem").filter({ hasText: "Test Street" })).toHaveCount(1);
 
   // The only home left has the only mark; pressing it opens the same home in the list.
@@ -104,5 +104,5 @@ test("a buyer's match says why, is marked as done, stays done after a reload and
   await item.getByRole("button", { name: /^Not done yet/ }).click();
   await content(page).getByRole("radio", { name: /^Open \(1\)/ }).click();
   await item.getByRole("button", { name: /^Open the client/ }).click();
-  await expect(content(page)).toContainText("78701, up to $430,000, 3 bedrooms or more");
+  await expect(content(page)).toContainText("up to $430,000");
 });

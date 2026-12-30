@@ -9,13 +9,14 @@
  */
 
 import type { Listing } from "./listings";
-import { MIN_SAMPLE, areaKey, daysBefore, mayBeListed, monthsBefore, salesIn, type MarketRecord, type PropertyAddress } from "./marketRecords";
+import { MIN_SAMPLE, areaKey, daysBefore, lastConfirmed, mayBeListed, monthsBefore, salesIn, type MarketRecord, type PropertyAddress } from "./marketRecords";
 import { median } from "./pricingStrategy";
 import type { PropertyRecord } from "./propertyRecords";
+import { CONFIRMED_DAYS, cutOf } from "./similarHomes";
 import { addressKey } from "./valuations";
 
 /** A listing in no newer file than this may be long gone, so it is not counted as for sale now. */
-export const CURRENT_DAYS = 90;
+export const CURRENT_DAYS = CONFIRMED_DAYS;
 /** A share made of fewer sales in either period moves too much with each one to be called a change. */
 export const MIN_SHARE_SALES = 10;
 
@@ -81,14 +82,13 @@ export function ownershipOf({ ownOffices, listings, recordOf }: OwnershipInput):
 /** Homes for sale as the newest files have them. */
 export const forSaleNow = (records: readonly MarketRecord[], today: string): MarketRecord[] => {
   const oldest = daysBefore(today, CURRENT_DAYS);
-  return records.filter(({ kind, importedOn }) => kind === "asking" && importedOn >= oldest);
+  return records.filter((record) => record.kind === "asking" && lastConfirmed(record) >= oldest);
 };
 
-/** The latest price reduction a file shows for a home for sale: against the file before, else against its original list price. */
+/** The latest price reduction the files show for a home for sale: against a file before, else against its original list price. */
 export function reductionOf(record: MarketRecord): { from: number; basis: "file" | "original" } | null {
-  if (record.kind !== "asking") return null;
-  if (record.previousPrice !== undefined && record.previousPrice > record.price) return { from: record.previousPrice, basis: "file" };
-  return record.originalPrice !== undefined && record.originalPrice > record.price ? { from: record.originalPrice, basis: "original" } : null;
+  const cut = record.kind === "asking" ? cutOf(record) : null;
+  return cut === null ? null : { from: cut.from, basis: cut.seenOn === null ? "original" : "file" };
 }
 
 export interface Share {

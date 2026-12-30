@@ -13,7 +13,7 @@ import KeptWhere from "../agency/KeptWhere";
 import { useWhoseWork } from "../agency/useWorkScope";
 import { WHO_SEES } from "../../../lib/agency/workScope";
 import { localDay } from "../../../lib/followUps";
-import { listingOfProperty, type ListingDetails } from "../../../lib/listings";
+import { listingOfProperty } from "../../../lib/listings";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
@@ -33,6 +33,7 @@ import { useWorkspace } from "../workspace/WorkspaceProvider";
 import ListingDetail from "./ListingDetail";
 import ListingForm from "./ListingForm";
 import ListingList, { listingButtonId } from "./ListingList";
+import ListingsMap from "./ListingsMap";
 import { useListingDesk, type ListingDesk } from "./useListingDesk";
 
 function FirstListing({ onAdd }: { onAdd: () => void }) {
@@ -72,7 +73,7 @@ function AddListing({ desk, draftName, today, onAdded, onCancel }: { desk: Listi
         startsWithProperty={ownRecords.length === 0 && !isLoading}
         today={today}
         onCancel={onCancel}
-        onSave={(details: ListingDetails) => {
+        onSave={(details) => {
           const problem = desk.add(details);
           if (problem === null) onAdded();
           return problem;
@@ -171,6 +172,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
           {listings.length > 0 && <PeopleFilter />}
           {listings.length > 0 && listed.length === 0 && <Card><NothingChosen /></Card>}
           {listed.length > 0 && <ListingList listings={listed} clients={clients} records={records} isLoading={isLoading} isAccountUnavailable={isAccountUnavailable} today={today} filter={stageFilter} onFilter={setStageFilter} onOpen={open} />}
+          {listed.length > 0 && <ListingsMap listings={listed} today={today} onOpen={open} />}
           {!isAdding && <RecentWork today={today} onNavigate={onNavigate} />}
           <RecentlyDeleted kind="listing" onChanged={desk.clearStatus} />
         </>

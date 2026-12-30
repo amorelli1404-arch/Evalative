@@ -255,7 +255,7 @@ export default function SavedProperties() {
           <input type="text" value={name} maxLength={MAX_NAME_LENGTH} disabled={isFull} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} className={FIELD_CLASS} style={FIELD_STYLE} />
         </label>
         <label className="block grow sm:max-w-xs min-w-[200px]">
-          <span className="block mb-1.5" style={LABEL_STYLE}>City and state (optional)</span>
+          <span className="block mb-1.5" style={LABEL_STYLE}>City, state and ZIP code (optional)</span>
           <input type="text" value={location} maxLength={MAX_LOCATION_LENGTH} disabled={isFull} onChange={(event) => setLocation(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} className={FIELD_CLASS} style={FIELD_STYLE} />
         </label>
         <SecondaryButton size="md" onClick={save} disabled={isFull}>Save the current figures</SecondaryButton>

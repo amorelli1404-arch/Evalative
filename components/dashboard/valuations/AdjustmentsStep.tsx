@@ -12,6 +12,7 @@
 import { useRef, useState } from "react";
 import { MAX_ADJUSTMENTS, changeComparable, type Adjustment, type Valuation, type ValuationComparable, type ValuationProperty } from "../../../lib/valuations";
 import { dueAt, featureKey, withFeature, type AdjustmentRates, type FeatureRate } from "../../../lib/adjustmentRates";
+import { typeText } from "../../../lib/comparableSuggestions";
 import { MIN_SALES, adjustedPrice, usedSales } from "../../../lib/valuationRange";
 import { Card, SecondaryButton } from "../cards";
 import { dayText, sqftText } from "../listings/listingText";
@@ -36,11 +37,18 @@ function difference(value: number | null, subject: number | null, one: string, m
   return [gap === 0 ? `${shown}, the same` : `${shown}, ${Math.abs(gap).toLocaleString("en-US")} ${gap > 0 ? "more" : "fewer"}`];
 }
 
+/** "Condo against townhouse", where the home's type is known. */
+function typeFacts(home: ValuationComparable, property: ValuationProperty): string[] {
+  const text = typeText(home.propertyType, property.propertyType);
+  return text === null ? [] : [`${text.charAt(0).toUpperCase()}${text.slice(1)}`];
+}
+
 const factsOf = (home: ValuationComparable, property: ValuationProperty): string[] => [
   home.kind === "asking" ? "For sale, not sold" : home.soldOn === null ? "Sale date not given" : `Sold ${dayText(home.soldOn)}`,
   ...(home.sqft === null ? ["Size not given"] : property.sqft === null ? [sqftText(home.sqft)] : difference(home.sqft, property.sqft, "sq ft", "sq ft")),
   ...difference(home.bedrooms, property.bedrooms, "bedroom", "bedrooms"),
   ...difference(home.bathrooms, property.bathrooms, "bathroom", "bathrooms"),
+  ...typeFacts(home, property),
 ];
 
 type Mode = { kind: "none" } | { kind: "add" } | { kind: "leaveOut" } | { kind: "edit"; id: string };

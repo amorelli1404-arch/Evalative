@@ -12,12 +12,13 @@
  * Homes under contract, coming soon or on hold are taken for that reason.
  *
  * A file that is imported again, or an older one after a newer one, brings
- * nothing back that the records have newer word of.
+ * nothing back that the records have newer word of. A new file that says
+ * nothing new about a home for sale still says that it is for sale.
  */
 
 import { endedStatus, guessColumns, isHeld, mayHaveBroker, readDay, readRow, type CheckedRow, type CsvTable } from "./csvImport";
 import { amount, price, readAmount, tidy } from "./listings";
-import { MAX_MARKET_DAYS, MAX_OFFICE_LENGTH, areaName, daysBefore, fileKeyIn, homeKey, monthsBefore, placeIn, recordKey, replacedBy, standingKey, type MarketRecord, type NewMarketRecord } from "./marketRecords";
+import { MAX_MARKET_DAYS, MAX_OFFICE_LENGTH, areaName, confirmListed, daysBefore, fileKeyIn, homeKey, monthsBefore, placeIn, recordKey, replacedBy, standingKey, type MarketRecord, type NewMarketRecord } from "./marketRecords";
 import { readPropertyType } from "./propertyTypes";
 import { formatAsOf } from "./sourceMeta";
 
@@ -31,13 +32,13 @@ export const MARKET_FIELDS = [
   { key: "sqft", label: "Living area (sq ft)", isRequired: false },
   { key: "bedrooms", label: "Bedrooms", isRequired: false },
   { key: "bathrooms", label: "Bathrooms", isRequired: false },
+  { key: "propertyType", label: "Property type", isRequired: false },
   { key: "status", label: "Status: sold, for sale, pending or expired", isRequired: false },
   { key: "askingPrice", label: "List price", isRequired: false },
   { key: "originalPrice", label: "Original list price", isRequired: false },
   { key: "listedOn", label: "List date, for homes not sold", isRequired: false },
   { key: "offOn", label: "Date it expired or was withdrawn", isRequired: false },
   { key: "office", label: "Listing office or broker", isRequired: false },
-  { key: "propertyType", label: "Property type", isRequired: false },
   { key: "latitude", label: "Latitude", isRequired: false },
   { key: "longitude", label: "Longitude", isRequired: false },
 ] as const;
@@ -267,3 +268,34 @@ export function checkMarketRows(table: CsvTable, options: MarketCheckOptions): C
     return { line, status: "ready", comparable, address, notes: before === undefined ? notes : [...replacingNotes(comparable, before), ...notes] };
   });
 }
+
+/** The file was read before, so what it says of a home is not newer than what is on record. */
+const isKnownFile = (existing: readonly MarketRecord[], fileKey: string): boolean =>
+  existing.some(({ importId, olderFiles, confirmedIn }) => fileKeyIn(importId) === fileKey || olderFiles?.includes(fileKey) || confirmedIn?.includes(fileKey));
+
+/** The homes for sale that a new file has just as the records do. It adds nothing to them, and it says they are still for sale. */
+export function stillListed(rows: readonly CheckedRow<NewMarketRecord>[], existing: readonly MarketRecord[], fileKey: string): ReadonlySet<string> {
+  if (isKnownFile(existing, fileKey)) return new Set();
+  const asking = new Map(existing.flatMap((record) => (record.kind === "asking" ? [[homeKey(record), record] as const] : [])));
+  return new Set(rows.flatMap(({ status, comparable }) => {
+    if (status !== "duplicate" || comparable?.kind !== "asking") return [];
+    const before = asking.get(homeKey(comparable));
+    return before !== undefined && isUnchanged(comparable, before, fileKey) ? [homeKey(comparable)] : [];
+  }));
+}
+
+/** What takes a confirmation back: the day each home had been confirmed on before, and the files that did. */
+export type ConfirmedBefore = ReadonlyMap<string, Pick<MarketRecord, "confirmedOn" | "confirmedIn">>;
+
+export function confirmedBefore(list: readonly MarketRecord[], keys: ReadonlySet<string>, day: string, fileKey: string): ConfirmedBefore {
+  const after = confirmListed(list, keys, day, fileKey);
+  return new Map(list.flatMap((record, index) => (after[index] === record ? [] : [[record.id, { ...(record.confirmedOn !== undefined && { confirmedOn: record.confirmedOn }), ...(record.confirmedIn !== undefined && { confirmedIn: record.confirmedIn }) }] as const])));
+}
+
+export const withoutConfirming = (list: readonly MarketRecord[], before: ConfirmedBefore): MarketRecord[] =>
+  list.map((record) => {
+    const was = before.get(record.id);
+    if (was === undefined) return record;
+    const { confirmedOn: _on, confirmedIn: _in, ...rest } = record;
+    return { ...rest, ...was };
+  });

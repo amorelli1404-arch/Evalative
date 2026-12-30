@@ -47,6 +47,11 @@ export function AgentField({ label, value, people, error, onChange }: AgentField
   );
 }
 
+/** A figure that opens what is behind it. */
+export function FigureButton({ label, onOpen, children }: { label: string; onOpen: () => void; children: ReactNode }) {
+  return <button type="button" className="ws-link min-h-[44px] text-left tabular-nums" style={{ color: "inherit", font: "inherit" }} aria-label={label} onClick={onOpen}>{children}</button>;
+}
+
 interface ProfitFormProps {
   title: string;
   description?: ReactNode;

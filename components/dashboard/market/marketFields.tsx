@@ -5,18 +5,18 @@
 import { CURRENT_DAYS } from "../../../lib/marketOffices";
 import type { Coverage } from "../../../lib/marketMap";
 import { MARKET_PERIODS, type MarketPeriod } from "../../../lib/marketRecords";
-import { PROPERTY_TYPES, PROPERTY_TYPE_KEYS, asPropertyType, type PropertyType } from "../../../lib/propertyTypes";
+import { KNOWN_TYPES, readPropertyType, type PropertyType } from "../../../lib/propertyTypes";
 import { Card, StatGrid, StatTile } from "../cards";
 import { dayText } from "../listings/listingText";
 import { SelectField } from "../personal/fields";
 import ProvenanceTag from "../ProvenanceTag";
 import { COLORS, TYPE } from "../theme";
 
-const TYPE_OPTIONS = PROPERTY_TYPE_KEYS.map((value) => ({ value, label: PROPERTY_TYPES[value] }));
+const TYPE_OPTIONS = KNOWN_TYPES.map((value) => ({ value, label: value }));
 const PERIOD_OPTIONS = MARKET_PERIODS.map((months) => ({ value: String(months), label: `Last ${months} months` }));
 
 export function TypeField({ type, onChange }: { type: PropertyType | null; onChange: (type: PropertyType | null) => void }) {
-  return <SelectField label="Property type" value={type ?? ""} onChange={(value) => onChange(asPropertyType(value))} options={TYPE_OPTIONS} emptyLabel="All types" />;
+  return <SelectField label="Property type" value={type ?? ""} onChange={(value) => onChange(readPropertyType(value))} options={TYPE_OPTIONS} emptyLabel="All types" />;
 }
 
 export function PeriodField({ months, onChange }: { months: MarketPeriod; onChange: (months: MarketPeriod) => void }) {

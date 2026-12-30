@@ -11,7 +11,7 @@
  */
 
 import { totalFor } from "./adjustmentRates";
-import { PRICE_OPTION_KEYS } from "./listings";
+import { PRICE_OPTION_KEYS, type PriceOption } from "./listings";
 import { missingCosts } from "./netSheet";
 import { median, type PricingComparable } from "./pricingStrategy";
 import { stepIndex, type Valuation, type ValuationComparable, type ValuationStep } from "./valuations";
@@ -161,6 +161,25 @@ export function placeInRange(price: number, { low, high }: Pick<ValueRange, "low
   if (price > high) return `${dollars(price - high)} above the highest adjusted sale`;
   if (price < low) return `${dollars(low - price)} below the lowest adjusted sale`;
   return "Inside the value range";
+}
+
+/** Asking prices are round, the higher the rounder. */
+const PRICE_STEPS = [{ from: 5_000_000, step: 25_000 }, { from: 1_000_000, step: 5_000 }, { from: 0, step: 1_000 }] as const;
+/** For a range too narrow for the round step. */
+const FINE_STEPS = [100, 1] as const;
+
+/**
+ * Three list prices to start from: the ends of the range and its midpoint,
+ * rounded into the range so that none lies outside it. In a range too narrow
+ * for that they can come out equal. Which one to recommend is not said here.
+ */
+export function pricesFromRange({ low, midpoint, high }: ValueRange): Record<PriceOption, number> {
+  const round = PRICE_STEPS.find(({ from }) => midpoint >= from)?.step ?? 1_000;
+  const found = [round, ...FINE_STEPS].flatMap((step) => {
+    const [lower, higher] = [Math.ceil(low / step) * step, Math.floor(high / step) * step];
+    return lower > higher ? [] : [{ low: lower, middle: Math.min(higher, Math.max(lower, Math.round(midpoint / step) * step)), high: higher }];
+  });
+  return found.find((prices) => prices.low < prices.middle && prices.middle < prices.high) ?? found[0] ?? { low, middle: midpoint, high };
 }
 
 // ---------------------------------------------------------------------------

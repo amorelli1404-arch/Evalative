@@ -19,7 +19,7 @@
 
 import { ApiError, TIMEOUT_ERROR_NAME } from "../api/client";
 import type { AgencyApi, NewRecord, RecordChange, RecordState } from "../api/agency";
-import { canonical, mergeRecords, type MergeRule, type RecordData } from "./merge";
+import { canonical, mergeRecords, type MergeRule, type Merged, type RecordData } from "./merge";
 import { changesTo, reportsFrom } from "../monthlyReport/homeRecords";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { settleValuation } from "./settleValuation";
@@ -71,6 +71,17 @@ function spokenOf({ kind, key }: RecordName): Spoken {
   }
   const noun = SPOKEN_KIND[kind] ?? null;
   return { noun, rule: "fields", clash: `You and a colleague changed the same detail of a ${noun} at the same time. Yours was kept. Check that it is right.` };
+}
+
+/** How a listing ended. These say one thing together, so they are never put together from two people's answers. */
+const OUTCOME_FIELDS: readonly string[] = ["closesOn", "contractOn", "soldPrice", "endedAs", "endedOn"];
+
+/** One closed a listing as sold while the other ended it without a sale: the outcome entered here stands as a whole, and the person is told. */
+function settleListing(merged: Merged, base: RecordData, mine: RecordData, theirs: RecordData): Merged {
+  const isClosedByBoth = base.stage !== "closed" && mine.stage === "closed" && theirs.stage === "closed";
+  if (!isClosedByBoth || (mine.endedAs === undefined) === (theirs.endedAs === undefined)) return merged;
+  const [others, outcome] = [Object.entries(merged.data).filter(([key]) => !OUTCOME_FIELDS.includes(key)), Object.entries(mine).filter(([key]) => OUTCOME_FIELDS.includes(key))];
+  return { data: Object.fromEntries([...others, ...outcome]), isClash: true };
 }
 
 interface Entry extends RecordName {
@@ -516,7 +527,9 @@ export class SharedSession {
     }
     // What reading a record fills in is no change of anybody's, in an older one or in one that is new on both sides.
     const theirs = asRead(entry, remote.data);
-    const { data: merged, isClash } = mergeRecords(asRead(entry, entry.saved ?? { id: entry.data.id }), entry.data, theirs, rule);
+    const base = asRead(entry, entry.saved ?? { id: entry.data.id });
+    const both = mergeRecords(base, entry.data, theirs, rule);
+    const { data: merged, isClash } = entry.kind === "listing" ? settleListing(both, base, entry.data, theirs) : both;
     const data = entry.kind === "valuation" ? settleValuation(merged, entry.data, theirs) : merged;
     if (isClash) say(clash);
     if (isCut(data, asRead(entry, data))) say(`You and a colleague both added to a ${noun}, and it now holds more than it can. The last ones added are left out, so please check it.`);

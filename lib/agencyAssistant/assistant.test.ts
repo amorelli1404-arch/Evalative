@@ -60,7 +60,8 @@ describe("the Assistant's answers", () => {
     expect(thin?.summary).toMatch(/^Only 2 sales can be used/);
     expect(thin?.summary).not.toContain("$");
 
-    const brief = appointmentBrief(all, { propertyId: "sample-property-4" });
+    const undated = { ...all, listings: all.listings.map((listing) => (listing.id === "sample-listing-4" ? { ...listing, appointmentOn: null } : listing)) };
+    const brief = appointmentBrief(undated, { propertyId: "sample-property-4" });
     expect(brief?.items.flatMap(({ missing }) => missing)).toEqual(expect.arrayContaining(["The day of the appointment", "Year built", "Mortgage payoff"]));
     expect(appointmentBrief(all, { propertyId: "nowhere" })).toBeNull();
     expect(answerText(support!)).toContain("(estimate)");
@@ -79,15 +80,12 @@ describe("the Assistant's answers", () => {
     expect(valuationReviews(old).summary).toContain("2 drafts wait for your approval");
   });
 
-  test("reviews the market's opportunities in their own words, without those that are done, and uses what a buyer is recorded to look for", () => {
+  test("reviews the market's opportunities in their own words, without those that are done", () => {
     const all = records();
-    const match = opportunityReview(all).items.find(({ id }) => id === "match:sample-client-3");
-    expect(match?.reminder?.text).toBe("Check the new matches for Marcus Bell");
+    const match = opportunityReview(all).items.find(({ id }) => id === "match:sample-client-4");
+    expect(match?.reminder?.text).toBe("Check the new matches for Elena Ruiz");
     const done = all.opportunities.map((item) => ({ ...item, isDone: item.id === match?.id }));
     expect(opportunityReview({ ...all, opportunities: done }).items.map(({ id }) => id)).not.toContain(match?.id);
-    const marcus = matchingBuyers(all, "sample-property-2")?.items.find(({ title }) => title === "Marcus Bell");
-    expect(marcus?.facts).toContainEqual(expect.objectContaining({ label: "Budget they gave", source: "Client record" }));
-    expect(marcus?.missing).not.toContain("Budget");
   });
 
   test("matches buyers on the address, the price and the bedrooms alone", () => {
@@ -100,6 +98,15 @@ describe("the Assistant's answers", () => {
     expect(found.items.map(({ title }) => title)).not.toEqual(expect.arrayContaining(["Priya Cole"]));
     expect(found.items.map(({ title }) => title)).not.toEqual(expect.arrayContaining(["Harper Lin"]));
     expect([budgetIn("under 1.2m"), budgetIn("up to 3 bedrooms"), budgetIn("sold for $400,000"), bedroomsWanted("need three bedrooms"), bedroomsWanted("two kids")]).toEqual([1_200_000, null, null, 3, null]);
+  });
+
+  test("holds the wishes noted on a client against the home, as the listing page does, before anything in the notes", () => {
+    const all = records();
+    const wishes = { minPrice: null, maxPrice: 700_000, areas: [], minBedrooms: null, minBathrooms: null, minSqft: null, propertyTypes: [], notedOn: "2026-12-20" };
+    const of = (change: object) => matchingBuyers({ ...all, clients: all.clients.map((client) => (client.id === "sample-client-3" ? { ...client, notes: "Budget up to $450k.", ...change } : client)) }, "sample-property-2")!.items.find(({ title }) => title === "Marcus Bell");
+    expect(of({ buying: wishes })).toMatchObject({ detail: "What they asked for fits this home.", facts: expect.arrayContaining([expect.objectContaining({ label: "Price they look for", value: "up to $700,000. This home: $635,000", source: expect.stringContaining("noted Dec 20, 2026") })]) });
+    expect(of({ buying: undefined })?.detail).toBe("Something they asked for does not fit this home.");
+    expect(of({ buying: wishes, doNotContact: true })).toBeUndefined();
   });
 
   test("a message leaves gaps for the agent, tells no secrets and respects a wish for no contact", () => {

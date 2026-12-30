@@ -10,18 +10,19 @@
 
 import { useId, useState } from "react";
 import { isBlankStatus, type CheckedRow } from "../../../lib/csvImport";
-import { MARKET_FIELDS, checkMarketRows, fileKeyOf, guessMarketMapping, type MarketMapping } from "../../../lib/marketImport";
+import { MARKET_FIELDS, checkMarketRows, fileKeyOf, guessMarketMapping, stillListed, type MarketMapping } from "../../../lib/marketImport";
 import { MAX_AREA_LENGTH, MAX_MARKET_RECORDS, addMarketRecords, type MarketRecord, type NewMarketRecord } from "../../../lib/marketRecords";
 import { MAX_SOURCE_LENGTH } from "../../../lib/valuations";
 import KeptWhere from "../agency/KeptWhere";
 import { SelectField, TextField } from "../personal/fields";
 import { COLORS, TYPE } from "../theme";
+import { dayText } from "../listings/listingText";
 import { PrimaryButton, TextAction, type DataTableColumn } from "../ui";
 import { KIND_OPTIONS } from "../valuations/ComparableEntry";
 import CsvPreview from "../valuations/CsvPreview";
 import { ColumnMapping, FilePicker, Part, type OpenFile } from "../valuations/csvParts";
 
-const TEMPLATE = { headers: "Address,Unit,ZIP,Status,Sold Price,Sale Date,Days on Market,Sq Ft,Beds,Baths,List Price,Original List Price,List Date,Off Market Date,List Office Name,Property Type,Latitude,Longitude", fileName: "market-records-template.csv" };
+const TEMPLATE = { headers: "Address,Unit,ZIP,Status,Sold Price,Sale Date,Days on Market,Sq Ft,Beds,Baths,Property Type,List Price,Original List Price,List Date,Off Market Date,List Office Name,Latitude,Longitude", fileName: "market-records-template.csv" };
 const EXTRA_COLUMNS: readonly DataTableColumn<CheckedRow<NewMarketRecord>>[] = [
   { key: "area", label: "Area", cell: ({ comparable }) => comparable?.area ?? "Not read" },
   { key: "days", label: "Days on market", isNumeric: true, cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.daysOnMarket ?? "Not given") },
@@ -31,9 +32,16 @@ interface MarketImportProps {
   /** The agency's own records; none while the sample is shown. */
   existing: readonly MarketRecord[];
   today: string;
-  /** Returns what went wrong, or null. `fileKey` tells the file when it is imported again. */
-  onAdd: (homes: readonly NewMarketRecord[], fileKey: string) => string | null;
+  /** Returns what went wrong, or null. `fileKey` tells the file when it is imported again, `confirmed` which homes on record it has for sale unchanged. */
+  onAdd: (homes: readonly NewMarketRecord[], fileKey: string, confirmed: ReadonlySet<string>) => string | null;
   onClose: () => void;
+}
+
+const homesText = (count: number): string => `${count.toLocaleString("en-US")} ${count === 1 ? "home" : "homes"} for sale`;
+
+function buttonText(added: number, confirmed: number): string {
+  if (added > 0) return `Add ${added} ${added === 1 ? "record" : "records"}`;
+  return confirmed > 0 ? `Confirm ${homesText(confirmed)}` : "Add records";
 }
 
 function DataRights({ isConfirmed, onChange }: { isConfirmed: boolean; onChange: (isConfirmed: boolean) => void }) {
@@ -62,6 +70,7 @@ export default function MarketImport({ existing, today, onAdd, onClose }: Market
   });
   const chosen = ticked ?? rows.filter(({ status }) => status === "ready").map(({ line }) => line);
   const homes = rows.flatMap(({ line, status, comparable }) => (comparable !== null && status === "ready" && chosen.includes(line) ? [comparable] : []));
+  const confirmed = file === null ? new Set<string>() : stillListed(rows, existing, fileKeyOf(file.table));
   const isNothingNew = rows.some(({ status }) => status === "duplicate") && !rows.some(({ status }) => status === "ready");
   const isBlankIn = (column: number | null): boolean => file !== null && (column === null || file.table.rows.some(({ cells }) => (cells[column] ?? "").trim() === ""));
   const statusColumn = mapping?.status ?? null;
@@ -77,9 +86,9 @@ export default function MarketImport({ existing, today, onAdd, onClose }: Market
     if (file === null) return;
     const wrong = !hasRights ? "Confirm that you have the right to use this data first."
       : source.trim() === "" ? "Enter where the data comes from first."
-      : homes.length === 0 ? (isNothingNew ? "Everything in this file is in your records already. Nothing changed." : "No row is chosen.")
+      : homes.length === 0 && confirmed.size === 0 ? (isNothingNew ? "Everything in this file is in your records already. Nothing changed." : "No row is chosen.")
       : addMarketRecords(existing, homes, "check", today).length > MAX_MARKET_RECORDS ? `You can keep up to ${MAX_MARKET_RECORDS.toLocaleString("en-US")} records. Remove an older file first.`
-      : onAdd(homes, fileKeyOf(file.table));
+      : onAdd(homes, fileKeyOf(file.table), confirmed);
     setProblem(wrong);
     if (wrong === null) onClose();
   };
@@ -108,12 +117,13 @@ export default function MarketImport({ existing, today, onAdd, onClose }: Market
           <Part title="2. Check the rows">
             {isMapped ? <CsvPreview rows={rows} chosen={chosen} onChoose={setTicked} extraColumns={EXTRA_COLUMNS} canAddDuplicates={false} /> : <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>The rows appear here once the address and the price have a column.</p>}
           </Part>
+          {confirmed.size > 0 && <p className="max-w-3xl" style={{ ...TYPE.body, color: COLORS.ink }}>This file has {homesText(confirmed.size)} just as your records do. Importing it notes that {confirmed.size === 1 ? "it was" : "they were"} still for sale on {dayText(today)}. If you exported the file earlier, export a new one first.</p>}
           <DataRights isConfirmed={hasRights} onChange={(isConfirmed) => { setHasRights(isConfirmed); setProblem(null); }} />
         </>
       )}
       {problem && <p id={problemId} role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>{problem}</p>}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {isMapped && <PrimaryButton onClick={add}>{homes.length === 0 ? "Add records" : `Add ${homes.length} ${homes.length === 1 ? "record" : "records"}`}</PrimaryButton>}
+        {isMapped && <PrimaryButton onClick={add}>{buttonText(homes.length, confirmed.size)}</PrimaryButton>}
         <TextAction className="min-h-[44px]" onClick={onClose}>Cancel</TextAction>
       </div>
     </div>

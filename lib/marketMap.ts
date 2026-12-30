@@ -236,7 +236,7 @@ function demandIn(area: string, buyers: readonly Buyer[], listed: readonly Marke
 export function mapAreas(layer: AreaLayer, { records, filters, ownership, clients, centers, today }: AreaInput): MapArea[] {
   const here = filtered(records, filters);
   const all = areasOf(records);
-  const buyers = buyersOf(clients).filter(({ search }) => filters.type === null || search.propertyType === null || search.propertyType === filters.type);
+  const buyers = buyersOf(clients).filter(({ search }) => filters.type === null || search.propertyTypes.length === 0 || search.propertyTypes.includes(filters.type));
   const wanted = layer !== "demand" ? [] : buyers.flatMap(({ areas }) => areas).filter((name) => !all.some((area) => isSameArea(name, area)));
   const names = [...(filters.area === null ? all : all.filter((area) => areaKey(area) === areaKey(filters.area ?? ""))), ...(filters.area === null ? Array.from(new Set(wanted)) : [])];
   const byArea = new Map<string, MarketRecord[]>();

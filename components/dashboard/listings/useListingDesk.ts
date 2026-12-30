@@ -17,13 +17,20 @@ import { afterRemoval } from "../removed/removedText";
 
 const NOT_KEPT = "This browser refused to keep the change, so nothing was saved. Its storage may be full or blocked.";
 const DETAIL_KEYS = Object.keys(EMPTY_LISTING) as (keyof ListingDetails)[];
+const EXTRA_KEYS = ["originalPrice", "soldPrice", "endedAs", "endedOn"] as const;
+
+/** What the form writes: the details, and what only some listings have. */
+export type ListingDraft = ListingDetails & Pick<Listing, (typeof EXTRA_KEYS)[number]>;
 
 export type ListingChange = Parameters<typeof updateListing>[2];
 
 /** Only what was edited: another tab may have changed the rest since the form opened. */
-function editedDetails(opened: ListingDetails, draft: ListingDetails): Partial<ListingDetails> {
-  return DETAIL_KEYS.reduce<Partial<ListingDetails>>((edits, key) => (draft[key] === opened[key] ? edits : { ...edits, [key]: draft[key] }), {});
+function editedDetails(opened: ListingDraft, draft: ListingDraft): Partial<ListingDraft> {
+  return [...DETAIL_KEYS, ...EXTRA_KEYS].reduce<Partial<ListingDraft>>((edits, key) => (draft[key] === opened[key] ? edits : { ...edits, [key]: draft[key] }), {});
 }
+
+const extrasOf = (draft: ListingDraft): Partial<ListingDraft> =>
+  EXTRA_KEYS.reduce<Partial<ListingDraft>>((extras, key) => (draft[key] === undefined ? extras : { ...extras, [key]: draft[key] }), {});
 
 export interface DeskStatus {
   text: string;
@@ -47,15 +54,20 @@ export function useListingDesk() {
   };
 
   /** `id` is given by whoever has to know it afterwards. */
-  const add = (details: ListingDetails, id = `listing-${crypto.randomUUID()}`): string | null => {
-    if (!updateListings((list) => addListing(list, details, id, new Date()))) return NOT_KEPT;
+  const add = (details: ListingDraft, id = `listing-${crypto.randomUUID()}`): string | null => {
+    const extras = extrasOf(details);
+    const added = (list: readonly Listing[]): Listing[] => {
+      const next = addListing(list, details, id, new Date());
+      return Object.keys(extras).length === 0 ? next : updateListing(next, id, extras, new Date());
+    };
+    if (!updateListings(added)) return NOT_KEPT;
     setStatus({ text: `The listing was added.${fileProperty(details)}`, isShown: true });
     setChosenListingId(id);
     return null;
   };
 
   /** `isCleared`: what was entered for the property before goes, as the agent chose. */
-  const save = (id: string, opened: ListingDetails, draft: ListingDetails, isCleared: boolean): string | null => {
+  const save = (id: string, opened: ListingDraft, draft: ListingDraft, isCleared: boolean): string | null => {
     const isKept = updateListings((list) => {
       const current = list.find((listing) => listing.id === id);
       // Already moved in another tab: what is there now was entered for the new property.

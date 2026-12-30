@@ -25,7 +25,7 @@ const record = (change: Partial<MarketRecord>): MarketRecord => ({ id: change.ad
 const listing = (change: Partial<Listing>): Listing => ({ ...EMPTY_LISTING, id: "l1", propertyId: "p1", stage: "active", listPrice: 410_000, listedOn: "2026-12-20", prices: NO_PRICES, costs: EMPTY_COSTS, comparables: [], typicalDaysEntered: null, presentation: "none", presentationOn: null, addedAt: at("2026-12-01"), updatedAt: at("2026-12-01"), ...change });
 const HOME = { id: "p1", title: "1 Oak St", locality: "Testville, MA 02139", livingAreaSqft: 1500, bedrooms: 3, bathrooms: 2 } as PropertyRecord;
 const recordOf = (id: string | null) => (id === HOME.id ? HOME : null);
-const buyer: Client = { ...EMPTY_CLIENT, id: "c1", name: "Pat Example", goal: "buy", propertyIds: [], addedAt: at("2026-01-01"), search: { areas: "02139, Otherville", minPrice: null, maxPrice: 450_000, bedrooms: 3, bathrooms: null, propertyType: null } };
+const buyer: Client = { ...EMPTY_CLIENT, id: "c1", name: "Pat Example", goal: "buy", propertyIds: [], addedAt: at("2026-01-01"), buying: { areas: ["02139", "Otherville"], minPrice: null, maxPrice: 450_000, minBedrooms: 3, minBathrooms: null, minSqft: null, propertyTypes: [], notedOn: "2026-01-01" } };
 const ours = { ownOffices: ["Test Street Realty, LLC"], listings: [], recordOf };
 const FILTERS: MapFilters = { area: null, type: null, months: 6, minPrice: null, maxPrice: null };
 
@@ -35,13 +35,13 @@ test("a file brings office, type and place; what it cannot tell stays empty, and
     if ("error" in table) throw new Error(table.error);
     return checkMarketRows(table, { mapping: guessMarketMapping(table.headers), defaultKind: null, defaultArea: "", source: "Test MLS", existing, today: TODAY });
   };
-  const rows = read(["Address,Zip,Status,List Price,ListOfficeName,Property Type,PropertySubType,Latitude,Longitude", "1 Elm St,02139,Active,400000,\"Rival Homes, Inc.\",Residential,Single Family Attached,42.37,-71.1", "2 Elm St,02139,Active,500000,,Residential,Castle,0,0"]);
-  expect(rows[0].comparable).toMatchObject({ office: "Rival Homes, Inc.", propertyType: "townhouse", latitude: 42.37, longitude: -71.1 });
+  const rows = read(["Address,Zip,Status,List Price,ListOfficeName,Property Type,PropertySubType,Latitude,Longitude", "1 Elm St,02139,Active,400000,\"Rival Homes, Inc.\",Residential,Townhouse,42.37,-71.1", "2 Elm St,02139,Active,500000,,Residential,Castle,0,0"]);
+  expect(rows[0].comparable).toMatchObject({ office: "Rival Homes, Inc.", propertyType: "Townhouse", latitude: 42.37, longitude: -71.1 });
   expect(rows[1].comparable).not.toHaveProperty("latitude");
   expect(rows[1].comparable).not.toHaveProperty("propertyType");
   const kept = addMarketRecords([], rows.flatMap(({ comparable }) => comparable ?? []), "one", "2026-12-20");
   const later = addMarketRecords(kept, read(["Address,Zip,Status,List Price", "1 Elm St,02139,Active,390000"], kept).flatMap(({ comparable }) => comparable ?? []), "two", TODAY);
-  expect(parseMarketRecords(JSON.stringify(later)).find(({ address }) => address === "1 Elm St")).toMatchObject({ price: 390_000, previousPrice: 400_000, latitude: 42.37, propertyType: "townhouse" });
+  expect(parseMarketRecords(JSON.stringify(later)).find(({ address }) => address === "1 Elm St")).toMatchObject({ price: 390_000, previousPrice: 400_000, latitude: 42.37, propertyType: "Townhouse" });
 });
 
 test("the map's layers hold what they say, a share counts only homes with an office, and buyers are counted without a name", () => {

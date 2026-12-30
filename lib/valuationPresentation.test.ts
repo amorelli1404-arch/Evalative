@@ -1,9 +1,12 @@
 import { expect, test } from "vitest";
 import type { PresentationMarket } from "./listingPresentation";
+import { costsFromListing, withListedCosts } from "./listingCosts";
 import { presentedValuation, valuationForListing, valuationToOpen } from "./presentedValuation";
 import { sampleAgency } from "./sampleAgency";
+import { changesBetween } from "./valuationChanges";
 import { buildClientCopy, buildValuationPresentation } from "./valuationPresentation";
-import { approveValuation, updateValuation, type Valuation } from "./valuations";
+import { pricesFromRange } from "./valuationRange";
+import { approveValuation, parseValuations, updateValuation, type Valuation } from "./valuations";
 
 const NOW = new Date("2026-12-27T12:00:00Z");
 const TODAY = "2026-12-27";
@@ -74,4 +77,31 @@ test("the copy behind a private link has nothing of the mortgage payoff and net 
   const full = buildClientCopy({ ...input, hasNetProceeds: true });
   expect(JSON.stringify(full)).toContain("187,654");
   expect(full?.sections).toHaveLength(6);
+});
+
+test("an opening, a reason and a property type are part of what is approved: printed, listed as changes, and approved again", () => {
+  // Approved before these fields existed, and only opened and stepped through since.
+  const [kept] = updateValuation(parseValuations(JSON.stringify(approved)), first.id, () => ({ step: "prices", opening: undefined, priceNotes: undefined }), NOW);
+  expect([kept.approvedOn, paperOf(kept).sections[0].title]).toEqual([TODAY, "Comparable homes that sold"]);
+
+  const [worded] = updateValuation([kept], first.id, ({ property }) => ({ opening: "Thank you for having me.\nHere is what I found.", priceNotes: { middle: "Close to the midpoint." }, property: { ...property, propertyType: "Condo" } }), NOW);
+  expect(worded.approvedOn).toBeNull();
+  expect(changesBetween(kept, worded, () => "").map(({ what }) => what)).toEqual(expect.arrayContaining(["Property type", "Opening for your client", "Your reason for the middle price"]));
+  const [again] = approveValuation([worded], first.id, TODAY, NOW);
+  expect(again.approvedOn).toBe(TODAY);
+  const paper = paperOf(again);
+  expect(paper.sections.map(({ number }) => number)).toEqual(paper.sections.map((_, index) => index + 1));
+  expect(paper.sections[0]).toMatchObject({ title: "From your agent", lines: ["Thank you for having me.", "Here is what I found."] });
+  expect(JSON.stringify(paper.sections)).toContain("Close to the midpoint.");
+  expect(paper.facts).toContain("Condo");
+});
+
+test("prices from the range never leave it, and the costs from a listing never bring its commission", () => {
+  const ranges = [[414_499, 423_500, 425_501], [400_050, 400_300, 400_900], [1_812_300, 1_904_000, 2_011_900], [300_000.4, 300_000.6, 300_000.8]].map(([low, midpoint, high]) => ({ low, midpoint, high, count: 5 }));
+  ranges.forEach((range) => Object.values(pricesFromRange(range)).forEach((price) => { expect(price).toBeGreaterThanOrEqual(range.low); expect(price).toBeLessThanOrEqual(range.high); }));
+  expect(pricesFromRange(ranges[0])).toEqual({ low: 415_000, middle: 424_000, high: 425_000 });
+
+  const valued = { mortgagePayoff: 200_000, commissionPercent: null, closingCosts: null, otherCosts: 900 };
+  const brought = withListedCosts(valued, costsFromListing({ mortgagePayoff: 187_000, commissionPercent: 6, closingCosts: 4_000, otherCosts: null }, valued));
+  expect(brought).toEqual({ mortgagePayoff: 187_000, commissionPercent: null, closingCosts: 4_000, otherCosts: 900 });
 });

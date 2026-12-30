@@ -18,7 +18,7 @@ import { MAX_KEPT } from "./keptLimit";
 import { isStateCode } from "./kitchenRenovation/stateLabor";
 import { amount, asRecord, asText, isDay, price, tidy, type TypicalDays } from "./listings";
 import { median } from "./pricingStrategy";
-import { asPropertyType, type PropertyType } from "./propertyTypes";
+import { readPropertyType, type PropertyType } from "./propertyTypes";
 import { remember } from "./remember";
 import { formatAsOf } from "./sourceMeta";
 import { MAX_ADDRESS_LENGTH, MAX_ROOMS, MAX_SOURCE_LENGTH, MAX_SQFT, addressKey } from "./valuations";
@@ -52,6 +52,8 @@ export interface NewMarketRecord {
   /** Only where the file has the columns. */
   bedrooms?: number;
   bathrooms?: number;
+  /** Only where the file names a type that is recognized. */
+  propertyType?: PropertyType;
   /** For a home for sale, as it stood on the day of the import. */
   daysOnMarket: number | null;
   /** Where the file comes from, as the agent named it. */
@@ -62,9 +64,8 @@ export interface NewMarketRecord {
   /** How and when an unsold listing ended. */
   offStatus?: OffStatus;
   offOn?: string;
-  /** The listing office or broker, the kind of home and where it stands, as the file gives them. Only where it has the columns; a place is never guessed. */
+  /** The listing office or broker and where the home stands, as the file gives them. Only where it has the columns; a place is never guessed. */
   office?: string;
-  propertyType?: PropertyType;
   latitude?: number;
   longitude?: number;
 }
@@ -77,6 +78,12 @@ export interface MarketRecord extends NewMarketRecord {
   importedOn: string;
   /** What a home for sale asked in the file before. Left out when it was not in one. */
   previousPrice?: number;
+  /** For a home for sale: the last time its price was lower than in the file before, what it asked until then and the day of the file that showed it. */
+  lastCut?: { from: number; seenOn: string };
+  /** The last import that still had this home for sale and said nothing new about it, YYYY-MM-DD. */
+  confirmedOn?: string;
+  /** The files that confirmed it (fileKeyOf), so that one of them imported again is not taken for a newer one. */
+  confirmedIn?: string[];
   /** The files whose word of this home it took the place of, by what is in them (fileKeyOf). */
   olderFiles?: string[];
 }
@@ -120,7 +127,7 @@ interface Whereabouts {
   place: Place;
 }
 
-const zipIn = (text: string): string | null => /(\d{5})(?:-\d{4})?\s*$/.exec(text)?.[1] ?? null;
+export const zipIn = (text: string): string | null => /(\d{5})(?:-\d{4})?\s*$/.exec(text)?.[1] ?? null;
 /** An address typed as one line has its town after the street. */
 const localityOf = ({ title, locality }: PropertyAddress): string => (locality.trim() !== "" ? locality.trim() : title.split(",").slice(1).join(","));
 const areaWhereabouts = (area: string): Whereabouts => (ZIP.test(area) ? { zip: area, place: { city: "", state: "" } } : { zip: null, place: placeOf(area) });
@@ -131,15 +138,31 @@ function isElsewhere(a: Whereabouts, b: Whereabouts): boolean {
   return a.place.city !== "" && b.place.city !== "" && !isSamePlace(a.place, b.place);
 }
 
+/** The same for the areas of two records. A ZIP code and a town can be one place, so they are not apart. */
+export const areAreasApart = (a: string, b: string): boolean => isElsewhere(areaWhereabouts(a), areaWhereabouts(b));
+
 export interface PropertyAddress {
   title: string;
   locality: string;
+}
+
+/** The area a home is counted under when nothing has to be imported for it: its own ZIP code, else its town. Null when its address names neither. */
+export function homeAreaOf(property: PropertyAddress): string | null {
+  const where = localityOf(property);
+  const { city, state } = placeOf(where);
+  return zipIn(where) ?? (city === "" ? null : `${city.replace(/(^|[\s-])[a-z]/g, (letter) => letter.toUpperCase())}${state === "" ? "" : `, ${state.toUpperCase()}`}`);
 }
 
 const whereaboutsOf = (property: PropertyAddress): Whereabouts => ({ zip: zipIn(localityOf(property)), place: placeOf(localityOf(property)) });
 
 /** Two ZIP codes or two cities that are both known and differ. */
 export const isInAnotherPlace = (a: PropertyAddress, b: PropertyAddress): boolean => isElsewhere(whereaboutsOf(a), whereaboutsOf(b));
+
+/** Whether a home is surely not in an area somebody named. A name alone can be a neighborhood of the home's town, so it takes two ZIP codes that differ or a town named with its state. */
+export function isOutsideArea(home: PropertyAddress, area: string): boolean {
+  const [a, b] = [whereaboutsOf(home), whereaboutsOf({ title: "", locality: area })];
+  return ((a.zip !== null && b.zip !== null) || b.place.state !== "") && isElsewhere(a, b);
+}
 
 /** Whether a record can be of this property. Where one has a ZIP code and the other a town, the street address decides. */
 export const mayBeHome = (property: PropertyAddress, record: Pick<MarketRecord, "address" | "area">): boolean =>
@@ -221,6 +244,22 @@ function lastingFacts(home: NewMarketRecord, before: readonly MarketRecord[]): P
   const placed = home.latitude !== undefined ? home : before.find(({ latitude }) => latitude !== undefined);
   return { ...(typed !== undefined && { propertyType: typed }), ...(placed?.latitude !== undefined && { latitude: placed.latitude, longitude: placed.longitude }) };
 }
+/** What is known of a home's last price cut once a newer file has it. Back at the old price or above, there is no cut any more. */
+function cutAfter(home: NewMarketRecord, before: readonly MarketRecord[], importedOn: string): Pick<MarketRecord, "lastCut"> {
+  if (home.kind !== "asking") return {};
+  const asked = before.find(({ kind }) => kind === "asking" || kind === "held")?.price;
+  if (asked !== undefined && home.price < asked) return { lastCut: { from: asked, seenOn: importedOn } };
+  const known = before.find(({ lastCut }) => lastCut !== undefined)?.lastCut;
+  return known !== undefined && home.price < known.from ? { lastCut: known } : {};
+}
+
+/** Homes for sale that a newer file still has, with nothing new about them: `keys` is their homeKey. The file is kept with them also on a day they were confirmed on before. */
+export const confirmListed = (list: readonly MarketRecord[], keys: ReadonlySet<string>, day: string, fileKey: string): MarketRecord[] =>
+  list.map((record) => (record.kind === "asking" && keys.has(homeKey(record))
+    ? { ...record, ...(day > (record.confirmedOn ?? record.importedOn) && { confirmedOn: day }), confirmedIn: Array.from(new Set([...(record.confirmedIn ?? []), fileKey])).slice(-MAX_OLDER_FILES) }
+    : record));
+/** The last day the records can say this home was for sale. */
+export const lastConfirmed = ({ importedOn, confirmedOn }: Pick<MarketRecord, "importedOn" | "confirmedOn">): string => (confirmedOn !== undefined && confirmedOn > importedOn ? confirmedOn : importedOn);
 
 /** The list with a file's homes added. */
 export function addMarketRecords(list: readonly MarketRecord[], homes: readonly NewMarketRecord[], importId: string, importedOn: string): MarketRecord[] {
@@ -229,8 +268,8 @@ export function addMarketRecords(list: readonly MarketRecord[], homes: readonly 
     const before = replacedBy(home, listed);
     // Back on the market after a contract that fell through is no new listing.
     const asked = home.kind === "asking" ? before.find(({ kind }) => kind === "asking" || kind === "held")?.price : undefined;
-    const olderFiles = Array.from(new Set(before.flatMap((record) => [...(record.olderFiles ?? []), fileKeyIn(record.importId) ?? ""]))).filter((key) => key !== "").slice(-MAX_OLDER_FILES);
-    const record: MarketRecord = { ...home, ...lastingFacts(home, before), id: `${importId}-${index + 1}`, importId, importedOn, ...(asked !== undefined && { previousPrice: asked }), ...(olderFiles.length > 0 && { olderFiles }) };
+    const olderFiles = Array.from(new Set(before.flatMap((record) => [...(record.olderFiles ?? []), fileKeyIn(record.importId) ?? "", ...(record.confirmedIn ?? [])]))).filter((key) => key !== "").slice(-MAX_OLDER_FILES);
+    const record: MarketRecord = { ...home, ...lastingFacts(home, before), id: `${importId}-${index + 1}`, importId, importedOn, ...(asked !== undefined && { previousPrice: asked }), ...cutAfter(home, before, importedOn), ...(olderFiles.length > 0 && { olderFiles }) };
     return { record, before };
   });
   const replaced = new Set(added.flatMap(({ before }) => before.map(({ id }) => id)));
@@ -318,7 +357,7 @@ export const monthsBefore = remember((today: string, months: number): string => 
   return new Date(Date.UTC(year, month - 1 - months, Math.min(day, lastDay))).toISOString().slice(0, 10);
 });
 
-function figureOf(sales: readonly MarketRecord[], read: (sale: MarketRecord) => number | null): MarketFigure {
+export function figureOf(sales: readonly MarketRecord[], read: (sale: MarketRecord) => number | null): MarketFigure {
   const used = sales.flatMap((sale) => { const value = read(sale); return value === null ? [] : [{ value, soldOn: sale.soldOn ?? "" }]; });
   const days = used.map(({ soldOn }) => soldOn).sort();
   return { value: used.length < MIN_SAMPLE ? null : median(used.map(({ value }) => value)), count: used.length, from: days[0] ?? null, to: days[days.length - 1] ?? null };
@@ -413,6 +452,8 @@ export function pastMedian(records: readonly MarketRecord[], today: string): Pas
 // Stored records
 // ---------------------------------------------------------------------------
 
+const readFileKeys = (raw: unknown): string[] => (Array.isArray(raw) ? raw.filter((key): key is string => typeof key === "string" && key !== "").slice(-MAX_OLDER_FILES) : []);
+
 function parseMarketRecord(raw: unknown): MarketRecord | null {
   const r = asRecord(raw);
   const address = tidy(asText(r.address), MAX_ADDRESS_LENGTH);
@@ -427,19 +468,24 @@ function parseMarketRecord(raw: unknown): MarketRecord | null {
   const offStatus = (Object.keys(OFF_STATUSES) as OffStatus[]).find((status) => status === r.offStatus);
   if (kind === "off" && offStatus === undefined) return null;
   const [bedrooms, bathrooms] = [amount(r.bedrooms, MAX_ROOMS), amount(r.bathrooms, MAX_ROOMS)];
-  const [office, propertyType, place] = [tidy(asText(r.office), MAX_OFFICE_LENGTH), asPropertyType(r.propertyType), placeIn(r.latitude, r.longitude)];
-  const olderFiles = Array.isArray(r.olderFiles) ? r.olderFiles.filter((key): key is string => typeof key === "string" && key !== "").slice(-MAX_OLDER_FILES) : [];
+  const [office, propertyType, place] = [tidy(asText(r.office), MAX_OFFICE_LENGTH), readPropertyType(asText(r.propertyType)), placeIn(r.latitude, r.longitude)];
+  const cut = asRecord(r.lastCut);
+  const cutFrom = price(cut.from);
+  const [olderFiles, confirmedIn] = [readFileKeys(r.olderFiles), readFileKeys(r.confirmedIn)];
   return {
     id, importId, importedOn: r.importedOn, address, area, kind, price: value, soldOn,
     sqft: amount(r.sqft, MAX_SQFT, 1), daysOnMarket: amount(r.daysOnMarket, MAX_MARKET_DAYS), source: tidy(asText(r.source), MAX_SOURCE_LENGTH),
     ...(bedrooms !== null && { bedrooms }),
     ...(bathrooms !== null && { bathrooms }),
+    ...(propertyType !== null && { propertyType }),
     ...(kind === "sold" && listPrice !== null && { listPrice }),
     ...(originalPrice !== null && { originalPrice }),
     ...(kind === "asking" && previousPrice !== null && { previousPrice }),
+    ...(kind === "asking" && cutFrom !== null && isDay(cut.seenOn) && { lastCut: { from: cutFrom, seenOn: cut.seenOn } }),
+    ...(kind === "asking" && isDay(r.confirmedOn) && { confirmedOn: r.confirmedOn }),
+    ...(kind === "asking" && confirmedIn.length > 0 && { confirmedIn }),
     ...(kind === "off" && { offStatus, ...(isDay(r.offOn) && { offOn: r.offOn }) }),
     ...(office !== "" && { office }),
-    ...(propertyType !== null && { propertyType }),
     ...place,
     ...(olderFiles.length > 0 && { olderFiles }),
   };

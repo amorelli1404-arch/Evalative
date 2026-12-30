@@ -30,6 +30,7 @@
  */
 
 import type { Lead } from "./api/leads";
+import { WEEK_DAYS } from "./buyerActivity";
 import { formatChartValue } from "./chartScale";
 import type { Client } from "./clients";
 import { daysText } from "./daysText";
@@ -38,6 +39,7 @@ import { groupBy } from "./groupBy";
 import { isBeforeSigning, isOpenListing, priceReview, type Listing, type TypicalDays } from "./listings";
 import { MIN_SHARE_SALES } from "./marketOffices";
 import { MIN_SHARE_POINTS, NEAR_MILES, NEW_DAYS, SHARE_MONTHS, buyerItems, leadItems, newCompetitionItems, newSaleItems, shareItems } from "./marketOpportunities";
+import { offersToAnswer, quietListing, updateDue } from "./listingActions";
 import { OFF_STATUSES, daysBefore, homeKey, mayBeHome, mayBeListed, monthsBefore, type MarketRecord, type PropertyAddress } from "./marketRecords";
 import type { Assignee, OpportunityDecision } from "./opportunityDecisions";
 import { DEFAULT_CONTACT_EVERY_DAYS, DEFAULT_STALE_AFTER_DAYS, type OpportunitySettings } from "./opportunitySettings";
@@ -52,9 +54,12 @@ export const REFRESH_AFTER_DAYS = 90;
 
 export const OPPORTUNITY_RULES = {
   lead: { label: "Answer a lead", rule: "Somebody wrote to you and nobody has answered yet." },
+  offer: { label: "Answer an offer", rule: "An offer on your active listing is still open." },
   price: { label: "Review the price", rule: `Your active listing has been on the market longer than the local median, or for as many days as you set below (${DEFAULT_STALE_AFTER_DAYS} unless you change it).` },
   sales: { label: "Check new comparable sales", rule: "Sales that match the property of a valuation came in with a file after it was made: same area, last 12 months, close in size and rooms." },
   near: { label: "New competing listing", rule: `A home close in size and rooms came on the market in the last ${NEW_DAYS} days in the area of your active listing. Where your files have coordinates for both, it is within ${NEAR_MILES} mile.` },
+  marketing: { label: "Review the marketing", rule: "Your active listing had no inquiry, showing or offer for as many days as you set below. Only for listings where you record them, and off until you set a number." },
+  update: { label: "Prepare the seller update", rule: "The last seller update of an active listing is a week old. A listing without any update yet is not named here." },
   valuation: { label: "Prepare a valuation", rule: "A lead or an appointment has no valuation yet." },
   refresh: { label: "Refresh the valuation", rule: `The valuation of an open listing is more than ${REFRESH_AFTER_DAYS} days old.` },
   match: { label: "New match for a buyer", rule: `A home that came on the market in the last ${NEW_DAYS} days, or whose price came down, fits what an open buyer is looking for. Add that to the client first.` },
@@ -110,7 +115,7 @@ export interface OpportunityInput {
   leads?: readonly Lead[];
   /** The agency's own offices as its files name them (ownOfficesIn). */
   ownOffices?: readonly string[];
-  settings: Pick<OpportunitySettings, "contactEveryDays" | "staleAfterDays">;
+  settings: Pick<OpportunitySettings, "contactEveryDays" | "staleAfterDays"> & Partial<Pick<OpportunitySettings, "quietAfterDays">>;
   /** YYYY-MM-DD */
   today: string;
 }
@@ -193,6 +198,53 @@ function priceItems(library: Library): Opportunity[] {
   });
 }
 
+function offerItems({ listings, today, titleOf, clientNameOf }: Library): Opportunity[] {
+  return listings.flatMap((listing): Opportunity[] => {
+    const offers = offersToAnswer(listing);
+    if (offers.length === 0) return [];
+    const [first] = offers;
+    const amount = first.amount === undefined ? "" : ` of ${money(first.amount)}`;
+    const answer = first.answerBy === undefined ? "" : first.answerBy < today ? ` It was to be answered by ${dayText(first.answerBy)}.` : ` Answer it by ${dayText(first.answerBy)}.`;
+    return [{
+      id: `offer:${listing.id}`, kind: "offer", property: titleOf(listing), client: clientNameOf(listing),
+      reason: offers.length === 1 ? "An offer is waiting for an answer." : `${offers.length} offers are waiting for an answer.`,
+      evidence: `Offer${amount} from ${dayText(first.on)}.${answer}`, source: "Your listing", asOf: first.on,
+      nextStep: "Go through it with your client and record the answer.", target: { kind: "listing", id: listing.id },
+      since: first.on, evidenceKey: offers.map(({ id, answerBy }) => `${id}|${answerBy ?? ""}`).join(","),
+    }];
+  });
+}
+
+function marketingItems({ listings, today, settings, titleOf, clientNameOf }: Library): Opportunity[] {
+  return listings.flatMap((listing): Opportunity[] => {
+    const quiet = quietListing(listing, settings.quietAfterDays, today);
+    if (quiet === null || listing.listedOn === null) return [];
+    const from = quiet.lastOn ?? listing.listedOn;
+    return [{
+      id: `marketing:${listing.id}`, kind: "marketing", property: titleOf(listing), client: clientNameOf(listing),
+      reason: "No buyer has been in touch about your listing for a while.",
+      evidence: `No inquiry, showing or offer recorded for ${daysText(quiet.days)}, since ${dayText(from)}.`, source: "Your listing", asOf: today,
+      nextStep: "Look at the photos, the description and where it is advertised.", target: { kind: "listing", id: listing.id },
+      since: daysAfter(from, settings.quietAfterDays ?? 0), evidenceKey: from,
+    }];
+  });
+}
+
+/** Only where updates are prepared: an agency that sends none is not reminded of every listing it has. */
+function updateItems({ listings, today, titleOf, clientNameOf }: Library): Opportunity[] {
+  return listings.flatMap((listing): Opportunity[] => {
+    const due = updateDue(listing, today);
+    if (due === null || due.lastOn === null) return [];
+    return [{
+      id: `update:${listing.id}`, kind: "update", property: titleOf(listing), client: clientNameOf(listing),
+      reason: "Your client's weekly update is due.",
+      evidence: `The last one was prepared ${dayText(due.lastOn)}, ${daysText(due.days)} ago.`, source: "Your listing", asOf: due.lastOn,
+      nextStep: "Prepare the seller update.", target: { kind: "listing", id: listing.id },
+      since: daysAfter(due.lastOn, WEEK_DAYS), evidenceKey: due.lastOn,
+    }];
+  });
+}
+
 function valuationItems(library: Library): Opportunity[] {
   const { listings, valuationsOf, titleOf, clientNameOf } = library;
   return listings.flatMap((listing): Opportunity[] => {
@@ -236,7 +288,7 @@ function refreshItems(library: Library): Opportunity[] {
 function isOwnHome(record: MarketRecord, endedOn: string, { listingsAt, recordOf }: Library): boolean {
   return (listingsAt.get(addressKey(record.address)) ?? []).some((listing) => {
     const property = recordOf(listing.propertyId);
-    return property !== null && mayBeListed(property, record) && (isOpenListing(listing) || (listing.closesOn ?? dayOf(listing.updatedAt)) >= endedOn);
+    return property !== null && mayBeListed(property, record) && (isOpenListing(listing) || (listing.closesOn ?? listing.endedOn ?? dayOf(listing.updatedAt)) >= endedOn);
   });
 }
 
@@ -275,7 +327,7 @@ export function agencyOpportunities(input: OpportunityInput): OpportunityList {
   const past = pastClientReminders({ ...library, contactEveryDays: input.settings.contactEveryDays });
   const byAge = (items: Opportunity[]) => [...items].sort((a, b) => a.since.localeCompare(b.since) || a.property.localeCompare(b.property));
   return {
-    items: [...[leadItems, priceItems, newSaleItems, newCompetitionItems, valuationItems, refreshItems, buyerItems, endedItems, shareItems].map((rule) => rule(library)), past.items].flatMap(byAge),
+    items: [...[leadItems, offerItems, priceItems, newSaleItems, newCompetitionItems, marketingItems, updateItems, valuationItems, refreshItems, buyerItems, endedItems, shareItems].map((rule) => rule(library)), past.items].flatMap(byAge),
     forSaleElsewhere: leftOut(library, past),
     restingCount: past.restingCount,
     uncheckedCount: input.listings.filter((listing) => isUnchecked(listing, library)).length,

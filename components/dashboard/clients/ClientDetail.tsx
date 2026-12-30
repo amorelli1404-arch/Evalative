@@ -3,13 +3,12 @@
 /**
  * components/dashboard/clients/ClientDetail.tsx
  *
- * One client: how to reach them, what happens next, the agency's own notes
- * and their properties and listings. Changing or removing the client happens
+ * One client: how to reach them, what happens next, the agency's own notes,
+ * what they are looking for, and their properties and listings. Changing or removing the client happens
  * in place.
  */
 
 import { useState, type ReactNode, type RefObject } from "react";
-import { searchText } from "../../../lib/buyerSearch";
 import { CLIENT_GOALS, CLIENT_STAGES, dialNumber, mailLink, type Client, type ClientDetails } from "../../../lib/clients";
 import { Card, SecondaryButton } from "../cards";
 import type { Removal } from "../agency/AgencyProvider";
@@ -21,6 +20,7 @@ import { draftKey, useDraftShelf } from "../useKeptDraft";
 import ClientForm from "./ClientForm";
 import ClientHomes, { type ClientHomesProps } from "./ClientHomes";
 import ClientListings, { type ClientListingsProps } from "./ClientListings";
+import ClientWishes from "./ClientWishes";
 import DueText from "./DueText";
 import PastDeals, { ContactWishes, type PastDealsProps } from "./PastDeals";
 
@@ -105,11 +105,11 @@ export default function ClientDetail({ headingRef, onSave, onRemove, listings, r
           <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
             <Fact label="Contact"><Contact client={client} /></Fact>
             <Fact label="Goal">{CLIENT_GOALS[client.goal]}</Fact>
-            {client.search && (client.goal === "buy" || client.goal === "invest") && <Fact label="Looking for">{searchText(client.search)}</Fact>}
             <Fact label="Next step">{client.nextStep || <span style={{ color: COLORS.inkMuted }}>None</span>}{due && <DueText due={due} />}</Fact>
             {client.notes && <Fact label="Private notes"><span className="whitespace-pre-line">{client.notes}</span></Fact>}
           </dl>
           <ContactWishes client={client} today={today} onAllowContact={onAllowContact} onContacted={onContacted} />
+          <ClientWishes key={client.id} client={client} today={today} recordOf={recordOf} onOpenListing={onOpenListing} />
           <PastDeals client={client} onRemoveDeal={onRemoveDeal} onEmptied={() => headingRef.current?.focus()} />
           <ClientHomes {...homes} />
           <ClientListings listings={listings} recordOf={recordOf} onOpenListing={onOpenListing} />

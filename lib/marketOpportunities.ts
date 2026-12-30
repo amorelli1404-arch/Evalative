@@ -19,7 +19,6 @@ import type { Opportunity, OpportunityInput } from "./agencyOpportunities";
 import type { Lead } from "./api/leads";
 import { buyersOf, isInPrice, matchesBuyer, notGiven, searchText } from "./buyerSearch";
 import { formatChartValue } from "./chartScale";
-import { isCloseTo } from "./comparableSuggestions";
 import { localDay } from "./followUps";
 import { groupBy } from "./groupBy";
 import { LEAD_SOURCES, byUrgency, isUnanswered, momentText } from "./leads";
@@ -28,6 +27,7 @@ import { forSaleNow, ownershipOf, reductionOf, shareChange } from "./marketOffic
 import { areaFinder, areaKey, areasOf, daysBefore, homeKey, listedSince, mayBeHome, monthsBefore, recordKey, type MarketRecord, type PropertyAddress } from "./marketRecords";
 import { joinKeys } from "./pastClients";
 import { valuationForListing, type PresentedValuation } from "./presentedValuation";
+import { factsOf, isSimilar, missingFacts } from "./similarHomes";
 import { formatAsOf } from "./sourceMeta";
 import { valueRange } from "./valuationRange";
 import { addressKey, type Valuation } from "./valuations";
@@ -107,7 +107,7 @@ export function newSaleItems(library: MarketLibrary): Opportunity[] {
     const made = dayOfValuation(presented);
     const used = new Set(comparables.map(({ address }) => addressKey(address)));
     const sales = inAreas(byArea, areasAround(home))
-      .filter((sale) => sale.importedOn > made && !used.has(addressKey(sale.address)) && !mayBeHome(home, sale) && isCloseTo(sale, property))
+      .filter((sale) => sale.importedOn > made && !used.has(addressKey(sale.address)) && !mayBeHome(home, sale) && isSimilar(factsOf(sale), property))
       .sort((a, b) => (b.soldOn ?? "").localeCompare(a.soldOn ?? "") || a.id.localeCompare(b.id));
     if (sales.length === 0) return [];
     const value = valueRange(presented.content);
@@ -146,11 +146,13 @@ export function newCompetitionItems(library: MarketLibrary): Opportunity[] {
   return listings.filter(({ stage }) => stage === "active").flatMap((listing): Opportunity[] => {
     const property = recordOf(listing.propertyId);
     if (property === null) return [];
-    const facts = { sqft: property.livingAreaSqft ?? null, bedrooms: property.bedrooms ?? null, bathrooms: property.bathrooms ?? null };
+    const facts = { sqft: property.livingAreaSqft ?? null, bedrooms: property.bedrooms ?? null, bathrooms: property.bathrooms ?? null, propertyType: property.propertyType };
+    // Without its own size and bedrooms every home would be similar.
+    if (missingFacts(facts).length > 0) return [];
     const own = (atAddress.get(addressKey(property.title)) ?? []).find((record) => mayBeHome(property, record)) ?? null;
     const near = inAreas(byArea, areasAround(property)).flatMap((record) => {
       const miles = own === null ? null : milesBetween(own, record);
-      return mayBeHome(property, record) || !isCloseTo(record, facts) || (miles !== null && miles > NEAR_MILES) ? [] : [{ record, miles }];
+      return mayBeHome(property, record) || !isSimilar(factsOf(record), facts) || (miles !== null && miles > NEAR_MILES) ? [] : [{ record, miles }];
     }).sort((a, b) => (a.miles ?? NEAR_MILES) - (b.miles ?? NEAR_MILES) || a.record.id.localeCompare(b.record.id));
     if (near.length === 0) return [];
     const records = near.map(({ record }) => record);

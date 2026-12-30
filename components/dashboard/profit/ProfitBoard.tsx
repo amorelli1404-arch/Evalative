@@ -7,7 +7,7 @@
  * something missing is counted apart, and every total opens what is behind it.
  */
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
 import { profitReport, type AgentProfit } from "../../../lib/profit/agentProfit";
 import type { ClosedDeal } from "../../../lib/profit/closedDeals";
 import type { DealResult } from "../../../lib/profit/dealProfit";
@@ -20,8 +20,8 @@ import { EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { DataTable, PrimaryButton, TextAction, type DataTableColumn } from "../ui";
 import BehindFigures, { behindOf } from "./BehindFigures";
-import { DeleteQuestion, NOT_DELETED } from "./parts";
-import { averageText, dealFigure, dealsText, notCountedText } from "./profitText";
+import { DeleteQuestion, FigureButton, NOT_DELETED } from "./parts";
+import { averageText, commissionReceived, commissionText, dealFigure, dealsText, notCountedText } from "./profitText";
 import type { ProfitDesk } from "./useProfitDesk";
 
 const KIND_OPTIONS = (Object.keys(PERIOD_KINDS) as PeriodKind[]).map((key) => ({ key, label: PERIOD_KINDS[key] }));
@@ -37,10 +37,6 @@ export interface BoardChoice {
   openKey: string | null;
 }
 export const FIRST_CHOICE: BoardChoice = { kind: "month", steps: 0, openKey: null };
-
-function FigureButton({ label, onOpen, children }: { label: string; onOpen: () => void; children: ReactNode }) {
-  return <button type="button" className="ws-link min-h-[44px] text-left tabular-nums" style={{ color: "inherit", font: "inherit" }} aria-label={label} onClick={onOpen}>{children}</button>;
-}
 
 /** Also the ones with something missing: they did close. */
 const closedText = ({ deals, incomplete }: { deals: readonly unknown[]; incomplete: readonly unknown[] }): string => String(deals.length + incomplete.length);
@@ -139,6 +135,8 @@ export default function ProfitBoard({ desk, choice, onChoose, onEnter, onOpenDea
   const { kind, steps, openKey } = choice;
   const period = useMemo(() => periodOf(kind, today, steps), [kind, today, steps]);
   const report = useMemo(() => profitReport(book, period, today), [book, period, today]);
+  const previous = useMemo(() => periodOf(kind, today, steps - 1), [kind, today, steps]);
+  const receivedBefore = useMemo(() => commissionReceived(profitReport(book, previous, today)), [book, previous, today]);
   const unfinished = useMemo(() => book.results.filter(({ figures }) => figures === null), [book]);
   // The focus goes to what a figure opened, and back to the figure. Another period leaves it alone.
   const [request, setRequest] = useState(0);
@@ -192,6 +190,7 @@ export default function ProfitBoard({ desk, choice, onChoose, onEnter, onOpenDea
           </div>
           <StatGrid label={`All agents, ${period.title}`}>
             <StatTile label="Deals closed" detail={notCountedText(counted.incomplete)}>{total("Deals closed", closedText(report))}</StatTile>
+            <StatTile label="Commission received" detail={<>{steps === 0 && <span className="block">So far, to {dayText(today)}</span>}<span className="block">{previous.title}: {commissionText(receivedBefore)}</span>{receivedBefore.incomplete > 0 && <span className="block">{notCountedText(receivedBefore.incomplete)}</span>}</>}>{total("Commission received", commissionText(commissionReceived(report)))}</StatTile>
             <StatTile label="Agency keeps" detail={counted.deals > 0 ? `${averageText(report.keeps, counted)} per deal` : undefined}>{total("Agency keeps", dealFigure(report.keeps, counted))}</StatTile>
             <StatTile label="Direct costs" detail="Put down to agents">{total("Direct costs", centsText(report.costs))}</StatTile>
             <StatTile label="Agent profit" detail={counted.deals > 0 ? `${averageText(report.profit, counted)} per deal` : undefined} tone={report.profit < 0 ? "negative" : "neutral"}>{total("Agent profit", dealFigure(report.profit, counted))}</StatTile>

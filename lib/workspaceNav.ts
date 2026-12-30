@@ -89,6 +89,7 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
       { key: "investor", label: "Investor report" },
       { key: "export", label: "Property report" },
       { key: "monthly", label: "Client update" },
+      { key: "performance", label: "Agency performance", isOwnersOnly: true },
       { key: "profit", label: "Agent profit", isOwnersOnly: true },
     ],
   },
@@ -242,6 +243,7 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   leads: true,
   leads_settings: true,
   profit: true,
+  performance: true,
 };
 
 /** Every view key, for checks that none is orphaned. */

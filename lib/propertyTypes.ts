@@ -1,27 +1,41 @@
 /**
  * lib/propertyTypes.ts
  *
- * The kinds of home a file can name, however its MLS writes them. A word that
- * names none of them is not guessed at: "Residential" is every kind.
+ * One list of property types, whatever a file or a lookup calls them. A word
+ * that is not recognized is no type at all: it never rules a home out.
  */
 
-export const PROPERTY_TYPES = { house: "House", townhouse: "Townhouse", condo: "Condo or apartment", multi: "Two or more units", manufactured: "Manufactured home", land: "Land" } as const;
-export type PropertyType = keyof typeof PROPERTY_TYPES;
-export const PROPERTY_TYPE_KEYS = Object.keys(PROPERTY_TYPES) as PropertyType[];
+import { PROPERTY_TYPE_OPTIONS } from "./propertyFacts";
 
-/** In this order: "Single Family Attached" is a townhouse, and "Manufactured house" no house. */
-const WORDS: readonly (readonly [PropertyType, RegExp])[] = [
-  ["manufactured", /manufactured|mobile/],
-  ["multi", /multi|duplex|triplex|fourplex|quadplex|2-4|two to four/],
-  ["townhouse", /town ?(house|home)|row ?(house|home)|(^|[^e])\battached/],
-  ["condo", /condo|apartment|co-?op\b|\bflat\b|loft/],
-  ["land", /\bland\b|\blots?\b|acreage/],
-  ["house", /single|\bsfr?\b|\bhouse\b|detached|bungalow/],
+export type PropertyType = (typeof PROPERTY_TYPE_OPTIONS)[number];
+
+/** In this order: "townhouse condo" is a townhouse, and "attached single family" says too little to be either. */
+const NAMES: readonly (readonly [RegExp, PropertyType | null])[] = [
+  // "Condo/Townhouse" is one class for both, so it does not say which of the two a home is.
+  [/(condo|co-?op)[a-z]*\s*(\/|,|&|\bor\b|\band\b)\s*town|town ?(house|home)s?\s*(\/|,|&|\bor\b|\band\b)\s*(condo|co-?op)/, null],
+  [/town ?(house|home)|row ?(house|home)|^th$/, "Townhouse"],
+  [/condo|co-?op/, "Condo"],
+  [/multi|duplex|triplex|fourplex|quadruplex|(2|3|4|two|three|four)[- ](unit|family)/, "Multi-family"],
+  [/manufactured|mobile/, "Manufactured home"],
+  [/^(vacant |residential |unimproved )*(land|lots?)\b|vacant/, "Land"],
+  [/\battached/, null],
+  [/single[- ]?family|^sfr$|^sfh$|^sf$|detached/, "Single-family home"],
 ];
 
-export function readPropertyType(text: string): PropertyType | null {
-  const typed = text.toLowerCase().replace(/[_]/g, " ").trim();
-  return WORDS.find(([, words]) => words.test(typed))?.[0] ?? null;
+export function readPropertyType(text: string | null | undefined): PropertyType | null {
+  const typed = (text ?? "").trim().toLowerCase();
+  if (typed === "") return null;
+  const same = PROPERTY_TYPE_OPTIONS.find((option) => option.toLowerCase() === typed);
+  // "Other" tells nothing two homes could be compared by.
+  if (same !== undefined) return same === "Other" ? null : same;
+  return NAMES.find(([name]) => name.test(typed))?.[1] ?? null;
 }
 
-export const asPropertyType = (value: unknown): PropertyType | null => PROPERTY_TYPE_KEYS.find((key) => key === value) ?? null;
+/** Those a home can be told apart by. */
+export const KNOWN_TYPES: readonly PropertyType[] = PROPERTY_TYPE_OPTIONS.filter((option) => option !== "Other");
+
+/** Both are known and they differ. */
+export const isOtherType = (a: string | null | undefined, b: string | null | undefined): boolean => {
+  const [one, other] = [readPropertyType(a), readPropertyType(b)];
+  return one !== null && other !== null && one !== other;
+};

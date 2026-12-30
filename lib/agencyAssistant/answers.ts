@@ -8,7 +8,7 @@
  */
 
 import { adjustmentRemarks } from "../adjustmentChecks";
-import { REFRESH_AFTER_DAYS, type DecidedOpportunity } from "../agencyOpportunities";
+import { REFRESH_AFTER_DAYS, type DecidedOpportunity, type OpportunityKind } from "../agencyOpportunities";
 import { agencyMonth, type AgencyMonthProfit } from "../agencyMonth";
 import { daysText } from "../daysText";
 import { CLIENT_GOALS } from "../clients";
@@ -402,9 +402,10 @@ export function comparableSupport(records: AssistantRecords, valuationId: string
 // Reviews of valuations and opportunities
 // ---------------------------------------------------------------------------
 
-/** What a reminder about each kind says. A past client is written down as contacted instead. */
-const REMINDERS: Record<Exclude<DecidedOpportunity["kind"], "past">, string> = {
-  refresh: "Refresh the valuation of", price: "Review the price of", valuation: "Prepare the valuation of", ended: "Review the ended listing at",
+/** What a reminder says for each kind of opportunity. A past client's is made from their own record. */
+const REMINDERS: Record<Exclude<OpportunityKind, "past">, string> = {
+  offer: "Answer the offer on", price: "Review the price of", marketing: "Review the marketing of", update: "Prepare the seller update for",
+  valuation: "Prepare the valuation of", refresh: "Refresh the valuation of", ended: "Review the ended listing at",
   lead: "Answer the lead:", sales: "Check new comparable sales for", near: "Compare the new listings near", match: "Check the new matches for", share: "Look at your market share in",
 };
 

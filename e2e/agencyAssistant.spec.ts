@@ -35,7 +35,7 @@ test("an answer leads to its records and to a message only the agent can approve
 
   await button(page, /^Open the listing/).click();
   await expect(heading(page, /42 Example Court/).first()).toBeVisible();
-  await button(page, "Seller update").click();
+  await button(page, "Message to the seller").click();
   await expect(heading(page, "Seller update for 42 Example Court")).toBeVisible();
   await expect(button(page, "Approve this message")).toBeDisabled();
   await expect(content(page).getByRole("link", { name: "Open in your email" })).toHaveCount(0);

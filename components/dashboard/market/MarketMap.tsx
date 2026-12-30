@@ -9,14 +9,14 @@
  * is loaded with ssr:false, and everything on it is also in the list beside it.
  */
 
-import "leaflet/dist/leaflet.css";
 import { divIcon, latLngBounds, type DivIcon } from "leaflet";
 import { useEffect, useMemo } from "react";
-import { Circle, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { Circle, MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import type { HomeLayer, MapHome, Place } from "../../../lib/marketMap";
 import { prefersReducedMotion } from "../../../lib/motion";
-import { MeasureWhenShown, NameMap, PanToSelected, markIcon } from "../ComparableSalesMap";
+import { PanToSelected } from "../ComparableSalesMap";
 import mapStyles from "../ComparableSalesMap.module.css";
+import { MeasureWhenShown, NameMap, StreetTiles, markIcon } from "../mapParts";
 import { COLORS } from "../theme";
 import { formatCurrency } from "../ui";
 import { areaId, markOf, type ShownArea } from "./layerMarks";
@@ -81,7 +81,7 @@ export default function MarketMap({ homes, layers, areas, selectedId, onSelect, 
   const chosen = homes.find(({ id }) => id === selectedId)?.place ?? areas.find(({ area }) => areaId(area) === selectedId)?.place ?? null;
   return (
     <MapContainer bounds={latLngBounds(places.map(([north, east]) => [north, east]))} boundsOptions={FIT} className={mapStyles.map} style={{ height: "100%" }} scrollWheelZoom={false} zoomAnimation={canAnimate} fadeAnimation={canAnimate} markerZoomAnimation={canAnimate}>
-      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <StreetTiles />
       <NameMap label={`Market map with ${homes.length} homes and ${areas.length} areas. The list beside it has the same.`} />
       <FitTo places={places} fitKey={fitKey} />
       <PanToSelected position={chosen === null ? null : [chosen[0], chosen[1]]} />

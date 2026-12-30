@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { readPropertyType } from "../../../lib/propertyTypes";
 import { MAX_ADDRESS_LENGTH, MAX_DISTANCE_MILES, MAX_SOURCE_LENGTH, addressKey, type NewComparable, type ValuationComparable } from "../../../lib/valuations";
 import { totalAdjustment } from "../../../lib/valuationRange";
 import ReturnedNote from "../clients/ReturnedNote";
@@ -16,18 +17,18 @@ import { SelectField, TextField } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { TextAction } from "../ui";
 import { useKeptDraft } from "../useKeptDraft";
-import { ROOMS_RULE } from "./PropertyForm";
+import { ROOMS_RULE, TYPE_OPTIONS } from "./PropertyForm";
 
 const MILES_RULE: AmountRule = { min: 0, max: MAX_DISTANCE_MILES, message: "Enter the distance in miles, such as 0.4." };
 export const KIND_OPTIONS = [{ value: "sold", label: "Sold" }, { value: "asking", label: "For sale, not sold" }];
 
 const FIGURES = { price: PRICE_RULE, sqft: SQFT_RULE, bedrooms: ROOMS_RULE, bathrooms: ROOMS_RULE, distanceMiles: MILES_RULE } as const;
 type FigureKey = keyof typeof FIGURES;
-type Draft = Record<FigureKey | "address" | "kind" | "source", string> & { soldOn: string | null };
+type Draft = Record<FigureKey | "address" | "kind" | "source" | "propertyType", string> & { soldOn: string | null };
 type DraftErrors = Partial<Record<keyof Draft, string>>;
 
 const draftOf = (home: ValuationComparable | null, source: string): Draft => ({
-  address: home?.address ?? "", kind: home?.kind ?? "", source: home?.source ?? source, soldOn: home?.soldOn ?? null,
+  address: home?.address ?? "", kind: home?.kind ?? "", source: home?.source ?? source, soldOn: home?.soldOn ?? null, propertyType: home?.propertyType ?? "",
   price: amountText(home?.price ?? null), sqft: amountText(home?.sqft ?? null), bedrooms: amountText(home?.bedrooms ?? null), bathrooms: amountText(home?.bathrooms ?? null), distanceMiles: amountText(home?.distanceMiles ?? null),
 });
 
@@ -40,6 +41,8 @@ function typedHome(draft: Draft): TypedHome {
   return {
     address: draft.address.trim(), kind, price: value("price"), source: draft.source.trim(), soldOn: kind === "sold" ? draft.soldOn : null,
     sqft: value("sqft"), bedrooms: value("bedrooms"), bathrooms: value("bathrooms"), distanceMiles: value("distanceMiles"),
+    // Always there, so that taking the type out is an edit too.
+    propertyType: readPropertyType(draft.propertyType) ?? undefined,
   };
 }
 
@@ -124,6 +127,7 @@ export default function ComparableEntry({ draftName, home, others, subjectAddres
         <TextField label="Bedrooms" value={draft.bedrooms} onChange={set("bedrooms")} error={errors.bedrooms} inputMode="decimal" />
         <TextField label="Bathrooms" value={draft.bathrooms} onChange={set("bathrooms")} error={errors.bathrooms} inputMode="decimal" />
         <TextField label="Distance (miles)" value={draft.distanceMiles} onChange={set("distanceMiles")} error={errors.distanceMiles} inputMode="decimal" />
+        <SelectField label="Property type (optional)" value={draft.propertyType ?? ""} onChange={set("propertyType")} options={TYPE_OPTIONS} emptyLabel="Not given" />
         <TextField label="Source" value={draft.source} onChange={set("source")} error={errors.source} maxLength={MAX_SOURCE_LENGTH} hint="Printed in the presentation's sources." />
       </div>
       {isTaken && <p><TextAction className="min-h-[44px] text-left" onClick={() => setAcceptedKey(addressKey(draft.address.trim()))}>It is a different home. Use this address.</TextAction></p>}
