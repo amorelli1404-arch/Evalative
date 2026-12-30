@@ -18,6 +18,7 @@ const PATHS = {
   pipeline: <><path d="M5 3v18M5 5.5h14v8H5" /><path d="M9 9.5h6" /></>,
   valuations: <><path d="M4 11.5V4h7.5l8.5 8.5-7.5 7.5z" /><path d="M8 8v.01" /></>,
   opportunities: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4" /><path d="M12 12v.01" /></>,
+  assistant: <><path d="M4 5h16v11h-8.5L7 20v-4H4z" /><path d="M8 9h8M8 12.5h5" /></>,
   deals: <><rect x="5" y="3.5" width="14" height="17" rx="1.5" /><path d="M8.5 7.5h7M8.5 12v.01M12 12v.01M15.5 12v.01M8.5 16v.01M12 16v.01M15.5 16v.01" /></>,
   listings: <><path d="M5 3v18M5 5.5h14v8H5" /><path d="M9 9.5h6" /></>,
   settings: <><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c.6-4 3.6-6 7.5-6s6.9 2 7.5 6" /></>,

@@ -31,10 +31,12 @@ import { useConnectedProperty } from "../AssumptionsContext";
 import type { PanelProps } from "../PremiumDashboard";
 import { ErrorState, LoadingState, Skeleton, SkeletonShape } from "../states";
 import { COLORS, TYPE } from "../theme";
+import { SecondaryButton } from "../cards";
 import { useFollowUps } from "../home/useFollowUps";
 import { useMyId, useOpportunities } from "../opportunities/useOpportunities";
 import { SourceNote } from "../ui";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
+import ReadyReviews from "../agencyAssistant/ReadyReviews";
 import AgencyHeader from "./AgencyHeader";
 import { homeOpportunities } from "./homeOpportunities";
 import LatestValuations from "./LatestValuations";
@@ -112,6 +114,9 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
     <>
       {/* Somebody is waiting, whatever else there is to show. */}
       <UnansweredLeads onNavigate={onNavigate} />
+      <ReadyReviews today={today} onNavigate={onNavigate} />
+      {/* A phone has no sidebar, and its bars have no room for one more. */}
+      <SecondaryButton size="md" className="no-print lg:hidden" onClick={() => onNavigate("assistant")}>Ask the Assistant</SecondaryButton>
       {market === null
         ? <SetupPath counts={{ marketRecords: marketRecords.length, listings: listings.length, valuations: valuations.length }} actions={actions} />
         : <MarketSnapshot snapshot={marketSnapshot(marketRecords, market.area, market.months, today)} isSample={isSample} onPeriod={(months) => setMarketChoice({ area: market.area, months })} onOpenMarket={actions.openMarket} />}

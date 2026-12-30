@@ -30,7 +30,7 @@ interface NavProps {
 
 /** Short labels for the bottom bar, where the sections share a phone's width. */
 const SHORT_LABEL: Record<WorkspaceSection["key"], string> = {
-  dashboard: "Home", pipeline: "Pipeline", valuations: "Valuations", opportunities: "Opportunities", market: "Market", deals: "Deals", reports: "Reports", settings: "Settings", help: "Help",
+  dashboard: "Home", pipeline: "Pipeline", valuations: "Valuations", opportunities: "Opportunities", market: "Market", assistant: "Assistant", deals: "Deals", reports: "Reports", settings: "Settings", help: "Help",
 };
 
 /** Narrow screens: the sections as a bar fixed to the bottom of the screen, within reach of a thumb. */

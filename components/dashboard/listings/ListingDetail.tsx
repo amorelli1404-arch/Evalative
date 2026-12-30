@@ -21,6 +21,7 @@ import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { useCanBeElsewhere, useWorkScope } from "../agency/useWorkScope";
 import WorkPerson from "../agency/WorkPerson";
 import { useListingMarket } from "../agency/useListingMarket";
+import AssistantShortcuts from "../agencyAssistant/AssistantShortcuts";
 import { Card, Notice, SecondaryButton } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
 import { presentationText } from "../presentation/ValuationPaper";
@@ -204,6 +205,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
               <Facts listing={listing} client={desk.clients.find((client) => client.id === listing.clientId) ?? null} onOpenClient={(id) => { setChosenId(id); onNavigate("clients"); }} />
             </div>
           </Card>
+          <AssistantShortcuts className="" propertyId={listing.propertyId} listing={listing} onNavigate={onNavigate} />
           <ValuationCard listing={listing} onNavigate={onNavigate} />
           <PriceReviewNote listing={listing} market={market} presented={presented} today={today} onPatch={onPatch} onEdit={() => setMode("edit")} />
           <PricingStrategy listing={listing} record={record} market={market} onPatch={onPatch} />
