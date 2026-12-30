@@ -4,11 +4,14 @@
  * An agency's month in three counts, for its owner, each from a date that is
  * on the record:
  *
- *   valuations approved     the day of the last approval
+ *   valuations approved     the day of the first approval, so approving one
+ *                           again never changes a month that is over
  *   presentations created   that same day, because approving makes the
  *                           presentation, or the day one was started on a
  *                           listing whose property has none from a valuation
  *   listings won            the day the listing agreement was signed
+ *
+ * The days are read as on the page Agency performance (lib/agencyResults.ts).
  *
  * What has no date, or one that cannot be right, is not put in a month; it
  * is counted apart and said.
@@ -19,9 +22,10 @@
  * over these two months; nothing is worked out again here.
  */
 
-import { isBeforeSigning, type Listing } from "./listings";
+import { approvedDay, isDayIn, signedDay, type Gap } from "./agencyResults";
+import type { Listing } from "./listings";
 import { profitBook, profitReport } from "./profit/agentProfit";
-import { periodOf } from "./profit/periods";
+import { isIn, periodOf, type Period } from "./profit/periods";
 import type { AgentRef, ProfitRecords } from "./profit/types";
 import type { Valuation } from "./valuations";
 
@@ -31,6 +35,14 @@ export interface MonthCounts {
   won: number;
 }
 
+/** What the counts are made of. */
+export interface MonthRecords {
+  approved: Valuation[];
+  /** Started on a listing, beside those that came with the approved valuations. */
+  startedOnListing: Listing[];
+  won: Listing[];
+}
+
 export interface AgencyMonth {
   /** For example "December 2026". */
   title: string;
@@ -38,6 +50,8 @@ export interface AgencyMonth {
   beforeName: string;
   now: MonthCounts;
   before: MonthCounts;
+  /** The records behind `now`. */
+  records: MonthRecords;
   /** What is in no month, and why. */
   leftOut: {
     /** Signed listings without the day of the agreement. */
@@ -51,45 +65,38 @@ export interface AgencyMonth {
   };
 }
 
-/** YYYY-MM */
-const monthOf = (day: string): string => day.slice(0, 7);
-const nameOf = (month: string, options: Intl.DateTimeFormatOptions): string => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
-
-function monthBefore(month: string): string {
-  const [year, number] = month.split("-").map(Number);
-  return new Date(Date.UTC(year, number - 2, 1)).toISOString().slice(0, 7);
-}
-
 /** Listings with a presentation of their own. One from a valuation takes its place. */
 function startedOnListing(listings: readonly Listing[], valuations: readonly Valuation[]): Listing[] {
   const valued = new Set(valuations.flatMap(({ approval }) => (approval === null ? [] : [approval.content.propertyId])));
   return listings.filter(({ presentation, propertyId }) => presentation !== "none" && !valued.has(propertyId));
 }
 
-function countsIn(month: string, listings: readonly Listing[], valuations: readonly Valuation[], today: string): MonthCounts {
-  const isIn = (day: string | null): boolean => day !== null && day <= today && monthOf(day) === month;
-  const approved = valuations.filter(({ approval }) => isIn(approval?.on ?? null)).length;
+function recordsIn(month: Period, listings: readonly Listing[], valuations: readonly Valuation[], today: string): MonthRecords {
   return {
-    approved,
-    presentations: approved + startedOnListing(listings, valuations).filter(({ presentationOn }) => isIn(presentationOn)).length,
-    won: listings.filter((listing) => !isBeforeSigning(listing) && isIn(listing.signedOn)).length,
+    approved: valuations.filter((valuation) => isDayIn(month, approvedDay(valuation, today))),
+    startedOnListing: startedOnListing(listings, valuations).filter(({ presentationOn }) => presentationOn !== null && presentationOn <= today && isIn(month, presentationOn)),
+    won: listings.filter((listing) => isDayIn(month, signedDay(listing, today))),
   };
 }
 
+const countsOf = ({ approved, startedOnListing: started, won }: MonthRecords): MonthCounts => ({ approved: approved.length, presentations: approved.length + started.length, won: won.length });
+
 /** `today` is YYYY-MM-DD where the owner is. */
 export function agencyMonth(listings: readonly Listing[], valuations: readonly Valuation[], today: string): AgencyMonth {
-  const month = monthOf(today);
-  const before = monthBefore(month);
-  const signed = listings.filter((listing) => !isBeforeSigning(listing));
+  const [month, before] = [periodOf("month", today), periodOf("month", today, -1)];
+  const records = recordsIn(month, listings, valuations, today);
+  const gaps = listings.map((listing) => signedDay(listing, today));
+  const withGap = (gap: Gap): number => gaps.filter((day) => day !== null && "gap" in day && day.gap === gap).length;
   return {
-    title: nameOf(month, { month: "long", year: "numeric" }),
-    beforeName: nameOf(before, { month: "long" }),
-    now: countsIn(month, listings, valuations, today),
-    before: countsIn(before, listings, valuations, today),
+    title: month.title,
+    beforeName: before.title.split(" ")[0],
+    now: countsOf(records),
+    before: countsOf(recordsIn(before, listings, valuations, today)),
+    records,
     leftOut: {
-      unsignedDay: signed.filter(({ signedOn }) => signedOn === null).length,
-      notSignedYet: listings.filter((listing) => isBeforeSigning(listing) && listing.signedOn !== null).length,
-      futureDay: signed.filter(({ signedOn }) => signedOn !== null && signedOn > today).length,
+      unsignedDay: withGap("signedDay"),
+      notSignedYet: withGap("signedStage"),
+      futureDay: withGap("signedFuture"),
       undatedPresentations: startedOnListing(listings, valuations).filter(({ presentationOn }) => presentationOn === null).length,
     },
   };

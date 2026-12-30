@@ -56,6 +56,9 @@ export function missingCosts(costs: NetSheetCosts): string[] {
   return REQUIRED_COSTS.filter((key) => !isUsable(costs[key])).map((key) => COST_LABELS[key]);
 }
 
+/** In whole dollars, as every figure is shown: with half a dollar in it the column of the net sheet would not add up. */
+export const commissionAt = (price: number, percent: number): number => Math.round(price * (percent / 100));
+
 /** The net sheet at one price, or what has to be entered first. */
 export function netSheet(price: number | null, costs: NetSheetCosts): NetSheetResult {
   const missing = [...(price !== null && Number.isFinite(price) && price > 0 ? [] : ["List price"]), ...missingCosts(costs)];
@@ -63,8 +66,7 @@ export function netSheet(price: number | null, costs: NetSheetCosts): NetSheetRe
   const mortgagePayoff = costs.mortgagePayoff ?? 0;
   const closingCosts = costs.closingCosts ?? 0;
   const otherCosts = isUsable(costs.otherCosts) ? costs.otherCosts : 0;
-  // In whole dollars, as every figure is shown: with half a dollar in it the column would not add up.
-  const commission = Math.round(price * ((costs.commissionPercent ?? 0) / 100));
+  const commission = commissionAt(price, costs.commissionPercent ?? 0);
   const totalCosts = mortgagePayoff + commission + closingCosts + otherCosts;
   const net = price - totalCosts;
   return { status: "ok", sheet: { price, commission, mortgagePayoff, closingCosts, otherCosts, totalCosts, net, isShortfall: net < 0 } };

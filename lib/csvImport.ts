@@ -10,6 +10,7 @@
  */
 
 import { amount, isDay, price, readAmount, tidy } from "./listings";
+import { readPropertyType } from "./propertyTypes";
 import { MAX_ADDRESS_LENGTH, MAX_DISTANCE_MILES, MAX_ROOMS, MAX_SQFT, addressKey, type NewComparable } from "./valuations";
 
 export const MAX_FILE_BYTES = 2_000_000;
@@ -102,6 +103,7 @@ export const CSV_FIELDS = [
   { key: "bedrooms", label: "Bedrooms", isRequired: false },
   { key: "bathrooms", label: "Bathrooms", isRequired: false },
   { key: "distanceMiles", label: "Distance (miles)", isRequired: false },
+  { key: "propertyType", label: "Property type", isRequired: false },
 ] as const;
 export type CsvField = (typeof CSV_FIELDS)[number]["key"];
 /** The column each field is read from; null when the file has none. */
@@ -118,6 +120,8 @@ const NAMES: Record<CsvField, readonly RegExp[]> = {
   bedrooms: [/^(beds?|bedrooms?|br|bedrooms total|total bedrooms|# ?beds?)$/, /^bed/],
   bathrooms: [/^(baths?|bathrooms?|ba|total baths|baths total|bathrooms total( integer| decimal)?|# ?baths?)$/, /^bath/],
   distanceMiles: [/^(distance|miles|distance ?\(?mi(les)?\)?)$/, /distance/],
+  // The type of an MLS is often only "Residential"; its subtype names the kind of home.
+  propertyType: [/^((property|prop) )?sub ?type$/, /^(property|prop|home|dwelling|structure) ?type$/, /^type$/],
 };
 
 export const headerKey = (header: string): string => header.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/[_\-./]+/g, " ").replace(/\s+/g, " ").trim();
@@ -222,6 +226,8 @@ export interface CheckOptions {
 export const isBlankStatus = (cell: string | undefined): boolean => headerKey(cell ?? "") === "";
 
 type Reading = Pick<CheckedRow, "address" | "comparable" | "notes">;
+/** Another kind of import may have no column for the property type. */
+type RowMapping = Omit<CsvMapping, "propertyType"> & Partial<Pick<CsvMapping, "propertyType">>;
 
 function readKind(text: string, defaultKind: CheckOptions["defaultKind"]): { kind: "sold" | "asking" } | { error: string } {
   const status = headerKey(text);
@@ -235,8 +241,8 @@ function readKind(text: string, defaultKind: CheckOptions["defaultKind"]): { kin
 }
 
 /** One home as the file has it, or why it cannot be used. */
-export function readRow(cells: readonly string[], { mapping, defaultKind, source, today }: Pick<CheckOptions, "mapping" | "defaultKind" | "source" | "today">): Reading {
-  const cell = (field: CsvField): string => { const at = mapping[field]; return at === null ? "" : cells[at] ?? ""; };
+export function readRow(cells: readonly string[], { mapping, defaultKind, source, today }: Pick<CheckOptions, "defaultKind" | "source" | "today"> & { mapping: RowMapping }): Reading {
+  const cell = (field: CsvField): string => { const at = mapping[field] ?? null; return at === null ? "" : cells[at] ?? ""; };
   const address = tidy(cell("address"), MAX_ADDRESS_LENGTH);
   const errors: string[] = [];
   const notes: string[] = [];
@@ -264,9 +270,10 @@ export function readRow(cells: readonly string[], { mapping, defaultKind, source
     bathrooms: figure("bathrooms", "Bathrooms", MAX_ROOMS),
     distanceMiles: figure("distanceMiles", "Distance", MAX_DISTANCE_MILES),
   };
+  const propertyType = readPropertyType(cell("propertyType"));
   const value = price(paid);
   if (errors.length > 0 || "error" in kind || value === null) return { address, comparable: null, notes: errors };
-  return { address, comparable: { address, kind: kind.kind, price: value, soldOn: soldOn ?? null, source, ...rest }, notes };
+  return { address, comparable: { address, kind: kind.kind, price: value, soldOn: soldOn ?? null, source, ...rest, ...(propertyType !== null && { propertyType }) }, notes };
 }
 
 /** Every row of the file, checked and in its order. */

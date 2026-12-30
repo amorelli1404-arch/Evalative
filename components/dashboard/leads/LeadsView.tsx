@@ -159,7 +159,7 @@ function ChosenLead({ leadId, list, now, account, agencyId, run, isRecording, bu
   if (every.isLoading || answered.isLoading || spam.isLoading) return <LoadingState label="Loading the lead" />;
   const allLeads = <SecondaryButton size="md" onClick={onBack}>All leads</SecondaryButton>;
   if (every.list === undefined && every.error !== undefined) return <ErrorState message="The lead could not be loaded." onRetry={() => void every.refresh()} actions={allLeads}>{describeSyncError(every.error)}</ErrorState>;
-  return <Card><EmptyState title="This lead is not here" action={allLeads}>It was deleted, or it is with a colleague now.</EmptyState></Card>;
+  return <Card><EmptyState title="This lead is not here" action={allLeads}>It is older than the leads this page lists, it was deleted, or it is with a colleague now.</EmptyState></Card>;
 }
 
 interface Said {

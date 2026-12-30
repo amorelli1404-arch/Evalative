@@ -5,6 +5,7 @@
  * range, the list price the agent recommends and how strong the evidence is.
  * The pages after it are how it was made: every sale with its adjustments,
  * the three list prices, the net proceeds, the market and the next steps.
+ * Where the agent wrote an opening, it comes before them.
  *
  * Your client reads the paper, so on it "you" is the client. It only sets out
  * what the agent entered and chose: nothing is recommended or filled in here.
@@ -20,6 +21,7 @@ import { PRICE_OPTIONS, PRICE_OPTION_KEYS } from "./listings";
 import type { MarketRecord } from "./marketRecords";
 import type { PresentationStatus } from "./presentedValuation";
 import { REPORT_DISCLAIMER } from "./reportDocument";
+import { closestFirst, comparisonText } from "./comparableSuggestions";
 import { formatAsOf } from "./sourceMeta";
 import { valuationMarket } from "./valuationMarket";
 import { COUNTED, RATE_NAMES, adjustmentText, ratesText, unratedBy, type AdjustmentRates } from "./adjustmentRates";
@@ -93,11 +95,17 @@ function ratesNote(sales: readonly ValuationComparable[], property: ValuationPro
   ];
 }
 
-function salesSection(sales: readonly ValuationComparable[], leftOutCount: number, content: ValuationContent): PresentationSection {
+/** The agent's own words before the figures. A section like any other, so older links and the client's page show it too. */
+const openingSection = (opening: string | undefined): PresentationSection[] =>
+  opening === undefined ? [] : [{ ...emptySection(1, "From your agent"), lines: opening.split("\n").map((line) => line.trim()).filter((line) => line !== "") }];
+
+function salesSection(sales: readonly ValuationComparable[], leftOutCount: number, content: ValuationContent, day: string): PresentationSection {
   return {
     ...emptySection(1, "Comparable homes that sold"),
+    lines: ["The sale closest to your home is first, by its size, rooms, sale date and what else is known of it."],
     tables: [
       { caption: "Each sale before and after adjustments", columns: [text("Address"), text("Sold on"), figure("Sq ft"), figure("Bed / bath"), figure("Sold for"), figure("Adjustments"), figure("Adjusted price")], rows: sales.map(saleRow) },
+      { caption: "How each sale compares with your home", columns: [text("Address"), text("Beside your home")], rows: sales.map((sale) => [sale.address, comparisonText(sale, content.property, day)]) },
       ...adjustmentsTable(sales, content),
     ],
     notes: [
@@ -125,8 +133,14 @@ function evidenceSection({ rules, level }: Evidence): PresentationSection {
 const optionsOf = (content: ValuationContent): PricedOption[] =>
   PRICE_OPTION_KEYS.flatMap((key) => { const price = content.prices[key]; return price === null ? [] : [{ label: `${PRICE_OPTIONS[key]}${isRecommended(content, key) ? " (recommended)" : ""}`, price }]; });
 
-function pricesSection(sale: PricedSale, options: readonly PricedOption[]): PresentationSection {
-  return { ...pricingSection(sale, options), number: 3, title: "Three list prices", notes: ["The comparable homes are the sales above at their adjusted prices. Their median price is the midpoint of the value range."] };
+function priceNotesTable({ prices, priceNotes = {} }: ValuationContent): PresentationTable[] {
+  const rows = PRICE_OPTION_KEYS.flatMap((key) => { const [price, note] = [prices[key], priceNotes[key]]; return price === null || note === undefined ? [] : [[`${PRICE_OPTIONS[key]}, ${money(price)}`, note]]; });
+  return rows.length === 0 ? [] : [{ caption: "Why each price", columns: [text("Option"), text("Your agent's reason")], rows }];
+}
+
+function pricesSection(sale: PricedSale, options: readonly PricedOption[], content: ValuationContent): PresentationSection {
+  const section = pricingSection(sale, options);
+  return { ...section, number: 3, title: "Three list prices", tables: [...section.tables, ...priceNotesTable(content)], notes: ["The comparable homes are the sales above at their adjusted prices. Their median price is the midpoint of the value range."] };
 }
 
 function competitionTable(asking: readonly ValuationComparable[]): PresentationTable[] {
@@ -178,19 +192,21 @@ function valuationSources({ content, status, hasNetProceeds = true }: ValuationP
 }
 
 const factsOf = ({ property }: ValuationContent): string =>
-  [factsLine({ title: property.address, locality: property.locality, livingAreaSqft: property.sqft, bedrooms: property.bedrooms, bathrooms: property.bathrooms }), property.yearBuilt === null ? "" : `built ${property.yearBuilt}`].filter(Boolean).join(", ");
+  [property.propertyType ?? "", factsLine({ title: property.address, locality: property.locality, livingAreaSqft: property.sqft, bedrooms: property.bedrooms, bathrooms: property.bathrooms }), property.yearBuilt === null ? "" : `built ${property.yearBuilt}`].filter(Boolean).join(", ");
 
 const FILE_KINDS = { approved: "listing-presentation", draft: "draft-listing-presentation", outdated: "out-of-date-listing-presentation" } as const;
 
-function sectionsOf(content: ValuationContent, evidence: Evidence, market: PresentationSection, hasNetProceeds: boolean): PresentationSection[] {
-  const sales = usedSales(content);
+/** `day` is what the sale dates count back from: the day of the approval, so the order of an approved paper stays. */
+function sectionsOf(content: ValuationContent, evidence: Evidence, market: PresentationSection, { hasNetProceeds, day }: { hasNetProceeds: boolean; day: string }): PresentationSection[] {
+  const sales = closestFirst(usedSales(content), content.property, day);
   const asking = usedAsking(content);
   const options = optionsOf(content);
   const sale: PricedSale = { listing: { prices: content.prices, listPrice: null, costs: content.costs }, property: { livingAreaSqft: content.property.sqft }, comparables: asPricingComparables(sales) };
   const sections = [
-    salesSection(sales, content.comparables.filter(({ isIncluded }) => !isIncluded).length, content),
+    ...openingSection(content.opening),
+    salesSection(sales, content.comparables.filter(({ isIncluded }) => !isIncluded).length, content, day),
     evidenceSection(evidence),
-    pricesSection(sale, options),
+    pricesSection(sale, options, content),
     ...(hasNetProceeds ? [netSection(sale, options)] : []),
     { ...market, tables: competitionTable(asking), notes: [...market.notes, ...(asking.length === 0 ? [] : ["Asking prices are not sale prices, and they are not part of the value range."])] },
     nextStepsSection(content.nextSteps),
@@ -203,7 +219,8 @@ export function buildValuationPresentation(input: ValuationPresentationInput): P
   const { content, status, client, branding, generatedOn, isSample } = input;
   const { property } = content;
   const result = valueRange(content);
-  const evidence = evidenceOf({ ...content, approvedOn: status.kind === "draft" ? null : status.on }, input.today);
+  const approvedOn = status.kind === "draft" ? null : status.on;
+  const evidence = evidenceOf({ ...content, approvedOn }, input.today);
   if (result.status !== "ok" || evidence === null) return null;
   const market = valuationMarket({ number: 5, property, records: input.marketRecords, lookedUp: input.lookedUp, lookupSource: input.lookupSource, today: input.today });
   return {
@@ -218,7 +235,7 @@ export function buildValuationPresentation(input: ValuationPresentationInput): P
     facts: factsOf(content),
     preparedFor: client === null || client.isUnnamed || client.name === "" ? null : client.name,
     ...preparer(branding, content.agent),
-    sections: sectionsOf(content, evidence, market.section, input.hasNetProceeds ?? true),
+    sections: sectionsOf(content, evidence, market.section, { hasNetProceeds: input.hasNetProceeds ?? true, day: approvedOn ?? input.today }),
     sources: valuationSources(input, market.sources),
     disclaimer: `${CMA_DISCLAIMER} ${REPORT_DISCLAIMER}`,
     gaps: [],

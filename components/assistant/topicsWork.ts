@@ -11,7 +11,7 @@ import { FIGURE_KIND_ORDER, FIGURE_KINDS } from "../../lib/figureKinds";
 import { LISTING_STAGES } from "../../lib/listings";
 import { MIN_SAMPLE } from "../../lib/marketRecords";
 import { ASSESSMENT_THRESHOLDS } from "../../lib/workspaceAnalytics";
-import { faq, type Topic } from "./topicParts";
+import { faq, helpAnswer, type Topic } from "./topicParts";
 
 const STAGES = Object.values(LISTING_STAGES).join(", ");
 
@@ -27,6 +27,24 @@ export const WORK: readonly Topic[] = [
     ],
     links: [{ label: "Open Clients", view: "clients" }, { label: "Open Listings", view: "listings" }],
     next: ["agency-workspace", "is-my-data-saved", "how-does-a-valuation-work"],
+  },
+  {
+    id: "prepare-an-appointment",
+    group: "work",
+    question: "How do I prepare for a listing appointment?",
+    asks: ["appointment brief", "listing appointment", "win a listing", "win more listings", "meet a seller for the first time", "history of the home"],
+    answer: helpAnswer("appointment"),
+    links: [{ label: "Open Pipeline", view: "listings" }],
+    next: ["keep-a-listing-moving", "clients-and-listings"],
+  },
+  {
+    id: "keep-a-listing-moving",
+    group: "work",
+    question: "How do I keep an active listing moving?",
+    asks: ["sell a listing faster", "record a showing", "record an offer", "weekly seller update", "which buyers fit my listing", "match buyers", "competing homes for sale", "my listing is not selling", "the listing ended without a sale"],
+    answer: helpAnswer("sell-faster"),
+    links: [{ label: "Open Pipeline", view: "listings" }],
+    next: ["prepare-an-appointment", "what-is-due-today"],
   },
   {
     id: "what-is-due-today",

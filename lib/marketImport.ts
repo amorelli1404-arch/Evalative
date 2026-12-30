@@ -12,12 +12,13 @@
  * Homes under contract, coming soon or on hold are taken for that reason.
  *
  * A file that is imported again, or an older one after a newer one, brings
- * nothing back that the records have newer word of.
+ * nothing back that the records have newer word of. A new file that says
+ * nothing new about a home for sale still says that it is for sale.
  */
 
 import { endedStatus, guessColumns, isHeld, mayHaveBroker, readDay, readRow, type CheckedRow, type CsvTable } from "./csvImport";
 import { amount, price, readAmount } from "./listings";
-import { MAX_MARKET_DAYS, areaName, daysBefore, fileKeyIn, homeKey, monthsBefore, recordKey, replacedBy, standingKey, type MarketRecord, type NewMarketRecord } from "./marketRecords";
+import { MAX_MARKET_DAYS, areaName, confirmListed, daysBefore, fileKeyIn, homeKey, monthsBefore, recordKey, replacedBy, standingKey, type MarketRecord, type NewMarketRecord } from "./marketRecords";
 import { formatAsOf } from "./sourceMeta";
 
 export const MARKET_FIELDS = [
@@ -30,6 +31,7 @@ export const MARKET_FIELDS = [
   { key: "sqft", label: "Living area (sq ft)", isRequired: false },
   { key: "bedrooms", label: "Bedrooms", isRequired: false },
   { key: "bathrooms", label: "Bathrooms", isRequired: false },
+  { key: "propertyType", label: "Property type", isRequired: false },
   { key: "status", label: "Status: sold, for sale, pending or expired", isRequired: false },
   { key: "askingPrice", label: "List price", isRequired: false },
   { key: "originalPrice", label: "Original list price", isRequired: false },
@@ -146,7 +148,7 @@ function readMarketRow(row: readonly string[], options: ReadOptions): Reading {
   const offOn = endedOn !== null && endedOn <= today ? endedOn : null;
   const { days, notes: dayNotes } = readDays(cell, isSold ? null : offStatus === null ? today : offOn);
   const { prices, notes: priceNotes } = readListPrices(cell, options, isSold);
-  const base = { address, area, price: home.price, soldOn: home.soldOn, sqft: home.sqft, daysOnMarket: days, source, ...prices, ...(home.bedrooms !== null && { bedrooms: home.bedrooms }), ...(home.bathrooms !== null && { bathrooms: home.bathrooms }) };
+  const base = { address, area, price: home.price, soldOn: home.soldOn, sqft: home.sqft, daysOnMarket: days, source, ...prices, ...(home.bedrooms !== null && { bedrooms: home.bedrooms }), ...(home.bathrooms !== null && { bathrooms: home.bathrooms }), ...(home.propertyType !== undefined && { propertyType: home.propertyType }) };
   const comparable: NewMarketRecord = offStatus === null ? { ...base, kind: isHeldRow ? "held" : home.kind } : { ...base, kind: "off", offStatus, ...(offOn !== null && { offOn }) };
   return { ...about, comparable, notes: [...notes, ...dayNotes, ...priceNotes] };
 }
@@ -170,8 +172,8 @@ function goneOnSince(home: NewMarketRecord, brokerLines: ReadonlyMap<string, num
 const SAME_FIELDS = ["kind", "price", "sqft", "daysOnMarket", "originalPrice", "offStatus", "offOn"] as const;
 /** The same file read on a later day counts more days on market from the same list date, and says nothing new. */
 const isUnchanged = (home: NewMarketRecord, before: MarketRecord, fileKey: string): boolean =>
-  // A file without the rooms says nothing about them.
-  (["bedrooms", "bathrooms"] as const).every((field) => home[field] === undefined || home[field] === before[field]) && SAME_FIELDS.every((field) => (field === "daysOnMarket" && fileKeyIn(before.importId) === fileKey) || (home[field] ?? null) === (before[field] ?? null));
+  // A file without the rooms or the type says nothing about them.
+  (["bedrooms", "bathrooms", "propertyType"] as const).every((field) => home[field] === undefined || home[field] === before[field]) && SAME_FIELDS.every((field) => (field === "daysOnMarket" && fileKeyIn(before.importId) === fileKey) || (home[field] ?? null) === (before[field] ?? null));
 
 /** Why a home that is listed in the file is not any more, by the sales on record. */
 function soldSince(home: NewMarketRecord, sales: readonly MarketRecord[], today: string): string | null {
@@ -192,8 +194,9 @@ function knownAlready(home: NewMarketRecord, existing: readonly MarketRecord[], 
 /** A sale does not change, so it is never replaced. One without its rooms can only get them with its whole file. */
 function knownSale(home: NewMarketRecord, before: MarketRecord | undefined): string | null {
   if (before === undefined) return null;
-  const hasNewRooms = (home.bedrooms !== undefined && before.bedrooms === undefined) || (home.bathrooms !== undefined && before.bathrooms === undefined);
-  return `This sale is in your records already.${hasNewRooms ? " To add its bedrooms and bathrooms, remove the file it came in with and import this one." : ""}`;
+  const isNew = (field: "bedrooms" | "bathrooms" | "propertyType"): boolean => home[field] !== undefined && before[field] === undefined;
+  const added = [...(isNew("bedrooms") || isNew("bathrooms") ? ["its bedrooms and bathrooms"] : []), ...(isNew("propertyType") ? ["its property type"] : [])];
+  return `This sale is in your records already.${added.length > 0 ? ` To add ${added.join(" and ")}, remove the file it came in with and import this one.` : ""}`;
 }
 
 const IS_LISTED_NOW = "9999";
@@ -241,3 +244,34 @@ export function checkMarketRows(table: CsvTable, options: MarketCheckOptions): C
     return { line, status: "ready", comparable, address, notes: before === undefined ? notes : [...replacingNotes(comparable, before), ...notes] };
   });
 }
+
+/** The file was read before, so what it says of a home is not newer than what is on record. */
+const isKnownFile = (existing: readonly MarketRecord[], fileKey: string): boolean =>
+  existing.some(({ importId, olderFiles, confirmedIn }) => fileKeyIn(importId) === fileKey || olderFiles?.includes(fileKey) || confirmedIn?.includes(fileKey));
+
+/** The homes for sale that a new file has just as the records do. It adds nothing to them, and it says they are still for sale. */
+export function stillListed(rows: readonly CheckedRow<NewMarketRecord>[], existing: readonly MarketRecord[], fileKey: string): ReadonlySet<string> {
+  if (isKnownFile(existing, fileKey)) return new Set();
+  const asking = new Map(existing.flatMap((record) => (record.kind === "asking" ? [[homeKey(record), record] as const] : [])));
+  return new Set(rows.flatMap(({ status, comparable }) => {
+    if (status !== "duplicate" || comparable?.kind !== "asking") return [];
+    const before = asking.get(homeKey(comparable));
+    return before !== undefined && isUnchanged(comparable, before, fileKey) ? [homeKey(comparable)] : [];
+  }));
+}
+
+/** What takes a confirmation back: the day each home had been confirmed on before, and the files that did. */
+export type ConfirmedBefore = ReadonlyMap<string, Pick<MarketRecord, "confirmedOn" | "confirmedIn">>;
+
+export function confirmedBefore(list: readonly MarketRecord[], keys: ReadonlySet<string>, day: string, fileKey: string): ConfirmedBefore {
+  const after = confirmListed(list, keys, day, fileKey);
+  return new Map(list.flatMap((record, index) => (after[index] === record ? [] : [[record.id, { ...(record.confirmedOn !== undefined && { confirmedOn: record.confirmedOn }), ...(record.confirmedIn !== undefined && { confirmedIn: record.confirmedIn }) }] as const])));
+}
+
+export const withoutConfirming = (list: readonly MarketRecord[], before: ConfirmedBefore): MarketRecord[] =>
+  list.map((record) => {
+    const was = before.get(record.id);
+    if (was === undefined) return record;
+    const { confirmedOn: _on, confirmedIn: _in, ...rest } = record;
+    return { ...rest, ...was };
+  });

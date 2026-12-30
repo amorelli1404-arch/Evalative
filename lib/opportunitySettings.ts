@@ -22,11 +22,13 @@ export interface OpportunitySettings {
   contactEveryDays: number;
   /** The day on the market from which an active listing is marked. */
   staleAfterDays: number;
+  /** Days without an inquiry, showing or offer after which the marketing of an active listing is marked. Null until the agency sets it: there is no usual number. */
+  quietAfterDays: number | null;
 }
 
-export const DEFAULT_SETTINGS: OpportunitySettings = { id: THE_ONE, contactEveryDays: DEFAULT_CONTACT_EVERY_DAYS, staleAfterDays: DEFAULT_STALE_AFTER_DAYS };
+export const DEFAULT_SETTINGS: OpportunitySettings = { id: THE_ONE, contactEveryDays: DEFAULT_CONTACT_EVERY_DAYS, staleAfterDays: DEFAULT_STALE_AFTER_DAYS, quietAfterDays: null };
 
-const days = (value: unknown, otherwise: number): number => {
+const days = <T extends number | null>(value: unknown, otherwise: T): number | T => {
   const read = amount(value, MAX_SETTING_DAYS, 1);
   return read !== null && Number.isInteger(read) ? read : otherwise;
 };
@@ -36,7 +38,7 @@ export function parseSettings(raw: string | null): OpportunitySettings[] {
     const stored: unknown = JSON.parse(raw ?? "null");
     if (!Array.isArray(stored) || stored.length === 0) return [];
     const r = asRecord(stored[0]);
-    return [{ id: THE_ONE, contactEveryDays: days(r.contactEveryDays, DEFAULT_CONTACT_EVERY_DAYS), staleAfterDays: days(r.staleAfterDays, DEFAULT_STALE_AFTER_DAYS) }];
+    return [{ id: THE_ONE, contactEveryDays: days(r.contactEveryDays, DEFAULT_CONTACT_EVERY_DAYS), staleAfterDays: days(r.staleAfterDays, DEFAULT_STALE_AFTER_DAYS), quietAfterDays: days(r.quietAfterDays, null) }];
   } catch {
     return [];
   }
@@ -45,8 +47,8 @@ export function parseSettings(raw: string | null): OpportunitySettings[] {
 /** What counts now: the agency's own, or the usual ones until it sets any. */
 export const settingsOf = (list: readonly OpportunitySettings[]): OpportunitySettings => list[0] ?? DEFAULT_SETTINGS;
 
-/** A field left empty goes back to the usual number. */
-export function withSetting(list: readonly OpportunitySettings[], change: Partial<Record<"contactEveryDays" | "staleAfterDays", number | null>>): OpportunitySettings[] {
+/** A field left empty goes back to the usual number, or to none. */
+export function withSetting(list: readonly OpportunitySettings[], change: Partial<Record<"contactEveryDays" | "staleAfterDays" | "quietAfterDays", number | null>>): OpportunitySettings[] {
   const now = settingsOf(list);
   return parseSettings(JSON.stringify([{ ...now, ...change }]));
 }

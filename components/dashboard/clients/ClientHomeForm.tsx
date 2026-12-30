@@ -114,7 +114,7 @@ export default function ClientHomeForm({ onAdded, onCancel, submitLabel = "Add t
       <ReturnedNote isShown={isReturned} cancelLabel={cancelLabel} />
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
         <TextField label="Street address or name" value={home.name} onChange={set("name")} error={homeErrors.name} maxLength={MAX_NAME_LENGTH} />
-        <TextField label="City and state (optional)" value={home.location} onChange={set("location")} maxLength={MAX_LOCATION_LENGTH} />
+        <TextField label="City, state and ZIP code (optional)" value={home.location} onChange={set("location")} maxLength={MAX_LOCATION_LENGTH} />
         <TextField label="Value ($)" value={draft.value} onChange={(value) => change({ value })} error={errors.value} inputMode="decimal" hint="Your own figure, such as from your CMA. It is never shown as a valuation." />
         <TextField label="Monthly rent ($)" value={draft.rent} onChange={(rent) => change({ rent })} error={errors.rent} inputMode="decimal" hint="Current rent, or the market rent you expect." />
       </div>

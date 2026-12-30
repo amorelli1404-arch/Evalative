@@ -8,7 +8,7 @@
  */
 
 import { adjustmentRemarks } from "../adjustmentChecks";
-import { REFRESH_AFTER_DAYS, type DecidedOpportunity } from "../agencyOpportunities";
+import { REFRESH_AFTER_DAYS, type DecidedOpportunity, type OpportunityKind } from "../agencyOpportunities";
 import { agencyMonth, type AgencyMonthProfit } from "../agencyMonth";
 import { daysText } from "../daysText";
 import { CLIENT_GOALS } from "../clients";
@@ -402,6 +402,12 @@ export function comparableSupport(records: AssistantRecords, valuationId: string
 // Reviews of valuations and opportunities
 // ---------------------------------------------------------------------------
 
+/** What a reminder says for each kind of opportunity. A past client's is made from their own record. */
+const REMINDERS: Record<Exclude<OpportunityKind, "past">, string> = {
+  offer: "Answer the offer on", price: "Review the price of", marketing: "Review the marketing of", update: "Prepare the seller update for",
+  valuation: "Prepare the valuation of", refresh: "Refresh the valuation of", ended: "Review the ended listing at",
+};
+
 const itemOf = (records: AssistantRecords, { id, kind, property, client, reason, evidence, source, asOf, nextStep, target }: DecidedOpportunity): AnswerItem => {
   const listing = target.kind === "listing" ? records.listings.find((one) => one.id === target.id) : undefined;
   // A colleague may work on these homes. The Opportunities page asks before it shows a way to reach anybody.
@@ -409,7 +415,7 @@ const itemOf = (records: AssistantRecords, { id, kind, property, client, reason,
   return {
     id, title: property, detail: reason, missing: [], target: isCheckedThere ? { kind: "view", view: "opportunities" } : target,
     facts: [...(client === null ? [] : [recorded("Client", client, CLIENT_RECORD)]), calculated("Evidence", evidence, `${source || "Source not named"}, ${day(asOf)}`), calculated("Next step", nextStep, "Evalative's rule for this kind")],
-    reminder: kind === "past" ? undefined : { text: `${kind === "refresh" ? "Refresh the valuation of" : kind === "price" ? "Review the price of" : kind === "valuation" ? "Prepare the valuation of" : "Review the ended listing at"} ${property}`.slice(0, 140), dueOn: nextWorkday(records.today), propertyId: listing?.propertyId ?? null },
+    reminder: kind === "past" ? undefined : { text: `${REMINDERS[kind]} ${property}`.slice(0, 140), dueOn: nextWorkday(records.today), propertyId: listing?.propertyId ?? null },
   };
 };
 const openOnes = ({ opportunities }: AssistantRecords): DecidedOpportunity[] => opportunities.filter((item) => !item.isDismissed);

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { suggestComparables, type LookedUpListing } from "./comparableSuggestions";
+import { closestFirst, comparisonText, suggestComparables, type LookedUpListing } from "./comparableSuggestions";
 import { readTable } from "./csvImport";
 import { checkMarketRows, guessMarketMapping } from "./marketImport";
 import { addMarketRecords, parseMarketRecords, type MarketRecord } from "./marketRecords";
@@ -59,4 +59,30 @@ test("no match says why, and nothing is offered", () => {
     [0, "Your records have 6 sales in 78704 from the last 12 months. None is close enough in size and rooms."],
     [0, "Every sale that matches is in this valuation already."],
   ]);
+});
+
+test("a town without its ZIP code says what to add, and sales outside the time limit are counted, not offered", () => {
+  const at = (locality: string, marketRecords = records()) => suggest({ valuation: { property: { ...property, locality }, comparables: [] }, marketRecords });
+  expect(at("Austin, TX").noSales).toBe("Your 10 sales on record are filed by ZIP code, and the property has only a town. Add its ZIP code after the state in the first step.");
+  const byTown = records().map((record) => ({ ...record, area: "Austin" }));
+  expect(at("78704", byTown).noSales).toBe("Your 10 sales on record are filed by town, and the property has only a ZIP code. Add its city and state in the first step.");
+  const few = suggest({ marketRecords: records().filter(({ address }) => ["1 Near St", "6 Long Ago St"].includes(address)) });
+  expect(few.sales.map(({ home }) => home.address)).toEqual(["1 Near St"]);
+  expect(few.olderSales).toBe("Your records also have a similar home nearby that sold more than 12 months ago, on Nov 5, 2025. It is not suggested. You can still add one by hand.");
+  expect(suggest().olderSales).toBeNull();
+});
+
+test("a home for sale in the records is offered with its day and never as a sale, and a missing sale date puts a sale further down", () => {
+  const forSale = (address: string, importedOn: string): MarketRecord => ({ ...records()[0], id: address, address, kind: "asking", soldOn: null, price: 425_000, sqft: 1950, importedOn, propertyType: "Condo" });
+  const found = suggest({ valuation: { property: { ...property, propertyType: "Condo" }, comparables: [] }, marketRecords: [...records(), forSale("40 Now St", "2026-12-20"), forSale("41 Gone St", "2026-10-01")] });
+  expect(found.sales.some(({ home }) => home.kind !== "sold" || home.address === "40 Now St")).toBe(false);
+  expect(found.forSale.map(({ home, why }) => [home.address, home.kind, home.soldOn, home.source, why])).toEqual([
+    ["40 Now St", "asking", null, "Test MLS, as of Dec 20, 2026", expect.stringMatching(/for sale as of Dec 20, 2026.*same property type \(condo\)$/)],
+  ]);
+  expect(found.forSaleNote).toContain("1 similar home was for sale in a file from more than 30 days ago.");
+
+  const [near] = suggest().sales.map(({ home }) => home);
+  const undated = { ...near, address: "Undated", soldOn: null };
+  expect(closestFirst([undated, near], property, TODAY).map(({ address }) => address)).toEqual([near.address, "Undated"]);
+  expect(comparisonText(undated, property, TODAY)).toBe("Same size, same bedrooms (3), same bathrooms (2). Not compared: sale date.");
 });

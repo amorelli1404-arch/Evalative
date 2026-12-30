@@ -7,6 +7,7 @@ import { MAX_NEXT_STEPS, MAX_NEXT_STEP_LENGTH, tidySteps, type Valuation } from 
 import { Card } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE } from "../ui";
+import { FairHousingNote } from "./ClientText";
 import type { PatchValuation } from "./useValuationDesk";
 
 const ROWS = 5;
@@ -37,11 +38,12 @@ export default function NextStepsCard({ valuation, onPatch }: { valuation: Valua
     <Card title="Next steps for your client" titleId="next-steps-title" description="The last part of the presentation. One step on each line.">
       <label htmlFor={id} className="sr-only">Next steps for your client, one on each line</label>
       <textarea
-        id={id} rows={ROWS} value={text} aria-invalid={problem !== null} aria-describedby={problem === null ? undefined : `${id}-problem`}
+        id={id} rows={ROWS} value={text} aria-invalid={problem !== null} aria-describedby={problem === null ? `${id}-fair` : `${id}-fair ${id}-problem`}
         onChange={(event) => setText(event.target.value)} onBlur={save}
         className="ws-input w-full px-3 py-2 border" style={{ ...INPUT_STYLE, ...TYPE.body }}
       />
       {problem && <p id={`${id}-problem`} role="alert" className="mt-2" style={{ ...TYPE.body, color: COLORS.clay }}>{problem}</p>}
+      <FairHousingNote id={`${id}-fair`} />
     </Card>
   );
 }

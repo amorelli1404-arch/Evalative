@@ -11,7 +11,7 @@ import { theirsFirst } from "../../../lib/opportunityDecisions";
 
 const SHOWN = 5;
 /** Their id is the rule and then the listing (lib/agencyOpportunities.ts). */
-const LISTING_KINDS: readonly OpportunityKind[] = ["price", "valuation", "refresh"];
+const LISTING_KINDS: readonly OpportunityKind[] = ["offer", "price", "marketing", "update", "valuation", "refresh"];
 
 export interface OpportunityRow {
   /** The first reason: its figures are shown, and a press opens what it is about. */

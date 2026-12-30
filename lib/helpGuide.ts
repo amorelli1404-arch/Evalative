@@ -94,6 +94,38 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     link: { label: "Open Leads", opens: "leads" },
   },
   {
+    id: "appointment",
+    question: "How do I prepare for a listing appointment?",
+    about: "The brief, the home's history and the three prices",
+    answer: [
+      "Open the listing. While it is a lead or an appointment, Prepare for the appointment shows whether the day, the size and bedrooms, the valuation and the presentation are ready. The appointment brief puts what your records say about the home on one paper. It is for your agency only.",
+      "In the valuation, comparable sales are listed with the closest first, each with one line on how it compares. Start from the value range fills the three list prices from your adjusted sales, and you can change each one. Before you approve, read the draft of the presentation and add an opening in your own words.",
+    ],
+    link: { label: "Open Pipeline", opens: "listings" },
+  },
+  {
+    id: "sell-faster",
+    question: "How do I keep an active listing moving?",
+    about: "Showings, offers, seller updates and buyers who fit",
+    answer: [
+      "On the listing, record the inquiries, showings and offers under Buyer activity. Price review lists what the listing asks for next, each with its reason. Below it you see similar homes for sale, how long similar homes took to sell, and which of your clients the home may suit. These come from the files you import under Market.",
+      "Seller update makes one page a week for your client. You can print it or open an email draft in your own mail program: Evalative does not send it. Buyers' names and your private notes are never on it.",
+      "If a listing ends without a sale, choose It ended without a sale under the stage. It is then never counted as sold.",
+    ],
+    link: { label: "Open Pipeline", opens: "listings" },
+  },
+  {
+    id: "agency-performance",
+    question: "How is my agency doing?",
+    about: "Won, sold and earned by month and quarter, for owners only",
+    answer: [
+      "Agency performance shows what your agency won, sold and earned in a month or quarter, beside the period before. Choose a figure to see the listings and valuations behind it, and those that could not be counted with the reason. Dates to fill in lists what is missing.",
+      "The commission in your pipeline is an estimate: the list price times the rate you entered. Your closed listings among the sales in your files is a count, not a market share, because the files do not name the listing office.",
+    ],
+    answerInBrowser: ["Agency performance needs your agency's workspace. Sign in to your own dashboard and set it up in Settings first."],
+    link: { label: "Open Agency performance", opens: "performance" },
+  },
+  {
     id: "agent-profit",
     question: "How is agent profit worked out?",
     about: "What an agent brings the agency, for owners only",

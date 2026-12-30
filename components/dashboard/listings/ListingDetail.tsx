@@ -4,14 +4,15 @@
  * components/dashboard/listings/ListingDetail.tsx
  *
  * One listing: its facts and stage, then the tools in the order an agent
- * uses them: valuation, price review, pricing strategy, net sheet, seller advice,
- * comparables and the presentation. Changing or removing the listing happens in place.
+ * uses them. Before the agreement is signed those of the appointment and the
+ * price come first; after it, those that sell the home: the next steps, buyers,
+ * the seller update and the homes it competes with. Changing or removing the listing happens in place.
  */
 
-import { useState, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { missingClient } from "../../../lib/agency/workScope";
 import type { Client } from "../../../lib/clients";
-import { LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, type Listing } from "../../../lib/listings";
+import { LISTING_DATES, LISTING_DATE_KEYS, isBeforeSigning, stageText, type Listing } from "../../../lib/listings";
 import { isLocalId } from "../../../lib/localPortfolio";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { ANALYZABLE_SAMPLE_ID, isSampleId } from "../../../lib/sampleAgency";
@@ -32,6 +33,10 @@ import { PrimaryButton, TextAction, formatCurrency } from "../ui";
 import { draftKey, useDraftShelf } from "../useKeptDraft";
 import { progressText, rangeText } from "../valuations/ValuationList";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
+import AppointmentPrep from "./AppointmentPrep";
+import BuyerActivityCard, { type ShowingRequest } from "./BuyerActivityCard";
+import CompetingHomes from "./CompetingHomes";
+import HomeHistory from "./HomeHistory";
 import ListingComparables from "./ListingComparables";
 import ListingForm from "./ListingForm";
 import { dayText, missingTitle } from "./listingText";
@@ -40,6 +45,10 @@ import NextTask from "./NextTask";
 import PriceReviewNote from "./PriceReviewNote";
 import PricingStrategy from "./PricingStrategy";
 import SellerAdvice from "./SellerAdvice";
+import MatchingBuyers from "./MatchingBuyers";
+import OnThisPage from "./OnThisPage";
+import SellerUpdateCard from "./SellerUpdateCard";
+import SimilarSales from "./SimilarSales";
 import StageControl from "./StageControl";
 import type { ListingDesk, PatchListing } from "./useListingDesk";
 
@@ -68,11 +77,14 @@ function Facts({ listing, client, onOpenClient }: { listing: Listing; client: Cl
   return (
     <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
       <Fact label="List price">{listing.listPrice === null ? <Missing>Not set</Missing> : <span style={{ ...TYPE.figure, fontWeight: 600 }}>{formatCurrency(listing.listPrice)}</span>}</Fact>
+      {listing.originalPrice !== undefined && listing.originalPrice !== listing.listPrice && <Fact label="First listed for">{formatCurrency(listing.originalPrice)}</Fact>}
+      {listing.soldPrice !== undefined && <Fact label="Sold for">{formatCurrency(listing.soldPrice)}</Fact>}
       <Fact label="Client">
         {client ? <TextAction className="min-h-[44px] max-w-full text-left break-words" onClick={() => onOpenClient(client.id)}>{client.name}</TextAction> : <Missing>{listing.clientId === null ? "None chosen" : missingClient(scope)}</Missing>}
       </Fact>
       <Fact label="Agent">{listing.agent || <Missing>Not entered</Missing>}</Fact>
       {dates.length === 0 ? <Fact label="Dates"><Missing>None entered</Missing></Fact> : dates.map((key) => <Fact key={key} label={LISTING_DATES[key]}>{dayText(listing[key] ?? "")}</Fact>)}
+      {listing.endedOn !== undefined && <Fact label="Ended on">{dayText(listing.endedOn)}</Fact>}
       {listing.notes && <div className="sm:col-span-2 lg:col-span-3 no-print"><Fact label="Notes, for your agency only"><span className="whitespace-pre-line">{listing.notes}</span></Fact></div>}
     </dl>
   );
@@ -128,6 +140,8 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
   const [mode, setMode] = useState<"view" | "edit" | "remove">(() => (shelf.find(draftName) === null ? "view" : "edit"));
   const record = recordOf(listing.propertyId);
   const canBeElsewhere = useCanBeElsewhere();
+  const partsRef = useRef<HTMLDivElement>(null);
+  const [showing, setShowing] = useState<ShowingRequest | null>(null);
   const market = useListingMarket(listing, record);
   const title = record?.title ?? missingTitle(listing.propertyId, { isLoading, isAccountUnavailable }, canBeElsewhere);
   // Kept in an account that did not answer, which is not the same as gone.
@@ -138,13 +152,25 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
     headingRef.current?.focus();
   };
 
+  const isEarly = isBeforeSigning(listing);
+  const selling = (
+    <>
+      <PriceReviewNote listing={listing} market={market} presented={presented} today={today} onPatch={onPatch} onEdit={() => setMode("edit")} />
+      <BuyerActivityCard key={`activity-${listing.id}`} listing={listing} today={today} onPatch={onPatch} showing={showing} onShowingTaken={() => setShowing(null)} />
+      {!isEarly && <MatchingBuyers listing={listing} record={record} onNavigate={onNavigate} onAddShowing={(clientId) => setShowing({ clientId })} />}
+      <SellerUpdateCard key={`update-${listing.id}`} listing={listing} today={today} onPatch={onPatch} />
+      <CompetingHomes listing={listing} record={record} today={today} onNavigate={onNavigate} />
+      <SimilarSales listing={listing} record={record} today={today} onNavigate={onNavigate} />
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h2 ref={headingRef} tabIndex={-1} className="break-words" style={{ ...TYPE.viewTitle, color: COLORS.ink }}>{title}</h2>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-            {[record?.locality, LISTING_STAGES[listing.stage]].filter(Boolean).join(", ")}
+            {[record?.locality, stageText(listing)].filter(Boolean).join(", ")}
             {isSample && <DataTag kind="Sample data" />}
           </p>
           <WorkPerson key={listing.id} kind="listing" id={listing.id} clientName={desk.clients.find((client) => client.id === listing.clientId)?.name} />
@@ -180,11 +206,11 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
           />
         </Card>
       ) : (
-        <>
+        <div ref={partsRef} className="flex flex-col gap-5">
           {mode === "remove" && (
             <RemoveQuestion
               subject={`the listing for ${title}`}
-              goes="Its next task, dates, prices, costs, comparables and notes are removed."
+              goes="Its next task, dates, prices, costs, comparables, inquiries, showings, offers, seller updates and notes are removed."
               stays="The property and the client stay."
               isSample={isSample}
               onRemove={(isWithoutCopy) => {
@@ -198,6 +224,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
           )}
           {record === null && !isLoading && isNotLoaded && <Notice tone="warning" title="The property of this listing could not be loaded">The properties in your account did not answer. The listing itself is still here. Reload the page to try again.</Notice>}
           {record === null && !isLoading && !isNotLoaded && <Notice tone="warning" title={canBeElsewhere ? "The property of this listing is not available" : "The property of this listing is no longer saved"}>Choose it again, or another one, under Edit details. Everything else about the listing is still here.</Notice>}
+          <OnThisPage rootRef={partsRef} />
           <Card title="Listing" titleId="listing-facts-title" action={<div className="no-print"><OpenAnalysis propertyId={listing.propertyId} record={record} onNavigate={onNavigate} /></div>}>
             <div className="flex flex-col gap-5">
               <StageControl listing={listing} listings={desk.listings} today={today} onPatch={onPatch} />
@@ -206,8 +233,11 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
             </div>
           </Card>
           <AssistantShortcuts className="" propertyId={listing.propertyId} listing={listing} onNavigate={onNavigate} />
+          <AppointmentPrep key={`prep-${listing.id}`} listing={listing} record={record} today={today} onNavigate={onNavigate} onEdit={() => setMode("edit")} />
+          {!isEarly && selling}
           <ValuationCard listing={listing} onNavigate={onNavigate} />
-          <PriceReviewNote listing={listing} market={market} presented={presented} today={today} onPatch={onPatch} onEdit={() => setMode("edit")} />
+          <HomeHistory key={`history-${listing.id}`} listing={listing} record={record} />
+          {isEarly && selling}
           <PricingStrategy listing={listing} record={record} market={market} onPatch={onPatch} />
           <NetSheetPanel listing={listing} onPatch={onPatch} />
           <SellerAdvice listingId={listing.id} propertyId={listing.propertyId} record={record} onNavigate={onNavigate} />
@@ -215,7 +245,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
           <Card title="Listing presentation" titleId="listing-presentation-title" description={presented === null ? `${PRESENTATION[listing.presentation]} It takes its prices, net sheet and comparables from this page.` : `${presentationText(presented.status)}. It is made from the valuation of this property.`}>
             <PrimaryButton onClick={() => { setChosenListingId(listing.id); onNavigate("presentation"); }}>Open the listing presentation</PrimaryButton>
           </Card>
-        </>
+        </div>
       )}
     </div>
   );

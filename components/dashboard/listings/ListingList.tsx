@@ -12,7 +12,7 @@ import { useMemo } from "react";
 import { missingClient } from "../../../lib/agency/workScope";
 import type { Client } from "../../../lib/clients";
 import { dueState } from "../../../lib/followUps";
-import { LISTING_STAGES, LISTING_STAGE_KEYS, daysOnMarket, pipeline, priceReview, sortListings, type Listing, type StageFilter } from "../../../lib/listings";
+import { LISTING_STAGE_KEYS, daysOnMarket, pipeline, priceReview, sortListings, stageText, type Listing, type StageFilter } from "../../../lib/listings";
 import { settingsOf } from "../../../lib/opportunitySettings";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { useAgency } from "../agency/AgencyProvider";
@@ -105,7 +105,7 @@ const columnsFor = (onOpen: (id: string) => void): DataTableColumn<Row>[] => [
   },
   { key: "client", label: "Client", cell: (row) => <span className="min-w-0 break-words">{row.client}</span>, sortValue: (row) => row.client },
   { key: "agent", label: "Agent", cell: (row) => <span className="min-w-0 break-words">{row.listing.agent || "Not entered"}</span>, sortValue: (row) => row.listing.agent || null },
-  { key: "stage", label: "Stage", cell: (row) => LISTING_STAGES[row.listing.stage], sortValue: (row) => LISTING_STAGE_KEYS.indexOf(row.listing.stage) },
+  { key: "stage", label: "Stage", cell: (row) => stageText(row.listing), sortValue: (row) => LISTING_STAGE_KEYS.indexOf(row.listing.stage) },
   { key: "task", label: "Next task", minWidth: 150, cell: ({ listing, today }) => <TaskCell listing={listing} today={today} />, sortValue: ({ listing }) => listing.nextTaskOn ?? (listing.nextTask === "" ? null : NO_DAY) },
   { key: "price", label: "List price", isNumeric: true, color: COLORS.ink, cell: (row) => (row.listing.listPrice === null ? "Not set" : formatCurrency(row.listing.listPrice)), sortValue: (row) => row.listing.listPrice },
   { key: "days", label: "Days on market", isNumeric: true, sortFirstDirection: "descending", cell: (row) => <DaysCell row={row} />, sortValue: (row) => row.days },

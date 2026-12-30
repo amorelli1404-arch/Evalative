@@ -10,7 +10,7 @@
  */
 
 import { clientOfProperty } from "../../lib/clients";
-import { LISTING_STAGES, listingOfProperty, type Listing } from "../../lib/listings";
+import { listingOfProperty, stageText, type Listing } from "../../lib/listings";
 import { useAgency } from "./agency/AgencyProvider";
 import { useOpenAgencyPropertyId } from "./agency/useOpenAgencyPropertyId";
 import { useCanBeElsewhere } from "./agency/useWorkScope";
@@ -24,7 +24,7 @@ import { formatCurrency } from "./ui";
 function listingText(listing: Listing | null): string {
   if (listing === null) return "No open listing.";
   const price = listing.listPrice === null ? "no list price entered" : `list price ${formatCurrency(listing.listPrice)}`;
-  return `Listing: ${LISTING_STAGES[listing.stage]}, ${price}.`;
+  return `Listing: ${stageText(listing)}, ${price}.`;
 }
 
 export default function PropertyClientLine({ onNavigate }: Pick<PanelProps, "onNavigate">) {

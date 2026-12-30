@@ -2,14 +2,18 @@
  * lib/agencyAssistant/buyers.ts
  *
  * Which buyers a property may suit: people who asked about it, and clients and
- * leads who want to buy. Only what they said about the home itself counts: the
+ * leads who want to buy. Only what they said about the home itself counts. What
+ * a client looks for is read from their record by the rule the listing page uses
+ * (lib/buyerMatch.ts), and only without one from notes and messages: the
  * address, the price and the bedrooms. Nothing about who somebody is, their
  * family or where people like them live is looked at (fair housing), and what
  * nobody wrote down is listed as missing instead of being guessed.
  */
 
 import type { Lead } from "../api/leads";
-import type { Client } from "../clients";
+import { checkWishes, listedHome, type ListedHome } from "../buyerMatch";
+import type { BuyerWishes } from "../buyerWishes";
+import { CLIENT_GOALS, type Client } from "../clients";
 import { listingOfProperty } from "../listings";
 import { addressKey } from "../valuations";
 import { countOf, day, money, propertyOf, type AssistantRecords } from "./context";
@@ -80,6 +84,17 @@ function compare(text: string, source: string, home: Home): Standing {
   };
 }
 
+/** What was noted under "What they look for", held against the home as on the listing page. */
+function compareWishes(wishes: BuyerWishes, home: ListedHome): Standing {
+  const checks = checkWishes(wishes, home);
+  const has = (state: "met" | "notMet"): number => checks.filter((check) => check.state === state).length;
+  return {
+    facts: checks.map(({ label, wanted, home: found, state }) => ({ label: `${label} they look for`, value: `${wanted}. This home: ${found}${state === "notMet" ? ", which does not fit" : ""}`, basis: "calculated" as const, source: `Client record, noted ${day(wishes.notedOn)}` })),
+    missing: checks.filter(({ state }) => state === "unknown").map(({ label }) => `Whether the ${label.toLowerCase()} fits`),
+    fits: has("met"), misses: has("notMet"),
+  };
+}
+
 const ASKED = 0;
 const FITS = 1;
 const UNKNOWN = 2;
@@ -98,16 +113,17 @@ export function matchingBuyers(records: AssistantRecords, propertyId: string): A
   if (property === null) return null;
   const listing = listingOfProperty(records.listings, propertyId);
   const home: Home = { title: property.title, price: listing?.listPrice ?? null, bedrooms: property.bedrooms };
+  const listed = listedHome(listing ?? { propertyId, clientId: null, listPrice: null }, property, records.valuations);
   const leads = (records.leads ?? []).filter(({ status }) => status !== "spam");
   const wordsOf = (lead: Lead): string => lead.messages.flatMap(({ message }) => (message === null ? [] : [message])).join(" ");
   const asksFor = (lead: Lead): boolean => namesAddress(wordsOf(lead), home.title) || (lead.property_address !== null && namesAddress(lead.property_address, home.title));
   const leadOf = (client: Client): Lead | undefined => leads.find(({ client_key: key }) => key === encodeURIComponent(client.id));
 
-  const isBuyer = ({ id, goal, stage }: Client): boolean => (goal === "buy" || goal === "invest") && stage !== "closed" && id !== listing?.clientId;
+  const isBuyer = ({ id, goal, stage, buying, doNotContact }: Client): boolean => (goal === "buy" || goal === "invest" || buying !== undefined) && stage !== "closed" && doNotContact !== true && id !== listing?.clientId;
   const clients = records.clients.filter(isBuyer).map((client): { rank: Rank; item: AnswerItem } => {
     const lead = leadOf(client);
     const said = [client.notes, lead === undefined ? "" : wordsOf(lead)].join(" ");
-    const standing = compare(said, client.notes === "" ? "Their message" : "Client notes", home);
+    const standing = client.buying !== undefined && listed !== null ? compareWishes(client.buying, listed) : compare(said, client.notes === "" ? "Their message" : "Client notes", home);
     const { cashAvailable } = records.affordabilityOf(client.id);
     const rank = rankOf(lead !== undefined && asksFor(lead) && !wantsToSell(wordsOf(lead)), standing);
     return {
@@ -115,7 +131,7 @@ export function matchingBuyers(records: AssistantRecords, propertyId: string): A
       item: {
         id: `client:${client.id}`, title: client.name, detail: REASONS[rank],
         facts: [
-          { label: "Wants to", value: client.goal === "invest" ? "Invest" : "Buy", basis: "recorded", source: "Client record" }, ...standing.facts,
+          ...(client.goal === "unsure" ? [] : [{ label: "Wants to", value: CLIENT_GOALS[client.goal], basis: "recorded" as const, source: "Client record" }]), ...standing.facts,
           ...(cashAvailable > 0 ? [{ label: "Cash available", value: money(cashAvailable), basis: "recorded" as const, source: "Client record" }] : []),
           ...(client.notes === "" ? [] : [{ label: "Private notes", value: client.notes, basis: "recorded" as const, source: "Client record. Not for the client." }]),
         ],
@@ -148,6 +164,6 @@ export function matchingBuyers(records: AssistantRecords, propertyId: string): A
       ...(home.price === null ? ["The list price, so no budget can be compared"] : []), ...(home.bedrooms === null ? ["The bedrooms of this home"] : []),
       ...(records.leads === null ? ["Your leads could not be read, so only clients are checked."] : []),
     ],
-    notes: ["Budget and bedrooms are read from your notes and from messages. Check them with the buyer.", "Only the address, the price and the bedrooms are compared, never anything about the person. That keeps the list in line with fair housing rules."],
+    notes: ["What a client looks for is read from their record. Where nothing is saved there, budget and bedrooms are read from your notes and from messages. Check them with the buyer.", "Only the home is compared: its address, price, area, size, rooms and type, never anything about the person. That keeps the list in line with fair housing rules."],
   };
 }

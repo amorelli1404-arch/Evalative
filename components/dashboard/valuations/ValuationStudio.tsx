@@ -28,6 +28,7 @@ import { draftKey, useDraftShelf } from "../useKeptDraft";
 import AdjustmentsStep from "./AdjustmentsStep";
 import ApprovalStep from "./ApprovalStep";
 import ComparablesStep, { entryName } from "./ComparablesStep";
+import ListingCosts from "./ListingCosts";
 import PricesStep from "./PricesStep";
 import PropertyForm from "./PropertyForm";
 import RangeStep from "./RangeStep";
@@ -104,7 +105,7 @@ function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch, ha
             start={valuation} records={records} clients={clients} submitLabel="Continue to comparables" cancelLabel="Back to all valuations"
             draftName={draftKey("valued", valuation.id)} onChangeHome={changeHome}
             // A listing shows the valuation of its saved property, so that link belongs to the old home as well.
-            figures={[...homeFigures(valuation), ...(valuation.propertyId === null ? [] : ["link to the saved property"])]}
+            figures={[...homeFigures(valuation), ...(valuation.opening === undefined ? [] : ["opening for your client"]), ...(valuation.priceNotes === undefined ? [] : ["reasons for the prices"]), ...(valuation.propertyId === null ? [] : ["link to the saved property"])]}
             onAutosave={(details) => onPatch(() => details, "Property saved.")} onSave={(details) => onPatch(() => details, "Property saved.")} onSaved={() => onOpen("comparables")} onCancel={onClose}
           />
         </Card>
@@ -113,7 +114,13 @@ function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch, ha
     case "adjustments": return <AdjustmentsStep valuation={valuation} onPatch={onPatch} />;
     case "range": return <RangeStep valuation={valuation} today={today} onOpen={onOpen} />;
     case "prices": return <PricesStep valuation={valuation} onPatch={onPatch} onOpen={onOpen} />;
-    case "proceeds": return <NetSheetPanel listing={{ prices: valuation.prices, listPrice: null, costs: valuation.costs }} onPatch={onPatch} missingPriceText="A list price, from the list prices step" />;
+    case "proceeds":
+      return (
+        <div className="flex flex-col gap-5">
+          <ListingCosts key={valuation.id} valuation={valuation} onPatch={onPatch} />
+          <NetSheetPanel listing={{ prices: valuation.prices, listPrice: null, costs: valuation.costs }} onPatch={onPatch} missingPriceText="A list price, from the list prices step" />
+        </div>
+      );
     case "approval": return <ApprovalStep valuation={valuation} today={today} onOpen={onOpen} onApprove={() => desk.approve(valuation)} hasUnsaved={hasUnsaved} onPatch={onPatch} onOpenSettings={() => onNavigate("profile")} />;
   }
 }

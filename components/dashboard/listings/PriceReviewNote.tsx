@@ -6,10 +6,12 @@
  * How long the listing has been on the market against what is typical
  * there, its price against the value range, and what it asked before. Past the
  * typical figure, or the day the agency set, it is marked for a review of the
- * price; what the price should be is left to the agent.
+ * price; what the price should be is left to the agent. The other steps the
+ * listing asks for are here too, each with its reason (lib/listingActions.ts).
  */
 
-import { daysOnMarket, priceReview, type Listing, type TypicalDays } from "../../../lib/listings";
+import { listingActions, typicalText, type ListingAction } from "../../../lib/listingActions";
+import { daysOnMarket, priceReview, type Listing, type PriceReview } from "../../../lib/listings";
 import { settingsOf } from "../../../lib/opportunitySettings";
 import type { PresentedValuation } from "../../../lib/presentedValuation";
 import { pricesSince } from "../../../lib/priceHistory";
@@ -21,8 +23,10 @@ import { DataTag } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { SourceNote, formatCurrency } from "../ui";
 import { AmountField, DAYS_RULE } from "./fields";
-import { dayText, daysText } from "./listingText";
+import ListingSteps, { StepTask } from "./ListingSteps";
+import { dayText } from "./listingText";
 import type { PatchListing } from "./useListingDesk";
+import { useListingRivals } from "./useListingRivals";
 
 const BODY = { ...TYPE.body, color: COLORS.ink } as const;
 
@@ -36,8 +40,6 @@ interface PriceReviewNoteProps {
   /** Opens the listing's details, where its dates are. */
   onEdit: () => void;
 }
-
-const sentence = (days: number, typical: TypicalDays): string => `${daysText(days)} on market, local typical ${typical.days} (${typical.basis}).`;
 
 /** What a national report found, said as that and no more. Its own words are about asking prices, not days on market here. */
 const NATIONAL_NOTE = "Homes that closed around their fourth week sold for 1.8% more, against asking price, than the average comparable home sold in the same period. Realtor.com report, June 11, 2026. This is a national pattern, not a prediction for this home.";
@@ -65,20 +67,25 @@ function Prices({ listing, presented }: Pick<PriceReviewNoteProps, "listing" | "
   );
 }
 
-function Reading({ listing, market, today, onEdit }: Omit<PriceReviewNoteProps, "onPatch" | "presented">) {
-  const { staleAfterDays } = settingsOf(useAgency().opportunitySettings);
-  const review = priceReview(listing, market.typical, today, staleAfterDays);
+interface ReadingProps extends Omit<PriceReviewNoteProps, "presented" | "today"> {
+  review: PriceReview;
+  /** The price review as a step, while it is due. */
+  step: ListingAction | undefined;
+}
+
+function Reading({ listing, market, review, step, onPatch, onEdit }: ReadingProps) {
   if (review.status === "not_active") return <p style={BODY}>The comparison starts once the listing is active.</p>;
-  if (review.status === "review") {
+  if (step !== undefined) {
     return (
-      <Notice tone="warning" title="Review price">
-        <p>{review.typical === null ? `${daysText(review.days)} on market. The local typical figure is not known.` : sentence(review.days, review.typical)} {review.isPastTypical ? "It has been listed longer than is typical here" : `It has been listed for ${daysText(staleAfterDays)} or more`}, so the list price is worth going over with your client.</p>
+      <Notice tone="warning" title={step.title} actions={<StepTask action={step} listing={listing} onPatch={onPatch} />}>
+        <p>{step.reason}</p>
         <p className="mt-2">{NATIONAL_NOTE}</p>
       </Notice>
     );
   }
-  if (review.status === "ok") return <p style={BODY}>{sentence(review.days, review.typical)} That is within the typical time.</p>;
+  if (review.status === "ok") return <p style={BODY}>{typicalText(review.days, review.typical)} That is within the typical time.</p>;
   if (review.days !== null && market.isLoading) return <p role="status" style={BODY}>Loading the local typical days on market.</p>;
+  if (review.status !== "missing") return null;
   const isUnread = review.days !== null && review.typical === null && market.hasFailed;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -92,6 +99,10 @@ export default function PriceReviewNote({ listing, market, presented, today, onP
   const { typical } = market;
   const isActive = listing.stage === "active";
   const days = isActive ? daysOnMarket(listing, today) : null;
+  const { staleAfterDays, quietAfterDays } = settingsOf(useAgency().opportunitySettings);
+  const { competing } = useListingRivals(listing, today);
+  const review = priceReview(listing, typical, today, staleAfterDays);
+  const steps = listingActions({ listing, review, staleAfterDays, competing, quietAfterDays, today });
   return (
     <Card title="Price review" titleId="price-review-title" description="Days on market against the local typical figure, and the list price against your valuation.">
       <div className="flex flex-col gap-4">
@@ -101,7 +112,8 @@ export default function PriceReviewNote({ listing, market, presented, today, onP
             {typical !== null ? typical.days.toLocaleString("en-US") : market.isLoading ? "Loading" : "Not known"}
           </StatTile>
         </StatGrid>
-        <Reading listing={listing} market={market} today={today} onEdit={onEdit} />
+        <Reading listing={listing} market={market} review={review} step={steps.find(({ kind }) => kind === "price")} onPatch={onPatch} onEdit={onEdit} />
+        <ListingSteps steps={steps.filter(({ kind }) => kind !== "price")} listing={listing} onPatch={onPatch} />
         <Prices listing={listing} presented={presented} />
         <div className="no-print max-w-sm">
           <AmountField

@@ -15,6 +15,7 @@ import { SelectField, TextField } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";
 import { formatCurrency, formatSignedCurrency } from "../ui";
+import { FairHousingNote } from "./ClientText";
 
 const ADJUSTMENT_RULE: AmountRule = { ...PRICE_RULE, message: "Enter an amount in dollars, such as 5,000." };
 const EXCEPTION_RULE: AmountRule = { ...PRICE_RULE, min: 0, message: "Enter an amount in dollars, or 0." };
@@ -55,6 +56,7 @@ export default function AdjustmentForm({ adjustment, priceWithoutIt, onSave, onC
         <SelectField label="Direction" value={direction} onChange={setDirection} error={hasTried ? directionError : undefined} options={DIRECTIONS} emptyLabel="Choose one" hint="Add where this home lacks something the property has." />
         <TextField label="Amount ($)" value={amount} onChange={setAmount} error={hasTried ? amountError : undefined} inputMode="decimal" />
       </div>
+      <FairHousingNote />
     </StepForm>
   );
 }
@@ -86,6 +88,7 @@ export function ExceptionForm({ adjustment, due, priceWithoutIt, onSave, onClose
         <SelectField label="Direction" value={direction} onChange={(next) => setDirection(next || direction)} options={DIRECTIONS} />
         <TextField label="Amount ($)" value={amount} onChange={setAmount} error={hasTried ? amountError : undefined} inputMode="decimal" hint="Enter 0 for no adjustment." />
       </div>
+      <FairHousingNote />
     </StepForm>
   );
 }

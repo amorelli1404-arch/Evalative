@@ -11,16 +11,18 @@
 import { useId, useState } from "react";
 import { PRICE_OPTIONS, PRICE_OPTION_KEYS } from "../../../lib/listings";
 import { comparePrice, type PriceAgainstComparables } from "../../../lib/pricingStrategy";
-import type { Valuation, ValuationStep } from "../../../lib/valuations";
-import { asPricingComparables, placeInRange, usedSales, valueRange, type ValueRange } from "../../../lib/valuationRange";
+import { MAX_PRICE_NOTE_LENGTH, type Valuation, type ValuationStep } from "../../../lib/valuations";
+import { asPricingComparables, placeInRange, usedAsking, usedSales, valueRange, type ValueRange } from "../../../lib/valuationRange";
 import { Card } from "../cards";
 import { AmountField, PRICE_RULE } from "../listings/fields";
 import { percentAgainst } from "../listings/listingText";
 import { isOutOfOrder } from "../listings/PricingStrategy";
 import { COLORS, TYPE } from "../theme";
 import { SourceNote, formatCurrency } from "../ui";
+import ClientText from "./ClientText";
 import RangeChart from "./RangeChart";
 import { NoRange } from "./RangeStep";
+import StartPrices from "./StartPrices";
 import type { PatchValuation } from "./useValuationDesk";
 
 const BODY = { ...TYPE.body, color: COLORS.ink } as const;
@@ -39,6 +41,13 @@ function Against({ price, range, result }: { price: number; range: ValueRange; r
       )}
     </ul>
   );
+}
+
+/** How many of the homes for sale in the valuation ask less. The number alone: what it does to a sale is not said. */
+function AskingLess({ price, homes }: { price: number; homes: ReturnType<typeof asPricingComparables> }) {
+  const result = comparePrice(price, null, homes);
+  if (result === null) return null;
+  return <p style={BODY}>{result.belowCount} of {result.count} {result.count === 1 ? "home" : "homes"} for sale in this valuation {result.belowCount === 1 ? "asks" : "ask"} less.</p>;
 }
 
 /** Which price the agent recommends. Nothing is chosen for them. */
@@ -73,12 +82,14 @@ export default function PricesStep({ valuation, onPatch, onOpen }: { valuation: 
   const found = valueRange(valuation);
   const range = found.status === "ok" ? found.range : null;
   const sales = asPricingComparables(usedSales(valuation));
+  const asking = asPricingComparables(usedAsking(valuation));
   const rows = PRICE_OPTION_KEYS.flatMap((key) => { const price = prices[key]; return price === null ? [] : [{ id: key, label: PRICE_OPTIONS[key], value: price }]; });
   return (
     <div className="flex flex-col gap-5">
       {range === null && <NoRange valuation={valuation} onOpen={onOpen} />}
       <Card title="Three list prices" titleId="three-prices-title" description="You choose all three. Each is set beside the sales at their adjusted prices.">
         <div className="flex flex-col gap-4">
+          {range !== null && <StartPrices valuation={valuation} range={range} onPatch={onPatch} />}
           <div className="grid gap-4 md:grid-cols-3">
             {PRICE_OPTION_KEYS.map((key) => {
               const price = prices[key];
@@ -86,10 +97,18 @@ export default function PricesStep({ valuation, onPatch, onOpen }: { valuation: 
                 <div key={key} className="min-w-0 flex flex-col gap-3 p-4" style={{ backgroundColor: COLORS.inset, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)" }}>
                   <AmountField label={`${PRICE_OPTIONS[key]} ($)`} value={price} rule={PRICE_RULE} onCommit={(next) => onPatch((current) => ({ prices: { ...current.prices, [key]: next } }), `${PRICE_OPTIONS[key]} saved.`)} />
                   {price === null ? <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>No price entered.</p> : range !== null && <Against price={price} range={range} result={comparePrice(price, property.sqft, sales)} />}
+                  {price !== null && <AskingLess price={price} homes={asking} />}
+                  {price !== null && (
+                    <ClientText
+                      label={`Why the ${PRICE_OPTIONS[key].toLowerCase()}? (optional)`} value={valuation.priceNotes?.[key] ?? ""} maxLength={MAX_PRICE_NOTE_LENGTH} rows={3} isOneLine
+                      onSave={(note) => onPatch((current) => ({ priceNotes: { ...current.priceNotes, [key]: note } }), note === "" ? "Reason taken out." : `Reason for the ${PRICE_OPTIONS[key].toLowerCase()} saved.`)}
+                    />
+                  )}
                 </div>
               );
             })}
           </div>
+          {rows.length > 0 && <p className="max-w-3xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Your reasons are printed in the presentation.{asking.length === 0 && " No homes for sale are in this valuation. Add some in the comparables step to see how many ask less."}</p>}
           {isOutOfOrder(prices) && <p role="status" style={{ ...TYPE.body, color: COLORS.ochre }}>The prices are not in order from lower to higher. Check them.</p>}
         </div>
       </Card>

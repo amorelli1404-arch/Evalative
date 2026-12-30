@@ -21,6 +21,7 @@
 import { MAX_FEATURES, parseRates, withRates, type AdjustmentRates } from "./adjustmentRates";
 import { MAX_KEPT } from "./keptLimit";
 import { NO_PRICES, PRICE_OPTION_KEYS, amount, asRecord, asText, costAndCompFigures, isDay, price, tidy, type PriceOption } from "./listings";
+import { readPropertyType, type PropertyType } from "./propertyTypes";
 import { EMPTY_COSTS, MAX_COMMISSION_PERCENT, MAX_COST, type NetSheetCosts } from "./netSheet";
 
 export const MAX_VALUATIONS = MAX_KEPT;
@@ -35,6 +36,8 @@ export const MAX_SOURCE_LENGTH = 80;
 export const MAX_AGENT_LENGTH = 80;
 export const MAX_NEXT_STEPS = 8;
 export const MAX_NEXT_STEP_LENGTH = 140;
+export const MAX_OPENING_LENGTH = 600;
+export const MAX_PRICE_NOTE_LENGTH = 200;
 
 /** What a new presentation ends with, until the agent writes their own. */
 export const DEFAULT_NEXT_STEPS: readonly string[] = [
@@ -71,6 +74,8 @@ export interface ValuationProperty {
   bedrooms: number | null;
   bathrooms: number | null;
   yearBuilt: number | null;
+  /** Left out while nobody gave it. */
+  propertyType?: PropertyType;
 }
 
 /** Dollars added to or taken off a comparable's price, and why. Never without a reason, and zero only as an exception to a rate. */
@@ -98,6 +103,8 @@ export interface ValuationComparable {
   bedrooms: number | null;
   bathrooms: number | null;
   distanceMiles: number | null;
+  /** Left out when it is not known. */
+  propertyType?: PropertyType;
   /** Where the agent has it from, for example the name of their MLS. */
   source: string;
   isIncluded: boolean;
@@ -130,7 +137,13 @@ export interface ValuationContent extends ValuationDetails {
   nextSteps: string[];
   /** The agent's own rates, applied to every sale. Left out when there are none. */
   rates?: AdjustmentRates;
+  /** How the presentation opens, in the agent's words. Left out while there is none. */
+  opening?: string;
+  /** Why each list price, in the agent's words. */
+  priceNotes?: PriceNotes;
 }
+
+export type PriceNotes = Partial<Record<PriceOption, string>>;
 
 /** The day the agent approved it, YYYY-MM-DD, and what they approved. */
 export interface Approval {
@@ -149,6 +162,8 @@ export interface Valuation extends ValuationContent {
   approvedOn: string | null;
   /** The versions approved before that one, the newest first. Left out when there are none. */
   earlierApprovals?: Approval[];
+  /** The day it was approved for the first time, for the home and client it is approved for now. Kept since 2026-12-30; for older ones see firstApproval. */
+  firstApprovedOn?: string;
   addedAt: string;
   updatedAt: string;
 }
@@ -167,10 +182,10 @@ export function addValuation(list: readonly Valuation[], details: ValuationDetai
   return added === null || list.length >= MAX_VALUATIONS ? [...list] : [...list, added];
 }
 
-export type ValuationChange = Partial<Omit<Valuation, "id" | "addedAt" | "updatedAt" | "approval" | "approvedOn" | "furthestStep" | "earlierApprovals">>;
+export type ValuationChange = Partial<Omit<Valuation, "id" | "addedAt" | "updatedAt" | "approval" | "approvedOn" | "furthestStep" | "earlierApprovals" | "firstApprovedOn">>;
 
-const contentOf = ({ property, propertyId, clientId, agent, hasDataRights, comparables, prices, recommended, costs, nextSteps, rates }: ValuationContent): ValuationContent =>
-  ({ property, propertyId, clientId, agent, hasDataRights, comparables, prices, recommended, costs, nextSteps, ...(rates !== undefined && { rates }) });
+const contentOf = ({ property, propertyId, clientId, agent, hasDataRights, comparables, prices, recommended, costs, nextSteps, rates, opening, priceNotes }: ValuationContent): ValuationContent =>
+  ({ property, propertyId, clientId, agent, hasDataRights, comparables, prices, recommended, costs, nextSteps, ...(rates !== undefined && { rates }), ...(opening !== undefined && { opening }), ...(priceNotes !== undefined && { priceNotes }) });
 
 /** Both were read by parseContent, which writes the fields in one order, so equal contents have equal text. */
 export const isSameContent = (a: ValuationContent, b: ValuationContent): boolean => JSON.stringify(contentOf(a)) === JSON.stringify(contentOf(b));
@@ -195,7 +210,7 @@ export const homeFigures = ({ prices, costs, comparables, rates }: ValuationCont
 
 /** The change that takes all of those away, for a valuation that turns to another home. The right to use data is confirmed again with new homes. */
 export const withoutHomeFigures = ({ costs }: Pick<ValuationContent, "costs">): ValuationChange =>
-  ({ hasDataRights: false, comparables: [], rates: undefined, prices: NO_PRICES, recommended: null, costs: { ...EMPTY_COSTS, commissionPercent: costs.commissionPercent } });
+  ({ hasDataRights: false, comparables: [], rates: undefined, opening: undefined, priceNotes: undefined, prices: NO_PRICES, recommended: null, costs: { ...EMPTY_COSTS, commissionPercent: costs.commissionPercent } });
 
 /** Older versions are kept as far as they fit: a record on the server may have 400,000 bytes, the valuation itself included. */
 const MAX_EARLIER = 5;
@@ -211,13 +226,23 @@ function versionsBefore({ approval, earlierApprovals = [], ...valuation }: Valua
   return keptVersions(isSameContent(approval.content, valuation) ? earlierApprovals : [approval, ...earlierApprovals]);
 }
 
+/** One record can turn to another home or client. A saved property stays itself when its address is corrected, and a client who is only named now is nobody else. */
+const isSameWork = (a: ValuationContent, b: ValuationContent): boolean =>
+  ((a.propertyId !== null && a.propertyId === b.propertyId) || addressKey(a.property.address) === addressKey(b.property.address))
+  && (a.clientId === null || b.clientId === null || a.clientId === b.clientId);
+
+/** The first day a client could have been shown what was approved last, as far as the versions that are kept go back. One about another home does not count. Null before any approval. */
+export const firstApproval = ({ firstApprovedOn, approval, earlierApprovals = [] }: Pick<Valuation, "firstApprovedOn" | "approval" | "earlierApprovals">): string | null =>
+  firstApprovedOn ?? (approval === null ? null : [approval, ...earlierApprovals.filter(({ content }) => isSameWork(content, approval.content))].map(({ on }) => on).sort()[0]);
+
 /** `today` is the agent's own day. Call approvalGaps (lib/valuationRange.ts) first. */
 export const approveValuation = (list: readonly Valuation[], id: string, today: string, now: Date): Valuation[] =>
   list.map((valuation) => {
     if (valuation.id !== id) return valuation;
     const { earlierApprovals: _before, ...rest } = valuation;
     const earlier = versionsBefore(valuation);
-    return { ...rest, approval: { on: today, content: contentOf(valuation) }, approvedOn: today, updatedAt: now.toISOString(), ...(earlier.length > 0 && { earlierApprovals: earlier }) };
+    const first = valuation.approval !== null && isSameWork(valuation.approval.content, valuation) ? firstApproval(valuation) : null;
+    return { ...rest, approval: { on: today, content: contentOf(valuation) }, approvedOn: today, firstApprovedOn: first ?? today, updatedAt: now.toISOString(), ...(earlier.length > 0 && { earlierApprovals: earlier }) };
   });
 
 export const removeValuation = (list: readonly Valuation[], id: string): Valuation[] => list.filter((valuation) => valuation.id !== id);
@@ -280,6 +305,7 @@ function parseComparable(raw: unknown): ValuationComparable | null {
   if (id === null || address === "" || paid === null) return null;
   const kind = r.kind === "sold" ? "sold" : "asking";
   const isIncluded = r.isIncluded !== false;
+  const propertyType = readPropertyType(asText(r.propertyType));
   return {
     id, address, kind, price: paid,
     soldOn: kind === "sold" && isDay(r.soldOn) ? r.soldOn : null,
@@ -287,6 +313,7 @@ function parseComparable(raw: unknown): ValuationComparable | null {
     bedrooms: amount(r.bedrooms, MAX_ROOMS),
     bathrooms: amount(r.bathrooms, MAX_ROOMS),
     distanceMiles: amount(r.distanceMiles, MAX_DISTANCE_MILES),
+    ...(propertyType !== null && { propertyType }),
     source: tidy(asText(r.source), MAX_SOURCE_LENGTH),
     isIncluded,
     leftOutReason: isIncluded ? "" : tidy(asText(r.leftOutReason), MAX_REASON_LENGTH),
@@ -296,6 +323,7 @@ function parseComparable(raw: unknown): ValuationComparable | null {
 
 function parseProperty(raw: unknown): ValuationProperty {
   const r = asRecord(raw);
+  const propertyType = readPropertyType(asText(r.propertyType));
   return {
     address: tidy(asText(r.address), MAX_ADDRESS_LENGTH),
     locality: tidy(asText(r.locality), MAX_LOCALITY_LENGTH),
@@ -303,6 +331,7 @@ function parseProperty(raw: unknown): ValuationProperty {
     bedrooms: amount(r.bedrooms, MAX_ROOMS),
     bathrooms: amount(r.bathrooms, MAX_ROOMS),
     yearBuilt: amount(r.yearBuilt, LAST_YEAR_BUILT, FIRST_YEAR_BUILT),
+    ...(propertyType !== null && { propertyType }),
   };
 }
 
@@ -320,6 +349,10 @@ function parseContent(raw: unknown, missingSteps: readonly string[]): ValuationC
   const costs = asRecord(r.costs);
   const kept = { low: price(prices.low), middle: price(prices.middle), high: price(prices.high) };
   const rates = parseRates(r.rates);
+  const opening = asText(r.opening).trim().slice(0, MAX_OPENING_LENGTH);
+  const notes = asRecord(r.priceNotes);
+  // A reason for a price that is gone goes with it.
+  const priceNotes: PriceNotes = Object.fromEntries(PRICE_OPTION_KEYS.map((key) => [key, tidy(asText(notes[key]), MAX_PRICE_NOTE_LENGTH)] as const).filter(([key, note]) => note !== "" && kept[key] !== null));
   return {
     property,
     propertyId: idOf(r.propertyId),
@@ -338,6 +371,8 @@ function parseContent(raw: unknown, missingSteps: readonly string[]): ValuationC
     },
     nextSteps: Array.isArray(r.nextSteps) ? tidySteps(r.nextSteps) : [...missingSteps],
     ...(rates !== undefined && { rates }),
+    ...(opening !== "" && { opening }),
+    ...(Object.keys(priceNotes).length > 0 && { priceNotes }),
   };
 }
 
@@ -370,6 +405,7 @@ export function parseValuation(raw: unknown): Valuation | null {
     furthestStep: isStep(r.furthestStep) ? r.furthestStep : step,
     approval,
     approvedOn: approval !== null && isSameContent(approval.content, content) ? approval.on : null,
+    ...(approval !== null && isDay(r.firstApprovedOn) && { firstApprovedOn: r.firstApprovedOn }),
     addedAt: time(r.addedAt),
     updatedAt: time(r.updatedAt),
     ...(earlier.length > 0 && { earlierApprovals: earlier }),
