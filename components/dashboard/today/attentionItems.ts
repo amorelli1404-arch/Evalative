@@ -10,9 +10,10 @@
  */
 
 import type { Client, ClientRow } from "../../../lib/clients";
+import { daysText } from "../../../lib/daysText";
 import { dueState, type DueState, type FollowUp } from "../../../lib/followUps";
 import { isOpenListing, priceReview, type Listing, type TypicalDays } from "../../../lib/listings";
-import { valuationForListing } from "../../../lib/presentedValuation";
+import { valuationForListing, valuationsByProperty } from "../../../lib/presentedValuation";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import type { Valuation } from "../../../lib/valuations";
 
@@ -67,24 +68,9 @@ export interface AttentionList {
 
 export const isDue = (due: DueState | null): due is DueState => due !== null && due.tone !== "later";
 
-const dayCount = (days: number): string => `${days.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${days === 1 ? "day" : "days"}`;
 const present = (parts: readonly (string | null | undefined)[]): string[] => parts.filter((part): part is string => Boolean(part));
 
 const namesOf = (clients: readonly Client[]): ReadonlyMap<string | null, string> => new Map(clients.map(({ id, name }) => [id, name]));
-
-/** The valuations that can be about each property: as they are now, or as they were approved. */
-function valuationsByProperty(valuations: readonly Valuation[]): ReadonlyMap<string | null, Valuation[]> {
-  const byProperty = new Map<string | null, Valuation[]>();
-  valuations.forEach((valuation) => {
-    new Set([valuation.propertyId, valuation.approval?.content.propertyId ?? valuation.propertyId]).forEach((id) => {
-      // Added to in place: a copy for each of thousands without a property would take long.
-      const known = byProperty.get(id);
-      if (known === undefined) byProperty.set(id, [valuation]);
-      else known.push(valuation);
-    });
-  });
-  return byProperty;
-}
 
 /** Clients' next steps, the listings' tasks and the agent's own follow-ups together, the one due longest first: all that has a date. */
 export function dueItems({ rows, listings, clients, followUps, recordOf, today }: AttentionInput): AttentionItem[] {
@@ -127,8 +113,8 @@ export function attentionList(input: AttentionInput): AttentionList {
 
   const toReview = reviews.flatMap(({ listing, review }): AttentionItem[] => (review.status !== "review" ? [] : [{
     kind: "listing", id: listing.id, label: "Listing to review", title: titleOf(listing),
-    details: [clientOf(listing), `On the market ${dayCount(review.days)}. ${review.typical === null ? "The local typical is not known." : `Local typical: ${dayCount(review.typical.days)} (${review.typical.basis}).`}`],
-    flag: review.isPastTypical ? "Past the local typical" : `${dayCount(staleAfterDays)} or more`, tone: "warning",
+    details: [clientOf(listing), `On the market ${daysText(review.days)}. ${review.typical === null ? "The local typical is not known." : `Local typical: ${daysText(review.typical.days)} (${review.typical.basis}).`}`],
+    flag: review.isPastTypical ? "Past the local typical" : `${daysText(staleAfterDays)} or more`, tone: "warning",
   }]));
   // A valued property is presented from its valuation, so that says how far the presentation is.
   const reports = listings.filter(isOpenListing).flatMap((listing): AttentionItem[] => {

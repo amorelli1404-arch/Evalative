@@ -24,7 +24,7 @@ import { changesTo, reportsFrom } from "../monthlyReport/homeRecords";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { settleValuation } from "./settleValuation";
 import {
-  asRead, isMonthlyHome, isRecordOf, mapRecordKey, monthlyHomeRecord, partOfMapKey, sharedValueOf, slotRecord, storageKeyOf,
+  asRead, isKeptByItself, isMonthlyHome, isRecordOf, mapRecordKey, monthlyHomeRecord, partOfMapKey, sharedValueOf, slotRecord, storageKeyOf,
   type ListValue, type MapValue, type RecordKind, type RecordName,
 } from "./sharedKeys";
 
@@ -137,6 +137,8 @@ const isCut = (data: RecordData, read: RecordData): boolean =>
 export class SharedSession {
   private readonly options: SharedSessionOptions;
   private readonly entries = new Map<string, Entry>();
+  /** Which of them are not saved as they are, in the order they were changed: asked for at every look, among tens of thousands. */
+  private readonly unsaved = new Set<string>();
   private readonly texts = new Map<string, string | null>();
   private readonly fixed = new Map<string, string>();
   private readonly listeners = new Set<() => void>();
@@ -251,14 +253,14 @@ export class SharedSession {
 
   /** After open(): what the session before this one had not sent yet. A change to something the person no longer sees is let go, and said. */
   takeOver(before: SharedSession): void {
-    const unsent = Array.from(before.entries.values()).filter(isDirty);
+    const unsent = before.unsavedEntries();
     const isGone = (entry: Entry) => entry.saved !== null && !this.entries.has(entryId(entry));
     unsent.filter((entry) => !isGone(entry)).forEach((entry) => {
       const now = this.entries.get(entryId(entry));
       if (now === undefined) this.put(entry, entry.data);
       // Nobody changed it meanwhile, so there is nothing to put together.
-      else if (now.version === entry.version) this.entries.set(entryId(entry), { ...entry, person: now.person, refused: null });
-      else this.entries.set(entryId(entry), this.combine(entry, now));
+      else if (now.version === entry.version) this.keep({ ...entry, person: now.person, refused: null });
+      else this.keep(this.combine(entry, now));
     });
     if (unsent.some(isGone)) this.setStatus({ ...this.status, clash: WITH_A_COLLEAGUE });
     this.texts.clear();
@@ -319,9 +321,23 @@ export class SharedSession {
     this.isClosed = true;
     this.stopTimer();
     this.entries.clear();
+    this.unsaved.clear();
     this.texts.clear();
     this.fixed.clear();
     this.setStatus({ ...ALL_SAVED, isEnded: true });
+  }
+
+  // ---------------------------------------------------------------- the records
+  /** The only way a record gets in, so what is not saved is always known. */
+  private keep(entry: Entry): void {
+    const id = entryId(entry);
+    this.entries.set(id, entry);
+    if (isDirty(entry)) this.unsaved.add(id);
+    else this.unsaved.delete(id);
+  }
+
+  private unsavedEntries(): Entry[] {
+    return Array.from(this.unsaved).flatMap((id) => this.entries.get(id) ?? []);
   }
 
   // ------------------------------------------------------- stored values as text
@@ -386,10 +402,9 @@ export class SharedSession {
   }
 
   private put(record: RecordName, data: RecordData | null): void {
-    const id = entryId(record);
-    const entry = this.entries.get(id) ?? emptyEntry(record);
+    const entry = this.entries.get(entryId(record)) ?? emptyEntry(record);
     if (canonical(entry.data) === canonical(data)) return;
-    this.entries.set(id, { ...entry, data, refused: null });
+    this.keep({ ...entry, data, refused: null });
   }
 
   // --------------------------------------------------------------- the server
@@ -421,10 +436,11 @@ export class SharedSession {
     throw new Error("What this person can see kept changing.");
   }
 
+  /** What somebody did goes before what the dashboard keeps by itself, and otherwise in the order it was done. */
   private nextBatch(): Entry[] {
     let size = 0;
-    return Array.from(this.entries.values())
-      .filter((entry) => entry.refused === null && isDirty(entry))
+    const waiting = this.unsavedEntries().filter((entry) => entry.refused === null);
+    return [...waiting.filter((entry) => !isKeptByItself(entry)), ...waiting.filter(isKeptByItself)]
       .slice(0, MAX_BATCH)
       .filter((entry, index) => {
         size += canonical(entry.data).length;
@@ -442,11 +458,11 @@ export class SharedSession {
         const entry = this.entries.get(entryId(sent)) ?? sent;
         if (result?.current) return this.adopt(result.current);
         if (typeof result?.version === "number") {
-          this.entries.set(entryId(sent), { ...entry, saved: sent.data, version: result.version });
+          this.keep({ ...entry, saved: sent.data, version: result.version });
           this.setPerson(sent, result.assigned_to);
         } else {
           // Changed again meanwhile: the newer one is tried in its own right.
-          if (canonical(entry.data) === canonical(sent.data)) this.entries.set(entryId(sent), { ...entry, refused: result?.refused ?? "It was not accepted." });
+          if (canonical(entry.data) === canonical(sent.data)) this.keep({ ...entry, refused: result?.refused ?? "It was not accepted." });
           this.setStatus({ ...this.status, refused: result?.refused ?? "It was not accepted." });
         }
         return [];
@@ -462,8 +478,7 @@ export class SharedSession {
   /** Takes in a record from the server. Answers its name when what is shown here changed. */
   private adopt(remote: RecordState): string[] {
     const record: RecordName = { kind: remote.kind, key: remote.key };
-    const id = entryId(record);
-    const entry = this.entries.get(id) ?? emptyEntry(record);
+    const entry = this.entries.get(entryId(record)) ?? emptyEntry(record);
     if (entry.version !== null && remote.version < entry.version) return [];
     // Work can go to somebody else without a change to what is in it.
     if (remote.version === entry.version) {
@@ -471,7 +486,7 @@ export class SharedSession {
       return [];
     }
     const next = this.combine(entry, { data: remote.data, version: remote.version, person: entry.person });
-    this.entries.set(id, next);
+    this.keep(next);
     this.setPerson(record, remote.assigned_to);
     return canonical(next.data) === canonical(entry.data) ? [] : [storageKeyOf(record, this.options.accountId)];
   }
@@ -479,7 +494,7 @@ export class SharedSession {
   private setPerson(record: RecordName, person: string | null | undefined): void {
     const entry = this.entries.get(entryId(record));
     if (entry === undefined || person === undefined || entry.person === person) return;
-    this.entries.set(entryId(record), { ...entry, person });
+    this.keep({ ...entry, person });
     this.peopleVersion += 1;
     this.listeners.forEach((listener) => listener());
   }
@@ -518,10 +533,9 @@ export class SharedSession {
   // ------------------------------------------------------------- status and time
   private refreshStatus(): void {
     if (this.status.isEnded) return;
-    const dirty = Array.from(this.entries.values()).filter(isDirty);
     // What was refused and has been put right since is no longer worth a warning.
-    const refused = dirty.some((entry) => entry.refused !== null) ? this.status.refused : null;
-    this.setStatus({ ...this.status, unsaved: dirty.length, refused });
+    const refused = this.status.refused !== null && this.unsavedEntries().some((entry) => entry.refused !== null) ? this.status.refused : null;
+    this.setStatus({ ...this.status, unsaved: this.unsaved.size, refused });
   }
 
   private setStatus(next: SyncStatus): void {

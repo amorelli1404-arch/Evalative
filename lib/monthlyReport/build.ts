@@ -13,7 +13,6 @@ import type { MarketIntelligence, PropertyMarketData, ValuationReport } from "..
 import { readAssumptions, type AssumptionLimits } from "../assumptionStorage";
 import { rowsFromComparableSales } from "../comparableRows";
 import { toConfidenceFraction } from "../confidenceScale";
-import { readLocalProperties } from "../localPortfolio";
 import { cleanSeries } from "../marketHistory";
 import { isFigureEntered, type StartingFigure } from "../enteredFigures";
 import { DEFAULT_ASSUMPTIONS, calculateFinancing, toFinancingInputs, type PropertyAssumptions } from "../premiumTypes";
@@ -38,13 +37,15 @@ export interface BuildContext {
   store: MonthlyStore;
   connected: ConnectedFacts | null;
   limits?: AssumptionLimits;
+  /** The saved figures of each typed-in home, by id. */
+  ownAssumptions: ReadonlyMap<string, PropertyAssumptions>;
 }
 
 
 /** The property's saved figures; null when it has none of its own. */
-function savedAssumptions(record: PropertyRecord, { store, limits }: BuildContext): PropertyAssumptions | null {
+function savedAssumptions(record: PropertyRecord, { store, limits, ownAssumptions }: BuildContext): PropertyAssumptions | null {
   if (record.status !== "own") return readAssumptions(store, record.id, { limits });
-  return readLocalProperties(store, { limits }).find((property) => property.id === record.id)?.assumptions ?? null;
+  return ownAssumptions.get(record.id) ?? null;
 }
 
 function startingFigures(price: number | null, rent: number | null, confirmed?: PropertyRecord["confirmed"]): StartingFigure[] {

@@ -7,6 +7,8 @@
  * they are picked from under their team, and long lists of them are searched.
  */
 
+import { groupBy } from "../groupBy";
+
 interface Named {
   name: string | null;
   email: string;
@@ -28,8 +30,7 @@ const plain = (name: string): string => name.trim().toLowerCase();
 /** Every name that more than one person has, once each, as the first of them writes it. */
 export function sharedNames(team: readonly Named[]): string[] {
   const names = team.flatMap(({ name }) => (name === null || name.trim() === "" ? [] : [name.trim()]));
-  const isFirst = (name: string, index: number) => names.findIndex((other) => plain(other) === plain(name)) === index;
-  return names.filter((name, index) => isFirst(name, index) && names.filter((other) => plain(other) === plain(name)).length > 1);
+  return Array.from(groupBy(names, (name) => [plain(name)]).values()).filter((same) => same.length > 1).map(([first]) => first);
 }
 
 /** Their name, with the email address where somebody else has the same one. */
@@ -46,7 +47,8 @@ export interface PersonOption {
 }
 
 const NO_TEAM_LABEL = "No team";
-const inOrder = (a: PersonOption, b: PersonOption): number => a.label.localeCompare(b.label, "en-US", { sensitivity: "base" });
+const NAME_ORDER = new Intl.Collator("en-US", { sensitivity: "base" });
+const inOrder = (a: PersonOption, b: PersonOption): number => NAME_ORDER.compare(a.label, b.label);
 
 /**
  * People for a choice, by name: oneself first, then each team with its people,

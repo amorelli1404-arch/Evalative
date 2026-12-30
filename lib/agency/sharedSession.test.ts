@@ -5,7 +5,7 @@ import { EMPTY_CLIENT, addClient, clientsKey, parseClients } from "../clients";
 import { FOLLOW_UPS_KEY } from "../followUps";
 import { parseMonthlyReports, removeHomeFromMonthlyReports } from "../monthlyReport/store";
 import { homeSchema } from "../monthlyReport/types";
-import { MONTHLY_REPORTS_KEY } from "../personalSlots";
+import { MONTHLY_REPORTS_KEY, enteredValueLogKey } from "../personalSlots";
 import { arrivalOf, hasOtherAccount, inBatches, readBrowserWork, receiptOf, removableKeys, withOwnHomes } from "./browserImport";
 import { sampleAgency } from "../sampleAgency";
 import { parseValuations } from "../valuations";
@@ -120,6 +120,19 @@ describe("the agency's shared records", () => {
     await vi.advanceTimersByTimeAsync(3_100);
     expect(ann.session.getStatus()).toMatchObject({ unsaved: 0, problem: null });
     expect(server.records.size).toBe(1);
+  });
+
+  test("what somebody did is sent before the prices the dashboard notes by itself, however many there are", async () => {
+    const server = fakeServer();
+    const ann = await openFor("ann", server.api);
+    const sent = vi.spyOn(server.api, "saveRecords");
+    for (let home = 0; home < 450; home += 1) ann.session.setItem(enteredValueLogKey(`local-${home}`), "[]");
+    ann.write(added(ann.read(), "Rivera", "one"));
+    expect(ann.session.getStatus().unsaved).toBe(451);
+    await ann.session.sync();
+    expect(sent.mock.calls.map(([, changes]) => changes.length)).toEqual([200, 200, 51]);
+    expect(sent.mock.calls[0][1][0]).toMatchObject({ kind: "client", key: "one" });
+    expect([ann.session.getStatus().unsaved, server.records.size]).toEqual([0, 451]);
   });
 
   test("a client a colleague removed can be put back, and everybody sees them again", async () => {

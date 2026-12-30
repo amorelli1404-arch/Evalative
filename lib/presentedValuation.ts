@@ -6,6 +6,7 @@
  * then out of date and says so. Before the first approval it is a draft.
  */
 
+import { groupBy } from "./groupBy";
 import type { Listing } from "./listings";
 import { valueRange } from "./valuationRange";
 import { sortValuations, type Valuation, type ValuationContent } from "./valuations";
@@ -52,6 +53,13 @@ export function valuationForListing(valuations: readonly Valuation[], listing: O
     .filter(({ content }) => fits(content, listing) && valueRange(content).status === "ok");
   return [...fitting].sort((a, b) => approvedDay(b).localeCompare(approvedDay(a)))[0] ?? null;
 }
+
+/**
+ * The valuations that can be about each property: as they are now, or as they
+ * were approved. For a list of listings, so each looks through its own only.
+ */
+export const valuationsByProperty = (valuations: readonly Valuation[]): ReadonlyMap<string | null, readonly Valuation[]> =>
+  groupBy(valuations, (valuation) => [valuation.propertyId, valuation.approval === null ? valuation.propertyId : valuation.approval.content.propertyId]);
 
 /** The valuation to open for a listing, also one that was only started. Null when the listing's client has none of this property yet. */
 export function valuationToOpen(valuations: readonly Valuation[], listing: OfListing): Valuation | null {

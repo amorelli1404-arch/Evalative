@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useState } from "react";
+import type { AgencyState } from "../../../lib/api/agency";
 import { whenServiceIsOn } from "../../../lib/api/config";
 import { MAX_PREFERRED_NAME, tidyText } from "../../../lib/profile";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
@@ -30,6 +31,7 @@ import Part from "./Part";
 import AgencyPart from "./agency/AgencyPart";
 import DeleteAgencyPart from "./agency/DeleteAgencyPart";
 import ImportPart from "./agency/ImportPart";
+import InvitedElsewhere from "./agency/InvitedElsewhere";
 import JoinAgencyPart from "./agency/JoinAgencyPart";
 import MyContactPart from "./agency/MyContactPart";
 import PlanPart from "./agency/PlanPart";
@@ -132,6 +134,9 @@ function DataPart() {
   );
 }
 
+/** Somebody an agency is waiting for. The link in the invitation's email leads here. */
+const isInvited = ({ agency, invitations_for_you: invitations }: AgencyState): boolean => agency === null && invitations.length > 0;
+
 /** The agency's own parts for somebody who works in one; otherwise the details kept here, and the way into an agency. */
 function AgencyParts({ savedIn, sayIn, onOpenReport }: { savedIn: (part: PartKey) => string | null; sayIn: (part: PartKey) => (text: string | null) => void; onOpenReport: () => void }) {
   const { state, problem, retry } = useAgencyAccount();
@@ -157,7 +162,7 @@ function AgencyParts({ savedIn, sayIn, onOpenReport }: { savedIn: (part: PartKey
   }
   return (
     <>
-      {state && <JoinAgencyPart state={state} />}
+      {state && !isInvited(state) && <JoinAgencyPart state={state} />}
       {problem && <ErrorState message="Whether you work in an agency's workspace could not be checked." onRetry={retry}>{problem} What you save now is kept in this browser.</ErrorState>}
       <Part title="Agency details on reports" description="Who your clients see as the author. A field left blank prints nothing." saved={savedIn("agency")}>
         <AgencyDetails onStatus={sayIn("agency")} />
@@ -170,6 +175,7 @@ function AgencyParts({ savedIn, sayIn, onOpenReport }: { savedIn: (part: PartKey
 
 export default function ProfileView({ onNavigate }: PanelProps) {
   const { isReady } = useProfile();
+  const { state } = useAgencyAccount();
   const [saved, setSaved] = useState<Saved | null>(null);
 
   if (!isReady) return <Skeleton label="Loading your settings" variant="rows" rows={4} />;
@@ -190,6 +196,9 @@ export default function ProfileView({ onNavigate }: PanelProps) {
 
       <div className="grid xl:grid-cols-3 items-start gap-4">
         <div className={`xl:col-span-2 min-w-0 ${SPACE.block}`}>
+          {/* First, because it is what they came for. */}
+          {state && isInvited(state) && <JoinAgencyPart state={state} />}
+          {state && <InvitedElsewhere state={state} />}
           <Part title="Agent" saved={savedIn("agent")}>
             <PhotoPart onStatus={sayIn("agent")} />
             <div className="max-w-md"><NameField onSaved={sayIn("agent")} /></div>

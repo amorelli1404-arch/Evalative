@@ -16,6 +16,7 @@
 import { localDay } from "./followUps";
 import { MAX_KEPT } from "./keptLimit";
 import { EMPTY_COSTS, MAX_COMMISSION_PERCENT, MAX_COST, type NetSheetCosts } from "./netSheet";
+import { remember } from "./remember";
 import { parsePriceHistory, withPrice, type PricePoint } from "./priceHistory";
 
 export const MAX_LISTINGS = MAX_KEPT;
@@ -108,7 +109,7 @@ const MAX_SQFT = 1_000_000;
 const MAX_DAYS = 10_000;
 
 export const tidy = (text: string, max: number): string => text.replace(/\s+/g, " ").trim().slice(0, max);
-const isRealDay = (day: string): boolean => { const at = new Date(`${day}T00:00:00Z`); return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(day); };
+const isRealDay = remember((day: string): boolean => { const at = new Date(`${day}T00:00:00Z`); return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(day); });
 /** A day that exists, as YYYY-MM-DD: February 30 is not one. */
 export const isDay = (value: unknown): value is string => typeof value === "string" && DAY.test(value) && isRealDay(value);
 const hasKey = <T extends object>(options: T, value: unknown): value is keyof T => typeof value === "string" && Object.prototype.hasOwnProperty.call(options, value);

@@ -8,6 +8,8 @@
  */
 
 import { z } from "zod";
+import { groupBy } from "../groupBy";
+import type { PersonToInvite } from "../agency/inviteList";
 import type { RecordData } from "../agency/merge";
 import type { RecordKind, RecordName } from "../agency/sharedKeys";
 import { deleteResource, request, type GetToken } from "./client";
@@ -41,7 +43,22 @@ const PersonSchema = z.object({
   is_manager: z.boolean().default(false),
 });
 
-const InvitationSchema = z.object({ id: z.string(), email: z.string(), created_at: z.string(), expires_at: z.string() });
+/** An open invitation. A service from before invitations were emailed sends only the first four. */
+const InvitationSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  created_at: z.string(),
+  expires_at: z.string(),
+  name: z.string().nullable().default(null),
+  /** The team they start in. */
+  team_id: z.string().nullable().default(null),
+  /** Null when no email was asked for: email was off, or it is from before there was one. */
+  email_status: z.enum(["waiting", "sent", "failed"]).nullable().default(null),
+  email_sent_at: z.string().nullable().default(null),
+  /** Why it failed. `too_many`: this address had several invitations lately, so nothing was sent. */
+  email_problem: z.enum(["refused", "too_many", "no_answer"]).nullable().default(null),
+  can_send_again: z.boolean().default(false),
+});
 
 /** The agency's subscription (core/agency_billing.py). Sent to an owner, and only where billing is switched on. */
 const BillingSchema = z.object({
@@ -71,6 +88,9 @@ export const AgencyStateSchema = z.object({
   /** Agents see only their own clients and work, managers their team's, owners everything. */
   is_private: z.boolean().default(false),
   invitations: z.array(InvitationSchema),
+  /** Whether this server emails invitations. Missing from one that knows neither the emails nor inviting many people at once. */
+  sends_invitations: z.boolean().optional(),
+  /** Also for somebody who works in an agency, who has to leave it before joining another. */
   invitations_for_you: z.array(z.object({ id: z.string(), agency_name: z.string() })),
   /** Null: as many people as they like. */
   seat_limit: z.number().nullable(),
@@ -140,6 +160,8 @@ const PrivacyPlanSchema = z.object({
   /** The address of each of those homes, by id. */
   addresses: z.record(z.string(), z.string()),
 });
+/** `already_here` and `already_invited` were left exactly as they are. */
+const InviteManySchema = z.object({ state: AgencyStateSchema, invited: z.number(), already_here: z.number(), already_invited: z.number() });
 const HomeInUseSchema = z.object({ is_in_use: z.boolean() });
 const MoveResultSchema = z.object({ moved: z.number() });
 const HomesResultSchema = z.object({ homes: z.number(), reports: z.number() });
@@ -157,6 +179,7 @@ export interface WorkItem {
   key: string;
 }
 export type AgencyInvitation = z.infer<typeof InvitationSchema>;
+export type InviteManyResult = z.infer<typeof InviteManySchema>;
 export type AgencyBilling = z.infer<typeof BillingSchema>;
 export type RecordState = z.infer<typeof RecordStateSchema>;
 export type RecordPage = z.infer<typeof RecordPageSchema>;
@@ -176,6 +199,13 @@ export interface NewRecord extends RecordName {
   data: RecordData;
 }
 
+/** The host refuses a request over 4.5 MB: more choices than this go by person and kind, which takes a third of the room. An API from before there were groups takes no more than this either. */
+const MOST_ONE_BY_ONE = 25_000;
+type WorkChoice = WorkItem & { person_id: string | null };
+const inGroups = (choices: readonly WorkChoice[]) =>
+  Array.from(groupBy(choices, ({ kind, person_id: personId }) => [`${kind} ${personId}`]).values())
+    .map((same) => ({ kind: same[0].kind, person_id: same[0].person_id, keys: same.map(({ key }) => key) }));
+
 const send = (method: string, body?: unknown): RequestInit => ({ method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 export function agencyApi(getToken: GetToken) {
@@ -186,7 +216,13 @@ export function agencyApi(getToken: GetToken) {
     create: (details: AgencyChange) => change("/agency", "POST", details),
     update: (details: AgencyChange) => change("/agency", "PATCH", details),
     updateMe: (details: PersonChange) => change("/agency/me", "PATCH", details),
-    invite: (email: string) => change("/agency/invitations", "POST", { email }),
+    /** Owners only, like the next three. */
+    invite: (email: string, teamId: string | null = null) => change("/agency/invitations", "POST", { email, ...(teamId !== null && { team_id: teamId }) }),
+    /** Up to 500 at once: all of them are saved, or none. `team` is a team's name, and with `addTeams` one that is new is added. */
+    inviteMany: (agencyId: string, people: readonly PersonToInvite[], addTeams: boolean): Promise<InviteManyResult> =>
+      request<InviteManyResult>(getToken, "/agency/invitations/many", InviteManySchema, send("POST", { agency_id: agencyId, people, add_teams: addTeams })),
+    /** Emails one open invitation again. */
+    sendInvitationAgain: (invitationId: string) => change(`/agency/invitations/${one(invitationId)}/send`, "POST"),
     withdraw: (invitationId: string) => change(`/agency/invitations/${one(invitationId)}`, "DELETE"),
     accept: (invitationId: string) => change(`/agency/invitations/${one(invitationId)}/accept`, "POST"),
     /**
@@ -207,7 +243,7 @@ export function agencyApi(getToken: GetToken) {
     /** Owners only. Changes nothing. */
     readPrivacyPlan: (agencyId: string): Promise<PrivacyPlan> => request<PrivacyPlan>(getToken, `/agency/privacy?agency_id=${one(agencyId)}`, PrivacyPlanSchema),
     /** Owners only. `people` is what differs from the plan or was confirmed; the rest follows the server's proposal. */
-    keepWorkApart: (agencyId: string, people: readonly (WorkItem & { person_id: string | null })[]) => change("/agency/privacy", "POST", { agency_id: agencyId, people }),
+    keepWorkApart: (agencyId: string, people: readonly WorkChoice[]) => change("/agency/privacy", "POST", { agency_id: agencyId, ...(people.length > MOST_ONE_BY_ONE ? { groups: inGroups(people) } : { people }) }),
     /** Owners only. Everybody sees everything again; whose work it is stays. */
     shareAllWork: (agencyId: string) => change(`/agency/privacy?agency_id=${one(agencyId)}`, "DELETE"),
     /** Whether a colleague already works on the home at this address. Never says who. False while everybody sees everything. */

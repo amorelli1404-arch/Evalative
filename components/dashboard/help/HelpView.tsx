@@ -64,7 +64,9 @@ export default function HelpView({ onNavigate }: PanelProps) {
   const open: Open = (target) => (target === "new_valuation" ? newValuation() : onNavigate(target));
   // A service that takes no deletion request does not list what an agency removed either (DeleteAgencyPart asks the same).
   const hasRemovals = session === null || state?.deletion_requested_at !== undefined;
-  const questions = HELP_QUESTIONS.filter((item) => hasRemovals || !item.needsRemovals);
+  const sends = state?.sends_invitations;
+  const questions = HELP_QUESTIONS.filter((item) => hasRemovals || !item.needsRemovals)
+    .map((item) => (sends === undefined ? item : { ...item, ...item.withInviteList?.[sends ? "emailed" : "notEmailed"] }));
   return (
     <div className={SPACE.block}>
       <SectionHeader level="view" className="" title="Help" description="How to take a client from first meeting to a priced listing." />

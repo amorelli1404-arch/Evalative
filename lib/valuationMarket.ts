@@ -7,6 +7,7 @@
  * behind it, and too few sales give no figure at all.
  */
 
+import { daysText } from "./daysText";
 import { emptySection, money, widerMarket, type PresentationMarket, type PresentationSection } from "./listingPresentation";
 import { MIN_SAMPLE, areasOf, areasOfProperty, sampleText, type MarketFigure, type MarketPeriod, type MarketRecord } from "./marketRecords";
 import { daysChangeText, marketSnapshot, percentChangeText, type MarketSnapshot } from "./marketSnapshot";
@@ -32,8 +33,6 @@ export interface ValuationMarketInput {
   /** YYYY-MM-DD */
   today: string;
 }
-
-const daysText = (days: number): string => `${days.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${days === 1 ? "day" : "days"}`;
 
 /** The closest area with enough sales for a median, over the shorter period where that has enough of them. */
 function ownMarket({ records, property, today }: ValuationMarketInput): MarketSnapshot | null {

@@ -26,13 +26,16 @@ import { ownDraftStore, useWorkspace } from "../workspace/WorkspaceProvider";
 const PARSE_OPTIONS = { limits: ASSUMPTION_FIELDS };
 const NO_WORK: FeedWork = { scenarios: [], renovationPlans: [], reports: [] };
 
-/** The selling costs a property would show if it were opened. */
-function storedSellingCostPercent(propertyId: string): number {
-  if (!isLocalId(propertyId)) return assumptionsForProperty(browserStore, propertyId, PARSE_OPTIONS).sellingCostPercent;
-  const own = readLocalProperties(browserStore, PARSE_OPTIONS).find((property) => property.id === propertyId);
-  // Kept for this visit only when the browser refused to store it: the figures it was saved with cannot be read back.
-  const figures = own ? readOwnDraft(ownDraftStore, own, PARSE_OPTIONS) ?? own.assumptions : DEFAULT_ASSUMPTIONS;
-  return figures.sellingCostPercent;
+/** The selling costs each property would show if it were opened. The typed-in ones are read once for all of them. */
+function storedSellingCosts(): (propertyId: string) => number {
+  const ownById = new Map(readLocalProperties(browserStore, PARSE_OPTIONS).map((property) => [property.id, property]));
+  return (propertyId) => {
+    if (!isLocalId(propertyId)) return assumptionsForProperty(browserStore, propertyId, PARSE_OPTIONS).sellingCostPercent;
+    const own = ownById.get(propertyId);
+    // Kept for this visit only when the browser refused to store it: the figures it was saved with cannot be read back.
+    const figures = own ? readOwnDraft(ownDraftStore, own, PARSE_OPTIONS) ?? own.assumptions : DEFAULT_ASSUMPTIONS;
+    return figures.sellingCostPercent;
+  };
 }
 
 /** The open property's rent and market history. Null unless it is a synced one. */
@@ -63,7 +66,10 @@ export function useIntelligenceFeed(notifications: readonly Notification[]): Int
 
   useEffect(() => {
     const activeId = records.find((record) => record.isActive)?.id;
-    const read = () => setWork(readFeedWork(browserStore, records, (id) => (id === activeId ? sellingCostPercent : storedSellingCostPercent(id))));
+    const read = () => {
+      const storedPercentOf = storedSellingCosts();
+      setWork(readFeedWork(browserStore, records, (id) => (id === activeId ? sellingCostPercent : storedPercentOf(id))));
+    };
     read();
     // Fires when another tab saves something.
     window.addEventListener("storage", read);

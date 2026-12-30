@@ -29,17 +29,19 @@
 
 import { formatChartValue } from "./chartScale";
 import type { Client } from "./clients";
+import { daysText } from "./daysText";
 import { localDay } from "./followUps";
+import { groupBy } from "./groupBy";
 import { isBeforeSigning, isOpenListing, priceReview, type Listing, type TypicalDays } from "./listings";
 import { OFF_STATUSES, daysBefore, homeKey, mayBeHome, mayBeListed, monthsBefore, type MarketRecord, type PropertyAddress } from "./marketRecords";
 import type { Assignee, OpportunityDecision } from "./opportunityDecisions";
 import { DEFAULT_CONTACT_EVERY_DAYS, DEFAULT_STALE_AFTER_DAYS, type OpportunitySettings } from "./opportunitySettings";
 import { RECENT_MONTHS, isKnownEvidence, joinKeys, pastClientReminders, type PastClientList, type Reminder } from "./pastClients";
-import { valuationForListing, valuationToOpen, type PresentedValuation } from "./presentedValuation";
+import { valuationForListing, valuationToOpen, valuationsByProperty, type PresentedValuation } from "./presentedValuation";
 import type { PropertyRecord } from "./propertyRecords";
 import { formatAsOf } from "./sourceMeta";
 import { placeInRange, valueRange } from "./valuationRange";
-import type { Valuation } from "./valuations";
+import { addressKey, type Valuation } from "./valuations";
 
 export const REFRESH_AFTER_DAYS = 90;
 
@@ -106,7 +108,6 @@ export interface OpportunityList {
 }
 
 const dayText = (day: string): string => formatAsOf(day) ?? day;
-const daysText = (days: number): string => `${days.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${days === 1 ? "day" : "days"}`;
 const money = (value: number): string => formatChartValue(value, "currency");
 const dayOf = (time: string): string => localDay(new Date(time));
 const daysAfter = (day: string, days: number): string => daysBefore(day, -Math.ceil(days));
@@ -119,17 +120,29 @@ const dayOfValuation = ({ status, valuation }: PresentedValuation): string => (s
 interface Library extends OpportunityInput {
   titleOf: (listing: Listing) => string;
   clientNameOf: (listing: Listing) => string | null;
+  /** The valuations that can be about a listing's property. */
+  valuationsOf: (listing: Listing) => readonly Valuation[];
+  /** What can be about one home, by its street address as addresses are compared. */
+  listingsAt: ReadonlyMap<string, readonly Listing[]>;
+  soldAt: ReadonlyMap<string, readonly MarketRecord[]>;
   /** An imported file has this home with a broker. */
   isWithBroker: (property: PropertyAddress | null) => boolean;
 }
 
 function libraryOf(input: OpportunityInput): Library {
-  const listed = input.marketRecords.filter(({ kind }) => kind === "asking" || kind === "held");
+  const { listings, marketRecords, recordOf } = input;
+  const atAddress = (records: readonly MarketRecord[]) => groupBy(records, ({ address }) => [addressKey(address)]);
+  const listedAt = atAddress(marketRecords.filter(({ kind }) => kind === "asking" || kind === "held"));
+  const clientsById = groupBy(input.clients, ({ id }) => [id]);
+  const valuationsAbout = valuationsByProperty(input.valuations);
   return {
     ...input,
-    titleOf: (listing) => input.recordOf(listing.propertyId)?.title ?? NO_PROPERTY,
-    clientNameOf: (listing) => input.clients.find(({ id }) => id === listing.clientId)?.name ?? null,
-    isWithBroker: (property) => property !== null && listed.some((record) => mayBeListed(property, record)),
+    titleOf: (listing) => recordOf(listing.propertyId)?.title ?? NO_PROPERTY,
+    clientNameOf: (listing) => clientsById.get(listing.clientId ?? "")?.[0].name ?? null,
+    valuationsOf: (listing) => valuationsAbout.get(listing.propertyId) ?? [],
+    listingsAt: groupBy(listings, ({ propertyId }) => { const property = recordOf(propertyId); return property === null ? [] : [addressKey(property.title)]; }),
+    soldAt: atAddress(marketRecords.filter(({ kind }) => kind === "sold")),
+    isWithBroker: (property) => property !== null && (listedAt.get(addressKey(property.title)) ?? []).some((record) => mayBeListed(property, record)),
   };
 }
 
@@ -139,12 +152,12 @@ const isUnchecked = (listing: Listing, { recordOf }: Library): boolean => isBefo
 const isLeftOut = (listing: Listing, library: Library): boolean => isUnchecked(listing, library) || isOpenElsewhere(listing, library);
 
 function priceItems(library: Library): Opportunity[] {
-  const { listings, valuations, typicalOf, today, settings, titleOf, clientNameOf } = library;
+  const { listings, valuationsOf, typicalOf, today, settings, titleOf, clientNameOf } = library;
   return listings.flatMap((listing): Opportunity[] => {
     const review = priceReview(listing, typicalOf(listing), today, settings.staleAfterDays);
     if (review.status !== "review" || listing.listedOn === null) return [];
     const { days, typical, isPastTypical, isStale } = review;
-    const presented = valuationForListing(valuations, listing);
+    const presented = valuationForListing(valuationsOf(listing), listing);
     const value = presented === null ? null : valueRange(presented.content);
     const range = value?.status === "ok" ? value.range : null;
     const pastDays = [...(isPastTypical && typical !== null ? [typical.days] : []), ...(isStale ? [settings.staleAfterDays] : [])];
@@ -163,10 +176,10 @@ function priceItems(library: Library): Opportunity[] {
 }
 
 function valuationItems(library: Library): Opportunity[] {
-  const { listings, valuations, titleOf, clientNameOf } = library;
+  const { listings, valuationsOf, titleOf, clientNameOf } = library;
   return listings.flatMap((listing): Opportunity[] => {
-    if (!isBeforeSigning(listing) || valuationForListing(valuations, listing) !== null || isLeftOut(listing, library)) return [];
-    const started = valuationToOpen(valuations, listing);
+    if (!isBeforeSigning(listing) || valuationForListing(valuationsOf(listing), listing) !== null || isLeftOut(listing, library)) return [];
+    const started = valuationToOpen(valuationsOf(listing), listing);
     const stage = listing.stage === "lead" ? "This lead" : "This appointment";
     const meeting = listing.appointmentOn === null ? "" : ` Appointment on ${dayText(listing.appointmentOn)}.`;
     return [{
@@ -183,9 +196,9 @@ function valuationItems(library: Library): Opportunity[] {
 }
 
 function refreshItems(library: Library): Opportunity[] {
-  const { listings, valuations, today, titleOf, clientNameOf } = library;
+  const { listings, valuationsOf, today, titleOf, clientNameOf } = library;
   return listings.filter(isOpenListing).flatMap((listing): Opportunity[] => {
-    const presented = valuationForListing(valuations, listing);
+    const presented = valuationForListing(valuationsOf(listing), listing);
     if (presented === null || isLeftOut(listing, library)) return [];
     const day = dayOfValuation(presented);
     if (day >= daysBefore(today, REFRESH_AFTER_DAYS)) return [];
@@ -202,22 +215,22 @@ function refreshItems(library: Library): Opportunity[] {
 }
 
 /** The agency works on this home already, or sold it since its listing ended. */
-function isOwnHome(record: MarketRecord, endedOn: string, { listings, recordOf }: Library): boolean {
-  return listings.some((listing) => {
+function isOwnHome(record: MarketRecord, endedOn: string, { listingsAt, recordOf }: Library): boolean {
+  return (listingsAt.get(addressKey(record.address)) ?? []).some((listing) => {
     const property = recordOf(listing.propertyId);
     return property !== null && mayBeListed(property, record) && (isOpenListing(listing) || (listing.closesOn ?? dayOf(listing.updatedAt)) >= endedOn);
   });
 }
 
 function endedItems(library: Library): Opportunity[] {
-  const { marketRecords, isWithBroker, today } = library;
+  const { marketRecords, soldAt, isWithBroker, today } = library;
   const oldest = monthsBefore(today, RECENT_MONTHS);
   return marketRecords.flatMap((record): Opportunity[] => {
     if (record.kind !== "off" || record.offStatus === undefined) return [];
     const home = { title: record.address, locality: record.area };
     const endedOn = record.offOn ?? record.importedOn;
     const soldSince = record.offOn ?? oldest;
-    const hasSold = marketRecords.some((sale) => sale.kind === "sold" && (sale.soldOn ?? "") >= soldSince && mayBeHome(home, sale));
+    const hasSold = (soldAt.get(addressKey(record.address)) ?? []).some((sale) => (sale.soldOn ?? "") >= soldSince && mayBeHome(home, sale));
     if (endedOn < oldest || hasSold || isWithBroker(home) || isOwnHome(record, endedOn, library)) return [];
     const status = OFF_STATUSES[record.offStatus];
     const on = record.offOn === undefined ? ", date not given" : ` ${dayText(record.offOn)}`;
@@ -290,8 +303,10 @@ function isDismissedBy({ kind, evidenceKey, reminder }: Opportunity, decision: O
 /** The opportunities with what was decided about them. A dismissal of other evidence no longer counts. */
 export function withDecisions(items: readonly Opportunity[], decisions: readonly OpportunityDecision[]): DecidedOpportunity[] {
   const byId = new Map(decisions.map((decision) => [decision.id, decision]));
+  // Those about one home of a past client, from before: past:client:home.
+  const perHome = decisions.filter(({ id }) => id.split(":").length > 2);
   return items.map((item) => {
-    const decision = decisionOn(item, decisions, byId);
+    const decision = decisionOn(item, perHome, byId);
     return { ...item, assignee: decision?.assignee ?? null, isSaved: decision?.isSaved ?? false, isDismissed: isDismissedBy(item, decision) };
   });
 }
