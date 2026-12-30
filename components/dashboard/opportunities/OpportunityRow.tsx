@@ -30,7 +30,7 @@ export function assigneeOptions(assignees: readonly AssigneeOption[], teams: rea
   return [...people, ...assignees.filter(({ id }) => id === null).map((person) => ({ value: assigneeKey(person), label: person.label, ...(isGrouped && { group: ON_LISTINGS }) }))];
 }
 
-const OPENS: Record<OpportunityTarget["kind"], string> = { listing: "Open the listing", valuation: "Open the valuation", newValuation: "Start a valuation", client: "Open the client", market: "See sales in this area" };
+const OPENS: Record<OpportunityTarget["kind"], string> = { listing: "Open the listing", valuation: "Open the valuation", newValuation: "Start a valuation", client: "Open the client", market: "See sales in this area", competitors: "See the offices here", lead: "Open the lead" };
 
 /** A listing is opened here to go over its price. */
 const openText = ({ kind, target }: Pick<DecidedOpportunity, "kind" | "target">): string => (kind === "price" ? "Review price" : OPENS[target.kind]);
@@ -100,7 +100,7 @@ function AssignField({ item, assignees, teams, title, onDecide }: Pick<Opportuni
 }
 
 export default function OpportunityRow({ item, assignees, teams, onOpen, onDecide, onContacted, onOpenClient }: OpportunityRowProps) {
-  const { kind, property, client, reason, evidence, source, asOf, nextStep, target, isSaved, isDismissed, evidenceKey, reminder } = item;
+  const { kind, property, client, reason, evidence, source, asOf, nextStep, target, isSaved, isDismissed, isDone, doneOn, evidenceKey, reminder } = item;
   // Who comes first for a past client, and the home for everything else.
   const [title, subtitle] = reminder === undefined ? [property, client] : [reminder.clientName, property];
   const isApart = useWorkScope() !== null;
@@ -113,11 +113,12 @@ export default function OpportunityRow({ item, assignees, teams, onOpen, onDecid
     if (check.isAsking) return undefined;
     return (await check.ask(homes)) === "free" ? open() : undefined;
   };
+  const isOpen = !isDismissed && !isDone;
   const about = <span className="sr-only">: {title}</span>;
   return (
     <li className="ws-panel grid gap-x-8 gap-y-4 p-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_240px]">
       <div className="min-w-0">
-        <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.accent }}>{OPPORTUNITY_RULES[kind].label}</p>
+        <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.accent }}>{OPPORTUNITY_RULES[kind].label}{isDone && doneOn !== null && <span style={{ color: COLORS.moss }}> · Done {dayText(doneOn)}</span>}</p>
         <h3 className="break-words" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</h3>
         {subtitle !== null && <p className="break-words" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{subtitle}</p>}
         {reminder === undefined && (
@@ -136,10 +137,14 @@ export default function OpportunityRow({ item, assignees, teams, onOpen, onDecid
         <SecondaryButton size="md" isBusy={check.isAsking} onClick={() => void openChecked(onOpen)}>{openText(item)}{about}</SecondaryButton>
         {reminder !== undefined && item.target.kind !== "client" && <SecondaryButton size="md" onClick={() => void openChecked(() => onOpenClient(reminder.clientId))}>{OPENS.client}{about}</SecondaryButton>}
         {/* Where work is kept apart, what is about a client or listing stays with whoever looks after it. */}
-        {assignees.length > 0 && !isDismissed && (!isApart || kind === "ended") && <AssignField item={item} assignees={assignees} teams={teams} title={title} onDecide={onDecide} />}
+        {kind === "lead" && item.assignee !== null && <p style={{ ...TYPE.body, color: COLORS.ink }}>With {assignees.find(({ id }) => id === item.assignee?.id)?.label ?? item.assignee.name}</p>}
+        {assignees.length > 0 && isOpen && kind !== "lead" && (!isApart || kind === "ended" || kind === "share") && <AssignField item={item} assignees={assignees} teams={teams} title={title} onDecide={onDecide} />}
+        {/* A past client is done once they are marked as contacted, a lead once somebody answered it. */}
+        {isOpen && reminder === undefined && kind !== "lead" && <SecondaryButton size="md" onClick={() => onDecide({ doneKey: evidenceKey })}>Mark as done{about}</SecondaryButton>}
         <div className="grid grid-cols-2 gap-2">
-          {!isDismissed && <SecondaryButton size="md" onClick={() => onDecide({ isSaved: !isSaved })}>{isSaved ? "Unsave" : "Save"}{about}</SecondaryButton>}
-          <SecondaryButton size="md" className={isDismissed ? "col-span-2" : ""} onClick={() => onDecide({ dismissedKey: isDismissed ? null : evidenceKey })}>{isDismissed ? "Bring back" : "Dismiss"}{about}</SecondaryButton>
+          {isOpen && <SecondaryButton size="md" onClick={() => onDecide({ isSaved: !isSaved })}>{isSaved ? "Unsave" : "Save"}{about}</SecondaryButton>}
+          {isDone && <SecondaryButton size="md" className="col-span-2" onClick={() => onDecide({ doneKey: null })}>Not done yet{about}</SecondaryButton>}
+          {!isDone && <SecondaryButton size="md" className={isDismissed ? "col-span-2" : ""} onClick={() => onDecide({ dismissedKey: isDismissed ? null : evidenceKey })}>{isDismissed ? "Bring back" : "Dismiss"}{about}</SecondaryButton>}
         </div>
       </div>
     </li>

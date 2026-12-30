@@ -16,6 +16,7 @@
  * damaged entry is left out without costing the rest.
  */
 
+import { parseSearch, searchError, type BuyerSearch } from "./buyerSearch";
 import { dueState, type DueState } from "./followUps";
 import { groupBy } from "./groupBy";
 import { MAX_KEPT } from "./keptLimit";
@@ -52,6 +53,8 @@ export interface ClientDetails {
   nextStepOn: string | null;
   /** For the agency only: never printed. */
   notes: string;
+  /** What a buyer is looking for (lib/buyerSearch.ts); absent until something is typed in. */
+  search?: BuyerSearch | null;
 }
 
 export interface Client extends ClientDetails {
@@ -69,7 +72,7 @@ export interface Client extends ClientDetails {
   addedAt: string;
 }
 
-export const EMPTY_CLIENT: ClientDetails = { name: "", email: "", phone: "", goal: "unsure", stage: "new", nextStep: "", nextStepOn: null, notes: "" };
+export const EMPTY_CLIENT: ClientDetails = { name: "", email: "", phone: "", goal: "unsure", stage: "new", nextStep: "", nextStepOn: null, notes: "", search: undefined };
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -92,10 +95,12 @@ function tidyDetails(details: ClientDetails): ClientDetails {
     // A day with nothing to do on it would show as overdue for no reason.
     nextStepOn: nextStep !== "" && isDay(details.nextStepOn) ? details.nextStepOn : null,
     notes: details.notes.trim().slice(0, MAX_CLIENT_NOTES_LENGTH),
+    // Left out when there is none, also for a client who had one.
+    search: parseSearch(details.search) ?? undefined,
   };
 }
 
-export type ClientErrors = Partial<Record<"name" | "email" | "phone" | "list", string>>;
+export type ClientErrors = Partial<Record<"name" | "email" | "phone" | "search" | "list", string>>;
 
 /** Whether a client on the list is looked after by the same person as the one being saved. */
 export type IsSamePerson = (client: Client) => boolean;
@@ -113,6 +118,8 @@ export function clientErrors(list: readonly Client[], details: ClientDetails, id
   else if (list.some((client) => client.id !== id && client.name.toLowerCase() === name.toLowerCase() && isSamePerson(client))) errors.name = "You already have a client with this name. Add something to tell them apart.";
   if (email !== "" && !EMAIL_SHAPE.test(email)) errors.email = "This does not look like an email address.";
   if (phone !== "" && phone.replace(/\D/g, "").length < FEWEST_PHONE_DIGITS) errors.phone = "This does not look like a phone number.";
+  const wrong = details.search ? searchError(details.search) : null;
+  if (wrong !== null) errors.search = wrong;
   if (id === null && list.length >= MAX_CLIENTS) errors.list = `You can keep up to ${MAX_CLIENTS.toLocaleString("en-US")} clients. Remove one to add another.`;
   return errors;
 }
@@ -309,6 +316,7 @@ function parseClient(raw: unknown): Client | null {
     nextStep: asText(r.nextStep),
     nextStepOn: isDay(r.nextStepOn) ? r.nextStepOn : null,
     notes: asText(r.notes),
+    search: parseSearch(r.search),
   });
   if (typeof r.id !== "string" || r.id === "" || details.name === "") return null;
   const propertyIds = Array.isArray(r.propertyIds) ? r.propertyIds.filter((id): id is string => typeof id === "string" && id !== "") : [];

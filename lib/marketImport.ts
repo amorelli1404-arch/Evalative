@@ -16,8 +16,9 @@
  */
 
 import { endedStatus, guessColumns, isHeld, mayHaveBroker, readDay, readRow, type CheckedRow, type CsvTable } from "./csvImport";
-import { amount, price, readAmount } from "./listings";
-import { MAX_MARKET_DAYS, areaName, daysBefore, fileKeyIn, homeKey, monthsBefore, recordKey, replacedBy, standingKey, type MarketRecord, type NewMarketRecord } from "./marketRecords";
+import { amount, price, readAmount, tidy } from "./listings";
+import { MAX_MARKET_DAYS, MAX_OFFICE_LENGTH, areaName, daysBefore, fileKeyIn, homeKey, monthsBefore, placeIn, recordKey, replacedBy, standingKey, type MarketRecord, type NewMarketRecord } from "./marketRecords";
+import { readPropertyType } from "./propertyTypes";
 import { formatAsOf } from "./sourceMeta";
 
 export const MARKET_FIELDS = [
@@ -35,6 +36,10 @@ export const MARKET_FIELDS = [
   { key: "originalPrice", label: "Original list price", isRequired: false },
   { key: "listedOn", label: "List date, for homes not sold", isRequired: false },
   { key: "offOn", label: "Date it expired or was withdrawn", isRequired: false },
+  { key: "office", label: "Listing office or broker", isRequired: false },
+  { key: "propertyType", label: "Property type", isRequired: false },
+  { key: "latitude", label: "Latitude", isRequired: false },
+  { key: "longitude", label: "Longitude", isRequired: false },
 ] as const;
 export type MarketField = (typeof MARKET_FIELDS)[number]["key"];
 export type MarketMapping = Record<MarketField, number | null>;
@@ -47,6 +52,10 @@ const EXTRA_NAMES = {
   originalPrice: [/^(original|orig) ?(list|listing|asking)? ?price$/, /^olp$/],
   offOn: [/^(expired|expiration|withdrawn|withdrawal|cancell?ed|cancellation|off market|status change) ?date$/, /^(date expired|expired on|withdrawn on)$/],
   listedOn: [/^(list|listing|listed|on market) ?date$/, /^(listing contract date|date listed|listed on)$/],
+  office: [/^(list|listing) ?(office|broker|brokerage|firm)( ?name)?$/, /^(office|broker|brokerage)( ?name)?$/, /^listed by$/],
+  propertyType: [/^property ?sub ?type$/, /^(property|prop|home|dwelling) ?type$/, /^style of home$/],
+  latitude: [/^(lat|latitude)$/, /^geo ?lat(itude)?$/],
+  longitude: [/^(lon|lng|long|longitude)$/, /^geo ?(lon|lng|long)(gitude)?$/],
 } as const;
 
 export const guessMarketMapping = (headers: readonly string[]): MarketMapping => guessColumns(headers, MARKET_FIELDS.map(({ key }) => key), EXTRA_NAMES);
@@ -105,6 +114,20 @@ function readListPrices(cell: (field: MarketField) => string, { mapping, headers
   return { prices: { ...(list.value !== null && { listPrice: list.value }), ...(original.value !== null && { originalPrice: original.value }) }, notes: [...list.notes, ...original.notes] };
 }
 
+/** The office, the kind of home and its place on the map. What cannot be read is said and left blank. */
+function readMarketFacts(cell: (field: MarketField) => string): { facts: Pick<NewMarketRecord, "office" | "propertyType" | "latitude" | "longitude">; notes: string[] } {
+  const [office, typed, north, west] = [tidy(cell("office"), MAX_OFFICE_LENGTH), cell("propertyType").trim(), cell("latitude").trim(), cell("longitude").trim()];
+  const propertyType = readPropertyType(typed);
+  const place = north === "" || west === "" ? null : placeIn(Number(north), Number(west));
+  return {
+    facts: { ...(office !== "" && { office }), ...(propertyType !== null && { propertyType }), ...place },
+    notes: [
+      ...(typed !== "" && !/^residential$/i.test(typed) && propertyType === null ? [`Property type "${typed}" is not one Evalative knows and is left blank.`] : []),
+      ...(place === null && north + west !== "" && Number(north) !== 0 ? ["Its coordinates cannot be read, so it is not placed on the map."] : []),
+    ],
+  };
+}
+
 const HAS_UNIT = /(\b(unit|apt|apartment|suite|ste)\b|#)\s*\S/i;
 const NO_UNIT = /^(0|n\/?a|none|-*)$/i;
 
@@ -146,9 +169,10 @@ function readMarketRow(row: readonly string[], options: ReadOptions): Reading {
   const offOn = endedOn !== null && endedOn <= today ? endedOn : null;
   const { days, notes: dayNotes } = readDays(cell, isSold ? null : offStatus === null ? today : offOn);
   const { prices, notes: priceNotes } = readListPrices(cell, options, isSold);
-  const base = { address, area, price: home.price, soldOn: home.soldOn, sqft: home.sqft, daysOnMarket: days, source, ...prices, ...(home.bedrooms !== null && { bedrooms: home.bedrooms }), ...(home.bathrooms !== null && { bathrooms: home.bathrooms }) };
+  const { facts, notes: factNotes } = readMarketFacts(cell);
+  const base = { address, area, ...facts, price: home.price, soldOn: home.soldOn, sqft: home.sqft, daysOnMarket: days, source, ...prices, ...(home.bedrooms !== null && { bedrooms: home.bedrooms }), ...(home.bathrooms !== null && { bathrooms: home.bathrooms }) };
   const comparable: NewMarketRecord = offStatus === null ? { ...base, kind: isHeldRow ? "held" : home.kind } : { ...base, kind: "off", offStatus, ...(offOn !== null && { offOn }) };
-  return { ...about, comparable, notes: [...notes, ...dayNotes, ...priceNotes] };
+  return { ...about, comparable, notes: [...notes, ...dayNotes, ...priceNotes, ...factNotes] };
 }
 
 /** How far back a sale speaks against an ended listing without a date. */
@@ -167,11 +191,13 @@ function goneOnSince(home: NewMarketRecord, brokerLines: ReadonlyMap<string, num
   return home.offOn < listing.importedOn ? `This home was still listed in the file you imported ${formatAsOf(listing.importedOn) ?? "later"}, after that date.` : null;
 }
 
+const OPTIONAL_FIELDS = ["bedrooms", "bathrooms", "office", "propertyType", "latitude", "longitude"] as const;
+const OPTIONAL_NAMES = [["bedrooms", "bedrooms"], ["bathrooms", "bathrooms"], ["office", "listing office"], ["propertyType", "property type"], ["latitude", "place on the map"]] as const;
 const SAME_FIELDS = ["kind", "price", "sqft", "daysOnMarket", "originalPrice", "offStatus", "offOn"] as const;
 /** The same file read on a later day counts more days on market from the same list date, and says nothing new. */
 const isUnchanged = (home: NewMarketRecord, before: MarketRecord, fileKey: string): boolean =>
-  // A file without the rooms says nothing about them.
-  (["bedrooms", "bathrooms"] as const).every((field) => home[field] === undefined || home[field] === before[field]) && SAME_FIELDS.every((field) => (field === "daysOnMarket" && fileKeyIn(before.importId) === fileKey) || (home[field] ?? null) === (before[field] ?? null));
+  // A file without these columns says nothing about them.
+  OPTIONAL_FIELDS.every((field) => home[field] === undefined || home[field] === before[field]) && SAME_FIELDS.every((field) => (field === "daysOnMarket" && fileKeyIn(before.importId) === fileKey) || (home[field] ?? null) === (before[field] ?? null));
 
 /** Why a home that is listed in the file is not any more, by the sales on record. */
 function soldSince(home: NewMarketRecord, sales: readonly MarketRecord[], today: string): string | null {
@@ -189,11 +215,11 @@ function knownAlready(home: NewMarketRecord, existing: readonly MarketRecord[], 
   return isUnchanged(home, before, fileKey) ? "This listing is in your records already, and nothing about it changed." : null;
 }
 
-/** A sale does not change, so it is never replaced. One without its rooms can only get them with its whole file. */
+/** A sale does not change, so it is never replaced. What its file left out can only be added with a whole file. */
 function knownSale(home: NewMarketRecord, before: MarketRecord | undefined): string | null {
   if (before === undefined) return null;
-  const hasNewRooms = (home.bedrooms !== undefined && before.bedrooms === undefined) || (home.bathrooms !== undefined && before.bathrooms === undefined);
-  return `This sale is in your records already.${hasNewRooms ? " To add its bedrooms and bathrooms, remove the file it came in with and import this one." : ""}`;
+  const added = OPTIONAL_NAMES.filter(([field]) => home[field] !== undefined && before[field] === undefined).map(([, name]) => name);
+  return `This sale is in your records already.${added.length > 0 ? ` To add its ${added.join(", ")}, remove the file it came in with and import this one.` : ""}`;
 }
 
 const IS_LISTED_NOW = "9999";

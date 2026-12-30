@@ -12,11 +12,14 @@ import { isLocalId } from "../../../lib/localPortfolio";
 import { decide, memberNamed, onTeam, type Assignee, type DecisionChange, type OpportunityDecision, type TeamMember } from "../../../lib/opportunityDecisions";
 import { settingsOf } from "../../../lib/opportunitySettings";
 import { nameToPick, sharedNames } from "../../../lib/agency/teamNames";
+import { useLeads } from "../../../lib/api/hooks";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { useOwnTypicalDays } from "../agency/useListingMarket";
+import { useLeadAccount } from "../leads/useLeadDesk";
+import { useOwnOffices } from "../market/useOwnOffices";
 import type { PanelProps } from "../PremiumDashboard";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 
@@ -63,6 +66,13 @@ function useTeam(): (TeamMember & AssigneeOption)[] {
 /** The person signed in, as one of the agency's team; null outside an agency. */
 export const useMyId = (): string | null => useTeam().find(({ isYou }) => isYou)?.id ?? null;
 
+/** The leads this person can answer: all of them for an owner, else their own and the ones nobody has. */
+function useOpenLeads() {
+  const { agencyId, isOwner } = useLeadAccount();
+  const { list } = useLeads(agencyId);
+  return (list?.leads ?? []).filter((lead) => isOwner || lead.is_yours || lead.can_take);
+}
+
 /** The way to work them out, for whoever needs them only once something is pressed. */
 export function useOpportunityReader(): (today: string) => Opportunities {
   const { isSample, clients, listings, valuations, marketRecords, decisions, updateDecisions, opportunitySettings } = useAgency();
@@ -70,17 +80,19 @@ export function useOpportunityReader(): (today: string) => Opportunities {
   const { isLoading, isAccountUnavailable } = useWorkspace();
   const typicalOf = useOwnTypicalDays(recordOf);
   const team = useTeam();
+  const leads = useOpenLeads();
+  const { own: ownOffices } = useOwnOffices();
   return (today) => {
-    const { items, forSaleElsewhere, uncheckedCount, restingCount } = agencyOpportunities({ settings: settingsOf(opportunitySettings), clients, listings, valuations, marketRecords, recordOf, typicalOf, today });
+    const { items, forSaleElsewhere, uncheckedCount, restingCount } = agencyOpportunities({ settings: settingsOf(opportunitySettings), clients, listings, valuations, marketRecords, recordOf, typicalOf, leads, ownOffices, today });
     const isPastUnchecked = !isSample && (isLoading || isAccountUnavailable) && listings.some(({ propertyId }) => propertyId !== null && !isLocalId(propertyId) && recordOf(propertyId) === null);
     return {
-      items: withDecisions(items.filter(({ reminder }) => reminder === undefined || !isPastUnchecked), decisions).map((item) => ({ ...item, assignee: onTeam(item.assignee, team) })),
+      items: withDecisions(items.filter(({ reminder }) => reminder === undefined || !isPastUnchecked), decisions).map((item) => ({ ...item, assignee: item.holder !== undefined ? item.holder : onTeam(item.assignee, team) })),
       forSaleElsewhere,
       uncheckedCount,
       restingCount,
       isLoading: !isSample && isLoading,
       isPastUnchecked,
-      save: (item, change) => updateDecisions((list) => decide(list, { id: item.id, title: item.kind === "ended" ? `${OPPORTUNITY_RULES.ended.label}: ${item.property}` : OPPORTUNITY_RULES[item.kind].label }, { ...carriedOver(item, list), ...change }, today)),
+      save: (item, change) => updateDecisions((list) => decide(list, { id: item.id, title: item.kind === "share" ? `${OPPORTUNITY_RULES.share.label}: ${item.property}` : item.kind === "ended" ? `${OPPORTUNITY_RULES.ended.label}: ${item.property}` : OPPORTUNITY_RULES[item.kind].label }, { ...carriedOver(item, list), ...change }, today)),
     };
   };
 }
@@ -98,7 +110,7 @@ export function useAssignees(): AssigneeOption[] {
 
 /** Opens what an opportunity is about. */
 export function useOpenOpportunity(onNavigate: PanelProps["onNavigate"]): (target: OpportunityTarget) => void {
-  const { marketChoice, setMarketChoice, setChosenId, setChosenListingId, setChosenValuationId, requestValuation } = useAgency();
+  const { marketChoice, setMarketChoice, setChosenId, setChosenListingId, setChosenValuationId, requestValuation, setChosenLeadId } = useAgency();
   return (target) => {
     if (target.kind === "listing") {
       setChosenListingId(target.id);
@@ -109,6 +121,12 @@ export function useOpenOpportunity(onNavigate: PanelProps["onNavigate"]): (targe
     } else if (target.kind === "market") {
       setMarketChoice({ ...marketChoice, area: target.area });
       onNavigate("market_records");
+    } else if (target.kind === "competitors") {
+      setMarketChoice({ ...marketChoice, area: target.area });
+      onNavigate("competitors");
+    } else if (target.kind === "lead") {
+      setChosenLeadId(target.id);
+      onNavigate("leads");
     } else {
       if (target.kind === "valuation") setChosenValuationId(target.id);
       else requestValuation({ clientId: target.clientId, propertyId: target.propertyId });

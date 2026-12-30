@@ -2,11 +2,11 @@
  * lib/opportunityDecisions.ts
  *
  * What the agency decided about an opportunity (whose it is, whether it is
- * saved or dismissed), and the areas whose market changes it watches. The
+ * saved, dismissed or done), and the areas whose market changes it watches. The
  * opportunities themselves are never stored: they are worked out from the
  * records each time (lib/agencyOpportunities.ts).
  *
- * A dismissal remembers the evidence it was made on. Once that is different,
+ * A dismissal, like marking it done, remembers the evidence it was made on. Once that is different,
  * it no longer counts and the opportunity is shown again.
  */
 
@@ -37,6 +37,9 @@ export interface OpportunityDecision {
   isSaved: boolean;
   /** The evidence it was dismissed on; null when it was not. */
   dismissedKey: string | null;
+  /** The evidence it was marked as done on, and the day; left out when it was not. */
+  doneKey?: string | null;
+  doneOn?: string | null;
   /** YYYY-MM-DD */
   changedOn: string;
 }
@@ -72,17 +75,17 @@ export function theirsFirst<T extends { assignee: Assignee | null }>(items: read
   return [...items.filter(isTheirs), ...items.filter(({ assignee }) => assignee === null), ...items.filter((item) => item.assignee !== null && !isTheirs(item))];
 }
 
-export type DecisionChange = Partial<Pick<OpportunityDecision, "assignee" | "isSaved" | "dismissedKey">>;
+export type DecisionChange = Partial<Pick<OpportunityDecision, "assignee" | "isSaved" | "dismissedKey" | "doneKey">>;
 
 /** The list with one opportunity decided. One with nothing left to remember stays, so that what a colleague decides at the same moment is not lost with it. */
 export function decide(list: readonly OpportunityDecision[], about: { id: string; title: string }, change: DecisionChange, today: string): OpportunityDecision[] {
   const before = list.find(({ id }) => id === about.id) ?? { assignee: null, isSaved: false, dismissedKey: null };
-  const next: OpportunityDecision = { ...before, ...change, id: about.id, title: about.title, changedOn: today };
+  const next: OpportunityDecision = { ...before, ...change, ...(change.doneKey !== undefined && { doneOn: change.doneKey === null ? null : today }), id: about.id, title: about.title, changedOn: today };
   return [...list.filter(({ id }) => id !== about.id), next];
 }
 
 /** Whether anything is decided about it still. */
-export const isDecided = ({ assignee, isSaved, dismissedKey }: OpportunityDecision): boolean => assignee !== null || isSaved || dismissedKey !== null;
+export const isDecided = ({ assignee, isSaved, dismissedKey, doneKey = null }: OpportunityDecision): boolean => assignee !== null || isSaved || dismissedKey !== null || doneKey !== null;
 
 /** An area is kept by its name in small letters, so it is watched once however it is written. */
 export interface WatchedArea {
@@ -109,7 +112,8 @@ function parseDecision(raw: unknown): OpportunityDecision | null {
   const id = asText(r.id);
   if (id === "" || id.length > MAX_ID_LENGTH) return null;
   const dismissedKey = asText(r.dismissedKey).slice(0, MAX_KEY_LENGTH) || null;
-  return { id, title: tidy(asText(r.title), MAX_TITLE_LENGTH), assignee: parseAssignee(r.assignee), isSaved: r.isSaved === true, dismissedKey, changedOn: isDay(r.changedOn) ? r.changedOn : "" };
+  const doneKey = asText(r.doneKey).slice(0, MAX_KEY_LENGTH);
+  return { id, title: tidy(asText(r.title), MAX_TITLE_LENGTH), assignee: parseAssignee(r.assignee), isSaved: r.isSaved === true, dismissedKey, ...(doneKey !== "" && { doneKey, doneOn: isDay(r.doneOn) ? r.doneOn : null }), changedOn: isDay(r.changedOn) ? r.changedOn : "" };
 }
 
 function parseArea(raw: unknown): WatchedArea | null {

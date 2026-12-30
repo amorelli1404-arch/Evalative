@@ -66,11 +66,16 @@ const gap = (a: number | null, b: number | null): number | null => (a === null |
 const isWithin = (value: number | null, most: number): boolean => value === null || value <= most;
 
 type Facts = Pick<NewComparable, "sqft" | "bedrooms" | "bathrooms">;
+type Subject = Pick<ValuationProperty, "sqft" | "bedrooms" | "bathrooms">;
 
-const isClose = (home: Facts, property: ValuationProperty): boolean => {
+const isClose = (home: Facts, property: Subject): boolean => {
   const size = sizeDifferencePercent(home.sqft, property.sqft);
   return isWithin(size === null ? null : Math.abs(size), LIMITS.sizePercent.moderate) && isWithin(gap(home.bedrooms, property.bedrooms), MAX_ROOM_GAP) && isWithin(gap(home.bathrooms, property.bathrooms), MAX_ROOM_GAP);
 };
+
+/** The same for a home in the imported files. */
+export const isCloseTo = (record: Pick<MarketRecord, "sqft" | "bedrooms" | "bathrooms">, property: Subject): boolean =>
+  isClose({ sqft: record.sqft, bedrooms: record.bedrooms ?? null, bathrooms: record.bathrooms ?? null }, property);
 
 /** How far a home is from the property, for the order only. A missing figure counts as the farthest that still matches. */
 function farness(home: Facts, property: ValuationProperty, age: number): number {
@@ -152,6 +157,15 @@ export function suggestComparables(input: SuggestionInput): Suggestions {
     listings: suggestListings(input, inArea),
     noSales: fresh.length > 0 ? null : whyNoSales({ sold: sold.length, areas, inArea: inArea.length, ownSales: recent.length - inArea.length, close: close.length }, property),
   };
+}
+
+/** Every imported sale that matches a valuation's property, and those the agent already has in it, for the map. */
+export function matchingSales({ property, comparables }: Pick<Valuation, "property" | "comparables">, marketRecords: readonly MarketRecord[], today: string): MarketRecord[] {
+  const subject = { title: property.address, locality: property.locality };
+  const sold = marketRecords.filter(({ kind }) => kind === "sold");
+  const used = new Set(comparables.filter(({ kind }) => kind === "sold").map(({ address }) => addressKey(address)));
+  return latestSales(areasOfProperty(subject, areasOf(sold)).flatMap((area) => salesIn(sold, area, LIMITS.months.moderate, today)))
+    .filter((sale) => !mayBeHome(subject, sale) && (used.has(addressKey(sale.address)) || isCloseTo(sale, property)));
 }
 
 /** What "matches" means, in words, for the page. */

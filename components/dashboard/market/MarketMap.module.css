@@ -1,0 +1,23 @@
+/* One figure of an area, as a plate on the map. Its fill says how high the figure is among those shown; the figure itself is written on it. */
+.area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plate {
+  padding: 3px 9px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ws-ink);
+  background-color: var(--ws-canvas);
+  border: 2px solid var(--ws-ink-faint);
+  border-radius: 999px;
+}
+.plate[data-selected="true"] {
+  color: var(--ws-canvas);
+  background-color: var(--ws-ink);
+  border-color: var(--ws-ink);
+}

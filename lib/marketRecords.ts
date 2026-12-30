@@ -18,6 +18,7 @@ import { MAX_KEPT } from "./keptLimit";
 import { isStateCode } from "./kitchenRenovation/stateLabor";
 import { amount, asRecord, asText, isDay, price, tidy, type TypicalDays } from "./listings";
 import { median } from "./pricingStrategy";
+import { asPropertyType, type PropertyType } from "./propertyTypes";
 import { remember } from "./remember";
 import { formatAsOf } from "./sourceMeta";
 import { MAX_ADDRESS_LENGTH, MAX_ROOMS, MAX_SOURCE_LENGTH, MAX_SQFT, addressKey } from "./valuations";
@@ -26,6 +27,7 @@ import { MAX_ADDRESS_LENGTH, MAX_ROOMS, MAX_SOURCE_LENGTH, MAX_SQFT, addressKey 
 export const MIN_SAMPLE = 5;
 export const MAX_MARKET_RECORDS = MAX_KEPT;
 export const MAX_AREA_LENGTH = 60;
+export const MAX_OFFICE_LENGTH = 80;
 export const MAX_MARKET_DAYS = 10_000;
 /** How far back the local typical days on market looks. */
 export const TYPICAL_MONTHS = 12;
@@ -60,6 +62,11 @@ export interface NewMarketRecord {
   /** How and when an unsold listing ended. */
   offStatus?: OffStatus;
   offOn?: string;
+  /** The listing office or broker, the kind of home and where it stands, as the file gives them. Only where it has the columns; a place is never guessed. */
+  office?: string;
+  propertyType?: PropertyType;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface MarketRecord extends NewMarketRecord {
@@ -202,6 +209,19 @@ const endsListing = (home: NewMarketRecord, listing: MarketRecord): boolean =>
 export const replacedBy = (home: NewMarketRecord, list: readonly MarketRecord[]): MarketRecord[] =>
   list.filter((record) => record.kind !== "sold" && homeKey(record) === homeKey(home) && endsListing(home, record));
 
+/** Coordinates in the United States; "0, 0" is how a file leaves them out. Both or neither. */
+export function placeIn(latitude: unknown, longitude: unknown): { latitude: number; longitude: number } | null {
+  const [north, west] = [typeof latitude === "number" ? amount(latitude, 72, 13) : null, typeof longitude === "number" ? amount(longitude, 180, -180) : null];
+  return north === null || west === null || (west > -64 && west < 144) ? null : { latitude: north, longitude: west };
+}
+
+/** Where a home stands and what kind it is do not change with its listing: a newer file without the columns keeps them. */
+function lastingFacts(home: NewMarketRecord, before: readonly MarketRecord[]): Pick<MarketRecord, "propertyType" | "latitude" | "longitude"> {
+  const typed = home.propertyType ?? before.find(({ propertyType }) => propertyType !== undefined)?.propertyType;
+  const placed = home.latitude !== undefined ? home : before.find(({ latitude }) => latitude !== undefined);
+  return { ...(typed !== undefined && { propertyType: typed }), ...(placed?.latitude !== undefined && { latitude: placed.latitude, longitude: placed.longitude }) };
+}
+
 /** The list with a file's homes added. */
 export function addMarketRecords(list: readonly MarketRecord[], homes: readonly NewMarketRecord[], importId: string, importedOn: string): MarketRecord[] {
   const listed = list.filter(({ kind }) => kind !== "sold");
@@ -210,7 +230,7 @@ export function addMarketRecords(list: readonly MarketRecord[], homes: readonly 
     // Back on the market after a contract that fell through is no new listing.
     const asked = home.kind === "asking" ? before.find(({ kind }) => kind === "asking" || kind === "held")?.price : undefined;
     const olderFiles = Array.from(new Set(before.flatMap((record) => [...(record.olderFiles ?? []), fileKeyIn(record.importId) ?? ""]))).filter((key) => key !== "").slice(-MAX_OLDER_FILES);
-    const record: MarketRecord = { ...home, id: `${importId}-${index + 1}`, importId, importedOn, ...(asked !== undefined && { previousPrice: asked }), ...(olderFiles.length > 0 && { olderFiles }) };
+    const record: MarketRecord = { ...home, ...lastingFacts(home, before), id: `${importId}-${index + 1}`, importId, importedOn, ...(asked !== undefined && { previousPrice: asked }), ...(olderFiles.length > 0 && { olderFiles }) };
     return { record, before };
   });
   const replaced = new Set(added.flatMap(({ before }) => before.map(({ id }) => id)));
@@ -407,6 +427,7 @@ function parseMarketRecord(raw: unknown): MarketRecord | null {
   const offStatus = (Object.keys(OFF_STATUSES) as OffStatus[]).find((status) => status === r.offStatus);
   if (kind === "off" && offStatus === undefined) return null;
   const [bedrooms, bathrooms] = [amount(r.bedrooms, MAX_ROOMS), amount(r.bathrooms, MAX_ROOMS)];
+  const [office, propertyType, place] = [tidy(asText(r.office), MAX_OFFICE_LENGTH), asPropertyType(r.propertyType), placeIn(r.latitude, r.longitude)];
   const olderFiles = Array.isArray(r.olderFiles) ? r.olderFiles.filter((key): key is string => typeof key === "string" && key !== "").slice(-MAX_OLDER_FILES) : [];
   return {
     id, importId, importedOn: r.importedOn, address, area, kind, price: value, soldOn,
@@ -417,6 +438,9 @@ function parseMarketRecord(raw: unknown): MarketRecord | null {
     ...(originalPrice !== null && { originalPrice }),
     ...(kind === "asking" && previousPrice !== null && { previousPrice }),
     ...(kind === "off" && { offStatus, ...(isDay(r.offOn) && { offOn: r.offOn }) }),
+    ...(office !== "" && { office }),
+    ...(propertyType !== null && { propertyType }),
+    ...place,
     ...(olderFiles.length > 0 && { olderFiles }),
   };
 }

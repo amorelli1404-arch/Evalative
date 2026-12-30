@@ -37,8 +37,9 @@ const NOT_KEPT = "This browser refused to keep the change, so nothing was saved.
 const NOBODY = "nobody";
 
 const LISTS = {
-  open: { label: "Open", has: (item: DecidedOpportunity) => !item.isDismissed, empty: "Nothing to act on right now. New imports and changes in your pipeline are checked by themselves." },
-  saved: { label: "Saved", has: (item: DecidedOpportunity) => item.isSaved && !item.isDismissed, empty: "You have saved none. Save the ones you want to come back to." },
+  open: { label: "Open", has: (item: DecidedOpportunity) => !item.isDismissed && !item.isDone, empty: "Nothing to act on right now. New imports and changes in your pipeline are checked by themselves." },
+  saved: { label: "Saved", has: (item: DecidedOpportunity) => item.isSaved && !item.isDismissed && !item.isDone, empty: "You have saved none. Save the ones you want to come back to." },
+  done: { label: "Done", has: (item: DecidedOpportunity) => item.isDone, empty: "Nothing here is marked as done. One leaves this list once its reason is gone, for example when a price was changed." },
   dismissed: { label: "Dismissed", has: (item: DecidedOpportunity) => item.isDismissed, empty: "You have dismissed none." },
 } as const;
 type ListKey = keyof typeof LISTS;
@@ -52,6 +53,7 @@ function emptyText(person: string, isMe: boolean): string {
 
 /** What a change did, for one that takes the opportunity out of the list on screen. */
 function doneText(change: DecisionChange): string {
+  if (change.doneKey !== undefined) return change.doneKey === null ? "open again" : "done";
   if (change.dismissedKey !== undefined) return change.dismissedKey === null ? "brought back" : "dismissed";
   if (change.assignee !== undefined) return change.assignee === null ? "assigned to nobody" : `assigned to ${change.assignee.name}`;
   return change.isSaved ? "saved" : "no longer saved";
@@ -64,7 +66,7 @@ function Rules() {
         {OPPORTUNITY_KINDS.map((kind) => <li key={kind} className="py-0.5"><span style={{ fontWeight: 600 }}>{OPPORTUNITY_RULES[kind].label}.</span> {OPPORTUNITY_RULES[kind].rule}</li>)}
       </ol>
       <p className="mt-2 max-w-3xl" style={{ ...TYPE.body, color: COLORS.ink }}>
-        They are listed in this order, and within each rule the one that has waited longest comes first. Nothing here says that an owner wants to sell. A home that is for sale or under contract in your files is left out, unless it is your own listing. A dismissed one comes back only when its evidence changes.
+        They are listed in this order, and within each rule the one that has waited longest comes first. Nothing here says that an owner wants to sell. A home that is for sale or under contract in your files is left out, unless it is your own listing. One that is dismissed or done comes back only when its evidence changes. Figures from your files are what the files say; medians and shares are worked out from them.
       </p>
       <SettingsFields notKept={NOT_KEPT} />
     </Disclosure>
@@ -120,7 +122,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
   const myKey = myId === null ? null : assigneeKey({ id: myId, name: "" });
   const isTheirs = ({ assignee }: Pick<DecidedOpportunity, "assignee">) =>
     person === "" || (person === NOBODY ? assignee === null : assignee !== null && assigneeKey(assignee) === person);
-  const mineCount = items.filter(({ assignee, isDismissed }) => isGivenTo(assignee, myId) && !isDismissed).length;
+  const mineCount = items.filter(({ assignee, isDismissed, isDone }) => isGivenTo(assignee, myId) && !isDismissed && !isDone).length;
   const theirs = items.filter(isTheirs);
   const shown = theirs.filter(LISTS[list].has);
 
@@ -141,13 +143,14 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
   const change = (item: DecidedOpportunity, next: DecisionChange) => {
     if (!save(item, next)) return setSaid({ text: NOT_KEPT, isError: true, undo: null });
     const bringBackMessage = next.dismissedKey ? putMessageAside(item) : () => undefined;
-    const { assignee = item.assignee, isSaved = item.isSaved, dismissedKey } = next;
-    const after = { ...item, assignee, isSaved, isDismissed: dismissedKey === undefined ? item.isDismissed : dismissedKey !== null };
+    const { assignee = item.assignee, isSaved = item.isSaved, dismissedKey, doneKey } = next;
+    const after = { ...item, assignee, isSaved, isDismissed: dismissedKey === undefined ? item.isDismissed : dismissedKey !== null, isDone: doneKey === undefined ? item.isDone : doneKey !== null };
     if (isTheirs(after) && LISTS[list].has(after)) return setSaid(null);
     const before: DecisionChange = {
       ...(next.assignee !== undefined && { assignee: item.assignee }),
       ...(next.isSaved !== undefined && { isSaved: item.isSaved }),
       ...(dismissedKey !== undefined && { dismissedKey: item.isDismissed ? item.evidenceKey : null }),
+      ...(doneKey !== undefined && { doneKey: item.isDone ? item.evidenceKey : null }),
     };
     const undo = () => {
       bringBackMessage();
@@ -179,7 +182,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <SectionHeader level="view" className="" eyebrow={whoseWork} title="Opportunities" description="What you could act on, from your own records and the files you import." action={<DownloadCsv page="opportunities" hasRows={items.length > 0 || decisions.some(isDecided)} onSaid={(text, isError) => setSaid({ text, isError, undo: null })} />} />
+      <SectionHeader level="view" className="" eyebrow={whoseWork} title="Opportunities" description="What you could act on today, from your leads, your own records and the files you import." action={<DownloadCsv page="opportunities" hasRows={items.length > 0 || decisions.some(isDecided)} onSaid={(text, isError) => setSaid({ text, isError, undo: null })} />} />
       {isSample && <DemoNotice>These homes, clients and sales are made up. Your own records replace all sample data.</DemoNotice>}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <SlidingTabs label="Show" options={LIST_KEYS.map((key) => ({ key, label: `${LISTS[key].label} (${theirs.filter(LISTS[key].has).length.toLocaleString("en-US")})` }))} active={list} onChange={setList} />
@@ -208,7 +211,7 @@ export default function OpportunitiesView({ onNavigate }: PanelProps) {
       {restingCount > 0 && <SourceNote>{restingCount === 1 ? "1 past client was" : `${restingCount} past clients were`} contacted in the last {contactEveryDays === 1 ? "day" : `${contactEveryDays} days`}, so no reminder is shown for them.</SourceNote>}
       {isPastUnchecked && !isLoading && <SourceNote>The properties in your account could not be loaded, so past clients could not be checked against your listings and are left out. Reload the page to try again.</SourceNote>}
       <Rules />
-      <SourceNote><KeptWhere shared="What you assign, save or dismiss is kept with your agency, and shared with your team." apart={(scope) => <>What you assign, save or dismiss is kept with your agency. {WHO_SEES[scope]} What is decided about an ended listing is seen by everyone.</>} here="What you assign, save or dismiss is kept in this browser only." /></SourceNote>
+      <SourceNote><KeptWhere shared="What you assign, save, dismiss or mark as done is kept with your agency, and shared with your team." apart={(scope) => <>What you assign, save, dismiss or mark as done is kept with your agency. {WHO_SEES[scope]} What is decided about an ended listing, a lead or an area is seen by everyone.</>} here="What you assign, save, dismiss or mark as done is kept in this browser only." /></SourceNote>
     </div>
   );
 }

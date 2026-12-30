@@ -38,7 +38,7 @@ describe("VIEW_PATH", () => {
       (key) => onPath.indexOf(key) === -1,
     );
 
-    expect(offPath.sort()).toEqual(["alerts", "capital_decision", "clients", "compare", "help", "home", "investor", "leads", "listings", "market_records", "market_report", "monitoring", "monthly", "opportunities", "overview", "presentation", "profile", "profit", "properties", "renovation", "tasks", "valuations"]);
+    expect(offPath.sort()).toEqual(["alerts", "capital_decision", "clients", "compare", "competitors", "help", "home", "investor", "leads", "listings", "market_map", "market_records", "market_report", "monitoring", "monthly", "opportunities", "overview", "presentation", "profile", "profit", "properties", "renovation", "tasks", "valuations"]);
   });
 });
 

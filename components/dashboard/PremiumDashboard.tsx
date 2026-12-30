@@ -73,6 +73,8 @@ const MarketReportView = dynamic<PanelProps>(() => import("./market/MarketReport
 const PresentationView = dynamic<PanelProps>(() => import("./presentation/PresentationView"), { loading: SectionLoading });
 const InvestorReportView = dynamic<PanelProps>(() => import("./deals/InvestorReportView"), { loading: SectionLoading });
 const MarketRecordsView = dynamic<PanelProps>(() => import("./market/MarketRecordsView"), { loading: SectionLoading });
+const MarketMapView = dynamic<PanelProps>(() => import("./market/MarketMapView"), { loading: SectionLoading });
+const CompetitorsView = dynamic<PanelProps>(() => import("./market/CompetitorsView"), { loading: SectionLoading });
 const MarketIntelligence = dynamic<PanelProps>(() => import("./MarketIntelligence"), { loading: SectionLoading });
 const MicroMarketSensitivity = dynamic<PanelProps>(() => import("./MicroMarketSensitivity"), { loading: SectionLoading });
 const MyProperties = dynamic<PanelProps>(() => import("./MyProperties"), { loading: SectionLoading });
@@ -133,6 +135,8 @@ export type TabKey =
   | "presentation"
   | "investor"
   | "market_records"
+  | "market_map"
+  | "competitors"
   | "help"
   | "agency_details"
   | "team"
@@ -185,6 +189,8 @@ const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   presentation: PresentationView,
   investor: InvestorReportView,
   market_records: MarketRecordsView,
+  market_map: MarketMapView,
+  competitors: CompetitorsView,
   profit: ProfitView,
   help: HelpView,
 };

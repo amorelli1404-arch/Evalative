@@ -9,6 +9,7 @@
  */
 
 import { useState, type ReactNode, type RefObject } from "react";
+import { searchText } from "../../../lib/buyerSearch";
 import { CLIENT_GOALS, CLIENT_STAGES, dialNumber, mailLink, type Client, type ClientDetails } from "../../../lib/clients";
 import { Card, SecondaryButton } from "../cards";
 import type { Removal } from "../agency/AgencyProvider";
@@ -104,6 +105,7 @@ export default function ClientDetail({ headingRef, onSave, onRemove, listings, r
           <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
             <Fact label="Contact"><Contact client={client} /></Fact>
             <Fact label="Goal">{CLIENT_GOALS[client.goal]}</Fact>
+            {client.search && (client.goal === "buy" || client.goal === "invest") && <Fact label="Looking for">{searchText(client.search)}</Fact>}
             <Fact label="Next step">{client.nextStep || <span style={{ color: COLORS.inkMuted }}>None</span>}{due && <DueText due={due} />}</Fact>
             {client.notes && <Fact label="Private notes"><span className="whitespace-pre-line">{client.notes}</span></Fact>}
           </dl>

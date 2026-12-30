@@ -56,6 +56,8 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     place: "main",
     views: [
       { key: "market_records", label: "Your market records" },
+      { key: "market_map", label: "Market map" },
+      { key: "competitors", label: "Competitors" },
       { key: "market_intelligence", label: "Local market" },
       { key: "neighborhood", label: "Area data" },
       { key: "micro_market", label: "Mortgage rate changes" },
@@ -198,6 +200,8 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   metrics: true,
   market_intelligence: true,
   market_records: true,
+  market_map: true,
+  competitors: true,
   investor: true,
   portfolio: true,
   alerts: true,

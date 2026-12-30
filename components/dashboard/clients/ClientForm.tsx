@@ -19,6 +19,7 @@ import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE } from "../ui";
 import { draftKey, newDraftKey, useKeptDraft } from "../useKeptDraft";
+import BuyerFields from "./BuyerFields";
 import ClientFor, { type ClientForChoice } from "./ClientFor";
 import ReturnedNote from "./ReturnedNote";
 
@@ -81,6 +82,7 @@ export default function ClientForm({ clients, client, onSave, onCancel, forPerso
         {client && <SelectField label="Where things stand" value={draft.stage === "new" ? "" : draft.stage} onChange={(value) => set("stage")((value || "new") as ClientStage)} options={STAGE_OPTIONS} emptyLabel={CLIENT_STAGES.new} />}
         {client === null && forPerson && <ClientFor {...forPerson} />}
       </div>
+      {(draft.goal === "buy" || draft.goal === "invest") && <BuyerFields search={draft.search ?? null} onChange={set("search")} error={errors.search} />}
       <div>
         <label htmlFor={`${id}-notes`} className="block mb-1.5" style={LABEL}>Private notes (optional)</label>
         <textarea id={`${id}-notes`} value={draft.notes} rows={3} maxLength={MAX_CLIENT_NOTES_LENGTH} aria-describedby={`${id}-notes-hint`} onChange={(event) => set("notes")(event.target.value)} className="ws-input w-full px-3 py-2 border" style={FIELD} />

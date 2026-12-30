@@ -26,7 +26,7 @@ export interface ResolvedVisit {
 }
 
 /** Views across all properties: opening one is not work on the property that happens to be open. */
-const SHARED_VIEWS: readonly WorkspaceViewKey[] = [HOME_VIEW_KEY, PROPERTIES_VIEW_KEY, "clients", "listings", "valuations", "presentation", "market_records", "compare", "monitoring", "profile", "monthly", "profit", "help"];
+const SHARED_VIEWS: readonly WorkspaceViewKey[] = [HOME_VIEW_KEY, PROPERTIES_VIEW_KEY, "clients", "listings", "valuations", "presentation", "market_records", "market_map", "competitors", "compare", "monitoring", "profile", "monthly", "profit", "help"];
 
 const isOneHomesView = (key: string): boolean => {
   const resolved = resolveView(key);

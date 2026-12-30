@@ -11,6 +11,7 @@
  */
 
 import { adjustmentText, ratesText } from "../adjustmentRates";
+import { searchText } from "../buyerSearch";
 import { OPPORTUNITY_RULES, type DecidedOpportunity } from "../agencyOpportunities";
 import type { AgencyState, NewRecord } from "../api/agency";
 import type { Alert, DecisionJournalEntry, PortfolioSummary, Property, SavedReport } from "../api/client";
@@ -23,6 +24,7 @@ import { CONTACT_LABELS, LEAD_SOURCES, LEAD_STATUSES, clientOfLead, memberName }
 import { LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, PRICE_OPTIONS, PRICE_OPTION_KEYS, parseListings, type PriceOption } from "../listings";
 import { localRow, readLocalProperties, type LocalProperty } from "../localPortfolio";
 import { OFF_STATUSES, parseMarketRecords } from "../marketRecords";
+import { PROPERTY_TYPES } from "../propertyTypes";
 import type { NetSheetCosts } from "../netSheet";
 import { DECISIONS_NAME, WATCHED_AREAS_NAME, isDecided, onTeam, parseDecisions, parseWatchedAreas, type OpportunityDecision, type TeamMember } from "../opportunityDecisions";
 import { readPropertyFacts, type FactStore } from "../propertyFacts";
@@ -146,10 +148,10 @@ function clientTable(library: Library): Table {
   const { clients, propertyName, recordCells } = library;
   return {
     name: "clients.csv",
-    headers: ["Client ID", "Name", "Email", "Phone", "Goal", "Stage", "Next step", "Next step due", "Properties", "Notes", "Added", "Do not contact", "Last contacted", ...headersInAgency(library, PERSON_HEADERS)],
+    headers: ["Client ID", "Name", "Email", "Phone", "Goal", "Stage", "Next step", "Next step due", "Properties", "Notes", "Added", "Do not contact", "Last contacted", "Looking for", ...headersInAgency(library, PERSON_HEADERS)],
     rows: clients.map((client) => [
       client.id, client.name, client.email, client.phone, CLIENT_GOALS[client.goal], CLIENT_STAGES[client.stage], client.nextStep, client.nextStepOn,
-      client.propertyIds.map((id) => propertyName(id) ?? id).join("; "), client.notes, client.addedAt, client.doNotContact === true, client.contactedOn, ...recordCells("client", client.id),
+      client.propertyIds.map((id) => propertyName(id) ?? id).join("; "), client.notes, client.addedAt, client.doNotContact === true, client.contactedOn, client.search ? searchText(client.search) : null, ...recordCells("client", client.id),
     ]),
   };
 }
@@ -240,21 +242,25 @@ function comparableTable({ valuations }: Library): Table {
 function marketTable({ source }: Library): Table {
   return {
     name: "market-records.csv",
-    headers: ["Record ID", "Address", "Area", "Status", "Price", "Sold on", "Square feet", "Bedrooms", "Bathrooms", "Days on market", "List price", "Original list price", "Price before", "Ended on", "Source", "Imported on"],
+    headers: ["Record ID", "Address", "Area", "Status", "Price", "Sold on", "Square feet", "Bedrooms", "Bathrooms", "Days on market", "List price", "Original list price", "Price before", "Ended on", "Source", "Imported on", "Listing office", "Property type", "Latitude", "Longitude"],
     rows: parseMarketRecords(textOf(source.records, "market_record")).map((home) => [
       home.id, home.address, home.area, home.kind === "off" ? home.offStatus && OFF_STATUSES[home.offStatus] : SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.bedrooms, home.bathrooms, home.daysOnMarket,
-      home.kind === "asking" ? home.price : home.listPrice, home.originalPrice, home.previousPrice, home.offOn, home.source, home.importedOn,
+      home.kind === "asking" ? home.price : home.listPrice, home.originalPrice, home.previousPrice, home.offOn, home.source, home.importedOn, home.office, home.propertyType && PROPERTY_TYPES[home.propertyType], home.latitude, home.longitude,
     ]),
   };
 }
 
-/** The client and property an opportunity is about, by what is in its id. Null once they are deleted; an ended listing of a file has neither. */
+/** The client and property an opportunity is about, by what is in its id. Null once they are deleted; an ended listing of a file, a lead and an area have neither. */
 function subjectOf(id: string, { source, clients, clientName, propertyName }: Library): { client: string | null; property: string | null } | null {
-  if (id.startsWith("ended:")) return { client: null, property: null };
+  if (/^(ended|lead|share):/.test(id)) return { client: null, property: null };
   if (id.startsWith("past:")) {
     // Older ones were about one home of the client.
     const client = clients.find((one) => id === `past:${one.id}` || id.startsWith(`past:${one.id}:`));
     return client === undefined ? null : { client: client.name, property: propertyName(id.slice(`past:${client.id}:`.length)) };
+  }
+  if (id.startsWith("match:")) {
+    const client = clients.find((one) => id === `match:${one.id}`);
+    return client === undefined ? null : { client: client.name, property: null };
   }
   const listing = parseListings(textOf(source.records, "listing")).find((one) => one.id === id.slice(id.indexOf(":") + 1));
   return listing === undefined ? null : { client: clientName(listing.clientId), property: propertyName(listing.propertyId) };
@@ -268,17 +274,17 @@ function opportunityTable(library: Library): Table {
   const { source, current, team, teamName } = library;
   const decisions = parseDecisions(listTextOf(source.records, DECISIONS_NAME));
   const listed = current.map((item): CsvValue[] => [
-    item.id, OPPORTUNITY_RULES[item.kind].label, item.property, item.client, item.reason, item.evidence, item.source, item.asOf, item.nextStep, item.isDismissed ? "Dismissed" : "Open", item.assignee?.name,
-    item.isSaved, item.isDismissed, decisions.find(({ id }) => id === item.id)?.changedOn, ...inAgency(library, [teamName(item.assignee?.id)]),
+    item.id, OPPORTUNITY_RULES[item.kind].label, item.property, item.client, item.reason, item.evidence, item.source, item.asOf, item.nextStep, item.isDismissed ? "Dismissed" : item.isDone ? "Done" : "Open", item.assignee?.name,
+    item.isSaved, item.isDismissed, item.doneOn, decisions.find(({ id }) => id === item.id)?.changedOn, ...inAgency(library, [teamName(item.assignee?.id)]),
   ]);
-  const past = decisions.filter((decision) => isDecided(decision) && !current.some((item) => isAbout(decision, item))).flatMap(({ id, title, assignee, isSaved, dismissedKey, changedOn }): CsvValue[][] => {
+  const past = decisions.filter((decision) => isDecided(decision) && !current.some((item) => isAbout(decision, item))).flatMap(({ id, title, assignee, isSaved, dismissedKey, doneOn = null, changedOn }): CsvValue[][] => {
     const about = subjectOf(id, library);
     const person = onTeam(assignee, team);
-    return about === null ? [] : [[id, title, about.property, about.client, null, null, null, null, null, "No longer listed", person?.name, isSaved, dismissedKey !== null, changedOn, ...inAgency(library, [teamName(person?.id)])]];
+    return about === null ? [] : [[id, title, about.property, about.client, null, null, null, null, null, "No longer listed", person?.name, isSaved, dismissedKey !== null, doneOn, changedOn, ...inAgency(library, [teamName(person?.id)])]];
   });
   return {
     name: "opportunities.csv",
-    headers: ["Opportunity ID", "Opportunity", "Property", "Client", "Reason", "Evidence", "Source", "As of", "Next step", "Status", "Assigned to", "Saved", "Dismissed", "Changed", ...headersInAgency(library, ["Team"])],
+    headers: ["Opportunity ID", "Opportunity", "Property", "Client", "Reason", "Evidence", "Source", "As of", "Next step", "Status", "Assigned to", "Saved", "Dismissed", "Done on", "Changed", ...headersInAgency(library, ["Team"])],
     rows: [...listed, ...past],
   };
 }

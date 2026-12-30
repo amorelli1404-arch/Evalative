@@ -159,7 +159,24 @@ const SAMPLE_ACTIVE: readonly (readonly [address: string, area: string, price: n
   ["118 Model Drive", "Sampleton", 465_000, 1990, 57, 479_000],
   ["9 Trial Court", "Sampleton", 319_900, 1240, 44, 319_900],
   ["27 Pretend Avenue", "Sampleton", 409_900, 1820, 8],
+  ["55 Placeholder Road", "Sampleton", 329_900, 1400, 6],
+  ["42 Example Court", "Sampleton", 635_000, 2400, 36],
+  ["7 Placeholder Road", "Sampleton", 339_000, 1420, 9],
 ];
+/** The agency's own listings among them. */
+const SAMPLE_OWN_ACTIVE = ["42 Example Court", "7 Placeholder Road"];
+
+/** Made-up offices, and a place for each home around a city center (lib/demo/demoSubject.ts): none is a real address. */
+const SAMPLE_OFFICES = [SAMPLE_BRANDING.agency_name ?? "", "Placeholder Properties", "Demo and Partners Realty", "Specimen Homes"];
+const SAMPLE_CENTERS: Record<string, readonly [number, number]> = { Sampleton: [30.25, -97.75], Exampleville: [30.31, -97.69] };
+const SAMPLE_SPREAD = 0.034;
+
+function sampleFacts(address: string, area: string, index: number, office = SAMPLE_OFFICES[index % SAMPLE_OFFICES.length]): Pick<MarketRecord, "office" | "propertyType" | "latitude" | "longitude"> {
+  const [north, west] = SAMPLE_CENTERS[area] ?? SAMPLE_CENTERS.Sampleton;
+  // Two steps that never fall together, so the homes spread out the same way every day.
+  const [a, b] = [((index * 0.618) % 1) - 0.5, ((index * 0.414 + address.length * 0.13) % 1) - 0.5];
+  return { office, propertyType: index % 5 === 3 ? "townhouse" : "house", latitude: Number((north + a * SAMPLE_SPREAD).toFixed(5)), longitude: Number((west + b * SAMPLE_SPREAD).toFixed(5)) };
+}
 
 /** The made-up files: one from a month ago, and one from today with what has happened since. */
 const SAMPLE_FILE_GAP_DAYS = 30;
@@ -184,10 +201,10 @@ function sampleMarket(day: (offset: number) => string): MarketRecord[] {
   const before = { source: SAMPLE_SOURCE, importId: "sample-import-1", importedOn: day(-SAMPLE_FILE_GAP_DAYS) };
   return [
     ...SAMPLE_MARKET.map(([address, area, price, sqft, daysAgo, daysOnMarket], index): MarketRecord => ({
-      ...(daysAgo < SAMPLE_FILE_GAP_DAYS ? now : before), id: `sample-market-${index + 1}`, address, area, kind: "sold", price, soldOn: day(-daysAgo), sqft, daysOnMarket, ...sampleRooms(address, sqft), ...sampleListPrices(price, index),
+      ...(daysAgo < SAMPLE_FILE_GAP_DAYS ? now : before), id: `sample-market-${index + 1}`, address, area, kind: "sold", price, soldOn: day(-daysAgo), sqft, daysOnMarket, ...sampleRooms(address, sqft), ...sampleListPrices(price, index), ...sampleFacts(address, area, index),
     })),
     ...SAMPLE_ACTIVE.map(([address, area, price, sqft, daysOnMarket, previousPrice], index): MarketRecord => ({
-      ...now, id: `sample-active-${index + 1}`, address, area, kind: "asking", price, soldOn: null, sqft, daysOnMarket, ...(previousPrice !== undefined && { previousPrice }),
+      ...now, id: `sample-active-${index + 1}`, address, area, kind: "asking", price, soldOn: null, sqft, daysOnMarket, ...sampleRooms(address, sqft), ...sampleFacts(address, area, index + 30, SAMPLE_OWN_ACTIVE.includes(address) ? SAMPLE_OFFICES[0] : SAMPLE_OFFICES[1 + (index % 3)]), ...(previousPrice !== undefined && { previousPrice }),
     })),
     { ...now, id: "sample-ended-1", address: "36 Pretend Avenue", area: "Sampleton", kind: "off", offStatus: "expired", offOn: day(-6), price: 389_000, soldOn: null, sqft: 1760, daysOnMarket: 92 },
   ];
@@ -205,7 +222,7 @@ const homeOf = (home: SampleProperty): ValuationProperty => ({ address: home.tit
 export function sampleAgency(today: string): AgencyRecords {
   const day = (offset: number): string => new Date(Date.parse(`${today}T00:00:00Z`) + offset * MS_PER_DAY).toISOString().slice(0, 10);
   const at = (offset: number): string => `${day(offset)}T12:00:00.000Z`;
-  const client = (key: number, rest: Pick<Client, "name" | "goal" | "stage" | "nextStep" | "nextStepOn" | "propertyIds" | "notes">): Client => ({
+  const client = (key: number, rest: Pick<Client, "name" | "goal" | "stage" | "nextStep" | "nextStepOn" | "propertyIds" | "notes" | "search">): Client => ({
     id: `sample-client-${key}`, email: `client${key}@example.com`, phone: `(555) 555-010${key}`, addedAt: at(-20 - key), ...rest,
   });
   const listing = (key: number, rest: Partial<Listing> & Pick<Listing, "propertyId" | "clientId" | "stage" | "listPrice">): Listing => ({
@@ -225,8 +242,8 @@ export function sampleAgency(today: string): AgencyRecords {
     clients: [
       client(1, { name: "Jordan Avery", goal: "sell", stage: "working", nextStep: "Review the three prices together", nextStepOn: day(0), propertyIds: [ANALYZABLE_SAMPLE_ID], notes: "Would like to close before the new school year." }),
       client(2, { name: "Priya Cole", goal: "sell", stage: "working", nextStep: "Call about the list price", nextStepOn: day(-2), propertyIds: ["sample-property-2"], notes: "" }),
-      client(3, { name: "Marcus Bell", goal: "buy", stage: "new", nextStep: "Send three properties that fit their list", nextStepOn: day(3), propertyIds: [], notes: "" }),
-      client(4, { name: "Elena Ruiz", goal: "invest", stage: "working", nextStep: "", nextStepOn: null, propertyIds: ["sample-property-3", "sample-property-4"], notes: "Compares cap rate first." }),
+      client(3, { name: "Marcus Bell", goal: "buy", stage: "new", nextStep: "Send three properties that fit their list", nextStepOn: day(3), propertyIds: [], notes: "", search: { areas: "Sampleton", minPrice: null, maxPrice: 450_000, bedrooms: 3, bathrooms: 2, propertyType: null } }),
+      client(4, { name: "Elena Ruiz", goal: "invest", stage: "working", nextStep: "", nextStepOn: null, propertyIds: ["sample-property-3", "sample-property-4"], notes: "Compares cap rate first.", search: { areas: "Sampleton, Exampleville", minPrice: null, maxPrice: 350_000, bedrooms: 2, bathrooms: null, propertyType: null } }),
       {
         ...client(5, { name: "Taylor Quinn", goal: "buy", stage: "closed", nextStep: "", nextStepOn: null, propertyIds: [], notes: "Bought their first home with us." }),
         pastDeals: [{ id: "sample-past-deal-1", address: "26 Mockingbird Close", locality: "Sampleton", closedOn: boughtOn(day(4)), agent: SAMPLE_AGENT }],

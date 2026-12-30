@@ -72,7 +72,7 @@ type MarkState = "plain" | "quiet" | "selected";
 const iconCache = new Map<string, DivIcon>();
 
 /** One icon per look. Leaflet redraws a marker whenever it is handed a new icon object, so they are kept. */
-function markIcon(kind: MarkKind, state: MarkState): DivIcon {
+export function markIcon(kind: MarkKind, state: MarkState): DivIcon {
   const key = `${kind}-${state}`;
   const kept = iconCache.get(key);
   if (kept) return kept;
@@ -100,7 +100,7 @@ function placeListings(sales: readonly ComparableSale[], rentals: readonly Renta
 }
 
 /** Brings the selected listing into view without changing the zoom the user chose. */
-function PanToSelected({ position }: { position: Position | null }) {
+export function PanToSelected({ position }: { position: Position | null }) {
   const map = useMap();
   const latitude = position?.[0];
   const longitude = position?.[1];
@@ -112,7 +112,7 @@ function PanToSelected({ position }: { position: Position | null }) {
 }
 
 /** Leaflet measures itself only when the window resizes. A map shown again after being hidden needs measuring too. */
-function MeasureWhenShown() {
+export function MeasureWhenShown() {
   const map = useMap();
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
@@ -127,7 +127,7 @@ function MeasureWhenShown() {
 }
 
 /** The map takes focus so the arrow keys can move it; this says what it is when it does. */
-function NameMap({ label }: { label: string }) {
+export function NameMap({ label }: { label: string }) {
   const map = useMap();
   useEffect(() => {
     const container = map.getContainer();

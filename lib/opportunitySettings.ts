@@ -3,11 +3,11 @@
  *
  * What an agency can set about its opportunities: how long a past client is
  * left alone after a reminder, and from which day an active listing is marked
- * for a review of its price. One record for the whole agency, stored as a
+ * for a review of its price, and which offices in the imported files are its own. One record for the whole agency, stored as a
  * list of one like the other small lists.
  */
 
-import { amount, asRecord } from "./listings";
+import { amount, asRecord, tidy } from "./listings";
 
 export const SETTINGS_NAME = "evalative.opportunitySettings.v1";
 export const DEFAULT_CONTACT_EVERY_DAYS = 90;
@@ -22,9 +22,15 @@ export interface OpportunitySettings {
   contactEveryDays: number;
   /** The day on the market from which an active listing is marked. */
   staleAfterDays: number;
+  /** The agency's own offices as its files name them; left out, the one with the agency's name counts (lib/marketOffices.ts). */
+  ownOffices?: string[];
 }
 
 export const DEFAULT_SETTINGS: OpportunitySettings = { id: THE_ONE, contactEveryDays: DEFAULT_CONTACT_EVERY_DAYS, staleAfterDays: DEFAULT_STALE_AFTER_DAYS };
+
+const MAX_OFFICES = 50;
+const MAX_NAME_LENGTH = 80;
+const officesFrom = (value: unknown): string[] => (Array.isArray(value) ? Array.from(new Set(value.filter((name): name is string => typeof name === "string").map((name) => tidy(name, MAX_NAME_LENGTH)).filter((name) => name !== ""))).slice(0, MAX_OFFICES) : []);
 
 const days = (value: unknown, otherwise: number): number => {
   const read = amount(value, MAX_SETTING_DAYS, 1);
@@ -36,7 +42,8 @@ export function parseSettings(raw: string | null): OpportunitySettings[] {
     const stored: unknown = JSON.parse(raw ?? "null");
     if (!Array.isArray(stored) || stored.length === 0) return [];
     const r = asRecord(stored[0]);
-    return [{ id: THE_ONE, contactEveryDays: days(r.contactEveryDays, DEFAULT_CONTACT_EVERY_DAYS), staleAfterDays: days(r.staleAfterDays, DEFAULT_STALE_AFTER_DAYS) }];
+    const ownOffices = officesFrom(r.ownOffices);
+    return [{ ...(ownOffices.length > 0 && { ownOffices }), id: THE_ONE, contactEveryDays: days(r.contactEveryDays, DEFAULT_CONTACT_EVERY_DAYS), staleAfterDays: days(r.staleAfterDays, DEFAULT_STALE_AFTER_DAYS) }];
   } catch {
     return [];
   }
@@ -50,3 +57,7 @@ export function withSetting(list: readonly OpportunitySettings[], change: Partia
   const now = settingsOf(list);
   return parseSettings(JSON.stringify([{ ...now, ...change }]));
 }
+
+/** The offices that are the agency's own; none goes back to the one with its name. */
+export const withOwnOffices = (list: readonly OpportunitySettings[], ownOffices: readonly string[]): OpportunitySettings[] =>
+  parseSettings(JSON.stringify([{ ...settingsOf(list), ownOffices }]));

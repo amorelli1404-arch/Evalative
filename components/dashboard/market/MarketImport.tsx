@@ -21,7 +21,7 @@ import { KIND_OPTIONS } from "../valuations/ComparableEntry";
 import CsvPreview from "../valuations/CsvPreview";
 import { ColumnMapping, FilePicker, Part, type OpenFile } from "../valuations/csvParts";
 
-const TEMPLATE = { headers: "Address,Unit,ZIP,Status,Sold Price,Sale Date,Days on Market,Sq Ft,Beds,Baths,List Price,Original List Price,List Date,Off Market Date", fileName: "market-records-template.csv" };
+const TEMPLATE = { headers: "Address,Unit,ZIP,Status,Sold Price,Sale Date,Days on Market,Sq Ft,Beds,Baths,List Price,Original List Price,List Date,Off Market Date,List Office Name,Property Type,Latitude,Longitude", fileName: "market-records-template.csv" };
 const EXTRA_COLUMNS: readonly DataTableColumn<CheckedRow<NewMarketRecord>>[] = [
   { key: "area", label: "Area", cell: ({ comparable }) => comparable?.area ?? "Not read" },
   { key: "days", label: "Days on market", isNumeric: true, cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.daysOnMarket ?? "Not given") },
@@ -87,7 +87,7 @@ export default function MarketImport({ existing, today, onAdd, onClose }: Market
   return (
     <div className="flex flex-col gap-5" data-unsaved={file === null ? undefined : ""}>
       <div className="flex flex-col gap-3">
-        <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Export sold homes from your MLS as a CSV file with column names in the first row. Homes for sale or under contract and expired or withdrawn listings can be in it too. <KeptWhere shared="The file itself is not sent anywhere. The homes you add are saved with your agency." here="The file is read in this browser and is not sent anywhere." /></p>
+        <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Export sold homes from your MLS as a CSV file with column names in the first row. Homes for sale or under contract and expired or withdrawn listings can be in it too. With the listing office, the property type, the latitude and the longitude, homes also appear on the market map and competitors can be compared. <KeptWhere shared="The file itself is not sent anywhere. The homes you add are saved with your agency." here="The file is read in this browser and is not sent anywhere." /></p>
         <FilePicker
           file={file}
           template={TEMPLATE}
