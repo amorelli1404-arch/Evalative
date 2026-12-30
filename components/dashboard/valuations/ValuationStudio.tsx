@@ -11,7 +11,9 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { isSameHome } from "../../../lib/sameHome";
 import { VALUATION_STEPS, homeFigures, stepIndex, withoutHomeFigures, type Valuation, type ValuationDetails, type ValuationStep } from "../../../lib/valuations";
+import { ABOUT_NOTHING } from "../../../lib/agencyAssistant/ask";
 import { useAgency } from "../agency/AgencyProvider";
+import { useAssistantShortcuts } from "../agencyAssistant/useAssistant";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import WorkPerson from "../agency/WorkPerson";
 import { Card, Notice, SecondaryButton } from "../cards";
@@ -119,6 +121,7 @@ function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch, ha
 export default function ValuationStudio(props: ValuationStudioProps) {
   const { valuation, desk, headingRef, onRemoved } = props;
   const { clients, isSample } = useAgency();
+  const { answer } = useAssistantShortcuts(props.onNavigate);
   const [isRemoving, setIsRemoving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** Counts the times an unsaved entry held the step, so that each one is shown afresh. Zero is none. */
@@ -164,7 +167,10 @@ export default function ValuationStudio(props: ValuationStudioProps) {
           </p>
           <WorkPerson key={valuation.id} kind="valuation" id={valuation.id} clientName={client?.name} />
         </div>
-        <div className="no-print"><TextAction className="min-h-[44px]" onClick={() => setIsRemoving(true)}>Remove</TextAction></div>
+        <div className="no-print flex flex-wrap items-center gap-x-4">
+          <TextAction className="min-h-[44px]" onClick={() => answer("comparables", { ...ABOUT_NOTHING, valuationId: valuation.id })}>Supporting sales</TextAction>
+          <TextAction className="min-h-[44px]" onClick={() => setIsRemoving(true)}>Remove</TextAction>
+        </div>
       </header>
       {isRemoving && (
         <RemoveQuestion

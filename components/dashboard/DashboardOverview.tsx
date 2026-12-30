@@ -13,6 +13,8 @@ import { NEXT_ACTION_LABEL } from "../../lib/verdictSensitivity";
 import { useRef, useState } from "react";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { rentToCheckAgainst } from "../../lib/rentEstimate";
+import { useOpenAgencyPropertyId } from "./agency/useOpenAgencyPropertyId";
+import AssistantShortcuts from "./agencyAssistant/AssistantShortcuts";
 import AnalysisPath from "./AnalysisPath";
 import AnalysisTabs, { type AnalysisTab, type AnalysisTabKey } from "./AnalysisTabs";
 import { useAssumptions } from "./AssumptionsContext";
@@ -101,6 +103,7 @@ function NextStep({ action, onNavigate }: { action: WorkspaceMetrics["nextAction
 }
 
 export default function DashboardOverview({ onNavigate, visitedViews = [] }: PanelProps) {
+  const agencyPropertyId = useOpenAgencyPropertyId();
   const { assumptions, connectedProperty } = useAssumptions();
   const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
   // Only a live estimate is worth comparing with; the demo one is derived from the same sample.
@@ -172,6 +175,7 @@ export default function DashboardOverview({ onNavigate, visitedViews = [] }: Pan
       <div ref={headerRef}>
         <PropertyHeader assessment={metrics.assessment} rankedReasons={metrics.rankedReasons} onNavigate={onNavigate} onShowAssessment={showAssessment} />
         <PropertyClientLine onNavigate={onNavigate} />
+        {agencyPropertyId !== null && <AssistantShortcuts propertyId={agencyPropertyId} onNavigate={onNavigate} />}
       </div>
       <div className="mt-3">
         <AnalysisTabs tabs={tabs} active={tab} onSelect={setTab} metrics={metrics} watchRef={headerRef} />

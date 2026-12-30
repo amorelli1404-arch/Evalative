@@ -69,6 +69,7 @@ const LeadsView = dynamic<PanelProps>(() => import("./leads/LeadsView"), { loadi
 const ListingsView = dynamic<PanelProps>(() => import("./listings/ListingsView"), { loading: SectionLoading });
 const ValuationsView = dynamic<PanelProps>(() => import("./valuations/ValuationsView"), { loading: SectionLoading });
 const OpportunitiesView = dynamic<PanelProps>(() => import("./opportunities/OpportunitiesView"), { loading: SectionLoading });
+const AssistantView = dynamic<PanelProps>(() => import("./agencyAssistant/AssistantView"), { loading: SectionLoading });
 const MarketReportView = dynamic<PanelProps>(() => import("./market/MarketReportView"), { loading: SectionLoading });
 const PresentationView = dynamic<PanelProps>(() => import("./presentation/PresentationView"), { loading: SectionLoading });
 const InvestorReportView = dynamic<PanelProps>(() => import("./deals/InvestorReportView"), { loading: SectionLoading });
@@ -129,6 +130,7 @@ export type TabKey =
   | "tasks"
   | "valuations"
   | "opportunities"
+  | "assistant"
   | "market_report"
   | "presentation"
   | "investor"
@@ -158,6 +160,7 @@ export type ViewKey = Exclude<TabKey, AliasKey>;
 const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   home: TodayView,
   opportunities: OpportunitiesView,
+  assistant: AssistantView,
   market_report: MarketReportView,
   overview: DashboardOverview,
   properties: MyProperties,

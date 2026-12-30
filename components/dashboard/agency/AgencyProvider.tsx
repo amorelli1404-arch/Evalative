@@ -19,6 +19,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { currentChoice } from "../../../lib/agency/workScope";
 import { sharedRecords, workspaceStorage } from "../../../lib/agency/workspaceStorage";
 import { browserAgencyRepository, type AgencyRecords, type AgencyRepository } from "../../../lib/agencyRepository";
+import type { AssistantRequest } from "../../../lib/agencyAssistant/ask";
 import { AccountServiceContext } from "../../../lib/api/accountService";
 import { removeClient, type Client } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
@@ -103,6 +104,9 @@ export interface AgencyValue {
   /** The lead that is open. Leads themselves are read from the service (lib/api/hooks.ts). */
   chosenLeadId: string | null;
   setChosenLeadId: (id: string | null) => void;
+  /** What the Assistant shows. Kept here, so coming back from a record returns to the answer. */
+  assistantRequest: AssistantRequest | null;
+  askAssistant: (request: AssistantRequest | null) => void;
 }
 
 const NOTHING: AgencyRecords = { clients: [], listings: [], valuations: [], marketRecords: [], decisions: [], watchedAreas: [], opportunitySettings: [] };
@@ -156,6 +160,7 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
   const [chosenValuationId, setChosenValuation] = useState<string | null>(null);
   const [valuationRequest, setValuationRequest] = useState<ListingStart | null>(null);
   const [chosenLeadId, setChosenLeadId] = useState<string | null>(null);
+  const [assistantRequest, askAssistant] = useState<AssistantRequest | null>(null);
   const setChosenListingId = useCallback((id: string | null) => {
     setChosenListing(id);
     setListingRequest(null);
@@ -265,9 +270,9 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
   const value = useMemo<AgencyValue>(
     () => ({
       ...shown, isReady, isSample, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, updateOpportunitySettings, removeRecord, repository, chosenId, setChosenId, chosenListingId, setChosenListingId, stageFilter, setStageFilter, peopleChoice, setPeopleChoice, marketChoice, setMarketChoice, listingRequest, requestListing,
-      chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId, setChosenLeadId,
+      chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId, setChosenLeadId, assistantRequest, askAssistant,
     }),
-    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, updateOpportunitySettings, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, peopleChoice, setPeopleChoice, marketChoice, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId],
+    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, updateOpportunitySettings, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, peopleChoice, setPeopleChoice, marketChoice, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId, assistantRequest],
   );
   return <AgencyContext.Provider value={value}><DraftShelfContext.Provider value={drafts}><SampleAnswersProvider isSample={isSample}>{children}</SampleAnswersProvider></DraftShelfContext.Provider></AgencyContext.Provider>;
 }
