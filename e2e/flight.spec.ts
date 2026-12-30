@@ -120,7 +120,7 @@ test("the home page stays short", async ({ page }) => {
 function watch(page: Page): string[] {
   const wrong: string[] = [];
   page.on("pageerror", (error) => wrong.push(error.message));
-  page.on("response", (r) => r.status() >= 400 && r.url().includes("/flight") && wrong.push(`${r.status()} ${r.url()}`));
+  page.on("response", (r) => r.status() >= 400 && new URL(r.url()).origin === new URL(page.url()).origin && wrong.push(`${r.status()} ${r.url()}`));
   return wrong;
 }
 const flying = (page: Page) => expect(page.locator("body")).toHaveClass(/\bflying\b/, { timeout: 30_000 });

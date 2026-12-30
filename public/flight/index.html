@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The 3D flight | Evalative</title>
 <meta name="description" content="Fly through a furnished home in 3D. Each piece is measured and gets a sample price. A showcase, not part of the dashboard.">
-<script>/* works as /flight, /flight/ and /flight/index.html */ if (!/(\/|\.html)$/.test(location.pathname)) document.write('<base href="' + location.pathname + '/">');
-/* "Start the flight" on the homepage leads to /flight#start: the flight begins by itself, unless reduced motion is asked for */ if (location.hash === "#start" && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("go");</script>
+<base href="/flight/"><!-- the page is served as /flight, without a slash: its files are in /flight/ -->
+<script>/* "Start the flight" on the homepage leads to /flight#start: the flight begins by itself, unless reduced motion is asked for */ if (location.hash === "#start" && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("go");</script>
 <link rel="canonical" href="/flight">
 <meta name="theme-color" content="#0B0C0E">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
