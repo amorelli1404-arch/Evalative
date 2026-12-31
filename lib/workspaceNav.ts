@@ -21,7 +21,7 @@ export const HOME_VIEW_KEY = "home";
 /** Every key the workspace can navigate to. */
 export type WorkspaceViewKey = TabKey | typeof PROPERTIES_VIEW_KEY;
 
-export type WorkspaceSectionKey = "dashboard" | "pipeline" | "valuations" | "opportunities" | "market" | "deals" | "reports" | "settings" | "help";
+export type WorkspaceSectionKey = "dashboard" | "pipeline" | "valuations" | "opportunities" | "market" | "assistant" | "deals" | "reports" | "settings" | "help";
 
 export interface WorkspaceView {
   key: WorkspaceViewKey;
@@ -56,6 +56,8 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     place: "main",
     views: [
       { key: "market_records", label: "Your market records" },
+      { key: "market_map", label: "Market map" },
+      { key: "competitors", label: "Competitors" },
       { key: "market_intelligence", label: "Local market" },
       { key: "neighborhood", label: "Area data" },
       { key: "micro_market", label: "Mortgage rate changes" },
@@ -87,9 +89,11 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
       { key: "investor", label: "Investor report" },
       { key: "export", label: "Property report" },
       { key: "monthly", label: "Client update" },
+      { key: "performance", label: "Agency performance", isOwnersOnly: true },
       { key: "profit", label: "Agent profit", isOwnersOnly: true },
     ],
   },
+  { key: "assistant", label: "Assistant", place: "tools", views: [{ key: "assistant", label: "Assistant" }] },
   {
     key: "deals",
     label: "Deal Analyzer",
@@ -110,7 +114,7 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
   { key: "help", label: "Help", place: "foot", views: [{ key: "help", label: "Help" }] },
 ];
 
-/** The bar at the foot of a phone. The Deal Analyzer and Settings have their own buttons at the top there, and Help is opened from Settings. */
+/** The bar at the foot of a phone. The Assistant, the Deal Analyzer and Settings have their own buttons at the top there, and Help is opened from Settings. */
 export const BAR_SECTIONS: readonly WorkspaceSection[] = WORKSPACE_SECTIONS.filter((section) => section.place === "main");
 
 export const sectionsAt = (place: SectionPlace): readonly WorkspaceSection[] => WORKSPACE_SECTIONS.filter((section) => section.place === place);
@@ -198,6 +202,8 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   metrics: true,
   market_intelligence: true,
   market_records: true,
+  market_map: true,
+  competitors: true,
   investor: true,
   portfolio: true,
   alerts: true,
@@ -228,6 +234,7 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   tasks: true,
   valuations: true,
   opportunities: true,
+  assistant: true,
   market_report: true,
   presentation: true,
   help: true,
@@ -236,6 +243,7 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   leads: true,
   leads_settings: true,
   profit: true,
+  performance: true,
 };
 
 /** Every view key, for checks that none is orphaned. */

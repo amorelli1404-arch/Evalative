@@ -9,7 +9,8 @@ import { MONTHLY_REPORTS_KEY, enteredValueLogKey } from "../personalSlots";
 import { arrivalOf, hasOtherAccount, inBatches, readBrowserWork, receiptOf, removableKeys, withOwnHomes } from "./browserImport";
 import { sampleAgency } from "../sampleAgency";
 import { parseValuations } from "../valuations";
-import { decisionsKey } from "../agencyRepository";
+import { decisionsKey, listingsKey } from "../agencyRepository";
+import { parseListings, type Listing } from "../listings";
 import { decide, parseDecisions, type DecisionChange } from "../opportunityDecisions";
 import { SharedSession } from "./sharedSession";
 
@@ -191,6 +192,25 @@ describe("the agency's shared records", () => {
     write(ben, "ben", [...read(ben, "ben"), { ...first, id: "too-late", address: "4 Fourth Demo Court" }]);
     await ann.session.sync();
     await ben.session.sync();
+    expect(ben.session.getStatus().clash).not.toBeNull();
+  });
+
+  test("a listing one person sold and another ended without a sale keeps one outcome as a whole, and the person is told", async () => {
+    const server = fakeServer();
+    const start = { ...sampleAgency("2026-12-27").listings[0], stage: "under_contract", contractOn: "2026-12-01", closesOn: null } as Listing;
+    const [ann, ben] = [await openFor("ann", server.api), await openFor("ben", server.api)];
+    const write = ({ session }: typeof ann, id: string, change: Partial<Listing>) => session.setItem(listingsKey(id), JSON.stringify([{ ...start, ...change }]));
+    write(ann, "ann", {});
+    await ann.session.sync();
+    await ben.session.sync();
+
+    write(ann, "ann", { stage: "closed", contractOn: null, endedAs: "cancelled", endedOn: "2026-12-20", nextTask: "Call the owner" });
+    write(ben, "ben", { stage: "closed", closesOn: "2026-12-22", soldPrice: 440_000 });
+    await ann.session.sync();
+    await ben.session.sync();
+    const [settled] = parseListings(ben.session.getItem(listingsKey("ben")));
+    expect(settled).toMatchObject({ stage: "closed", contractOn: "2026-12-01", closesOn: "2026-12-22", soldPrice: 440_000, nextTask: "Call the owner" });
+    expect(settled).not.toHaveProperty("endedAs");
     expect(ben.session.getStatus().clash).not.toBeNull();
   });
 

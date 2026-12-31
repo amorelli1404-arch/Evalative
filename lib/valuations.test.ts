@@ -3,7 +3,7 @@ import { checkRows, guessMapping, readTable, type CsvTable } from "./csvImport";
 import { netSheet } from "./netSheet";
 import { isSameHome } from "./sameHome";
 import { approvalGaps, evidenceOf, valueRange } from "./valuationRange";
-import { addValuation, approveValuation, homeFigures, parseValuations, updateValuation, withoutHomeFigures, withComparables, type NewComparable, type Valuation } from "./valuations";
+import { addValuation, approveValuation, firstApproval, homeFigures, parseValuations, updateValuation, withoutHomeFigures, withComparables, type NewComparable, type Valuation } from "./valuations";
 
 const NOW = new Date("2026-12-27T12:00:00Z");
 const TODAY = "2026-12-27";
@@ -39,6 +39,16 @@ test("a valuation that turns to another home loses the old figures, not the comm
   expect(homeFigures(moved)).toEqual([]);
   expect(moved).toMatchObject({ hasDataRights: false, recommended: null, approvedOn: null, costs: { mortgagePayoff: null, commissionPercent: 5 }, nextSteps: approved.nextSteps });
   expect(moved.approval?.content.property.address).toBe("18 Test Lane");
+});
+
+test("the first approval is kept when the same home is approved again, and starts over with another home", () => {
+  const [first] = approveValuation(start(), "v1", "2027-01-10", NOW);
+  const approvedAs = (address: string, from = first) => approveValuation(updateValuation([from], "v1", ({ property }) => ({ property: { ...property, address } }), NOW), "v1", "2027-06-01", NOW)[0];
+  expect(firstApproval(approvedAs("18 Test Ln"))).toBe("2027-01-10");
+  const moved = approvedAs("9 Elm St");
+  expect(moved.firstApprovedOn).toBe("2027-06-01");
+  // Also for one approved before that day was kept, from its versions.
+  expect(firstApproval({ ...moved, firstApprovedOn: undefined })).toBe("2027-06-01");
 });
 
 test("an address written another way is the same home; another number, unit, city or ZIP code is not", () => {

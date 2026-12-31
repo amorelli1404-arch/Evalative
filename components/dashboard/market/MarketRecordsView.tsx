@@ -11,7 +11,8 @@
 import { useRef, useState } from "react";
 import KeptWhere from "../agency/KeptWhere";
 import { localDay } from "../../../lib/followUps";
-import { addMarketRecords, importsOf, newImportId, undoOf, withUndone, withoutImport, type MarketImport as ImportedFile, type MarketUndo, type NewMarketRecord } from "../../../lib/marketRecords";
+import { confirmedBefore, withoutConfirming, type ConfirmedBefore } from "../../../lib/marketImport";
+import { addMarketRecords, confirmListed, importsOf, newImportId, undoOf, withUndone, withoutImport, type MarketImport as ImportedFile, type MarketUndo, type NewMarketRecord } from "../../../lib/marketRecords";
 import { useAgency } from "../agency/AgencyProvider";
 import WaitingForAccount from "../agency/WaitingForAccount";
 import { Card, SecondaryButton } from "../cards";
@@ -23,6 +24,7 @@ import { PrimaryButton, SectionHeader, SourceNote, TextAction } from "../ui";
 import AreaMedians from "./AreaMedians";
 import MarketChanges from "./MarketChanges";
 import MarketImport from "./MarketImport";
+import MarketSupply from "./MarketSupply";
 import PastMedian from "./PastMedian";
 
 const NOT_KEPT = "This browser refused to keep the change, so nothing was saved. Its storage may be full or blocked.";
@@ -48,7 +50,7 @@ export default function MarketRecordsView({ onNavigate }: PanelProps) {
   const [isImporting, setIsImporting] = useState(false);
   const [message, setMessage] = useState("");
   /** The last import or removal, for Undo. */
-  const [lastChange, setLastChange] = useState<MarketUndo | null>(null);
+  const [lastChange, setLastChange] = useState<(MarketUndo & { confirmed?: ConfirmedBefore }) | null>(null);
   const importRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const today = localDay(new Date());
@@ -58,12 +60,16 @@ export default function MarketRecordsView({ onNavigate }: PanelProps) {
     setMessage(text);
     window.requestAnimationFrame(() => statusRef.current?.focus());
   };
-  const add = (homes: readonly NewMarketRecord[], fileKey: string): string | null => {
+  const add = (homes: readonly NewMarketRecord[], fileKey: string, stillForSale: ReadonlySet<string>): string | null => {
     const before = isSample ? [] : marketRecords;
     const importId = newImportId(new Date(), fileKey);
-    if (!updateMarketRecords((list) => addMarketRecords(list, homes, importId, today))) return NOT_KEPT;
-    setLastChange(undoOf(before, addMarketRecords(before, homes, importId, today), importId));
-    setMessage(`${countText(homes.length, "record", "records")} added.`);
+    const confirmed = confirmedBefore(before, stillForSale, today, fileKey);
+    if (!updateMarketRecords((list) => addMarketRecords(confirmListed(list, stillForSale, today, fileKey), homes, importId, today))) return NOT_KEPT;
+    setLastChange({ ...undoOf(before, addMarketRecords(before, homes, importId, today), importId), confirmed });
+    setMessage([
+      ...(homes.length > 0 ? [`${countText(homes.length, "record", "records")} added.`] : []),
+      ...(stillForSale.size > 0 ? [`${countText(stillForSale.size, "home", "homes")} for sale confirmed.`] : []),
+    ].join(" "));
     return null;
   };
   const close = () => {
@@ -81,7 +87,7 @@ export default function MarketRecordsView({ onNavigate }: PanelProps) {
   };
   const undo = () => {
     if (lastChange === null) return;
-    if (!updateMarketRecords((list) => withUndone(list, lastChange))) return say(NOT_KEPT);
+    if (!updateMarketRecords((list) => withoutConfirming(withUndone(list, lastChange), lastChange.confirmed ?? new Map()))) return say(NOT_KEPT);
     setLastChange(null);
     say("Undone.");
   };
@@ -121,6 +127,7 @@ export default function MarketRecordsView({ onNavigate }: PanelProps) {
         <>
           <MarketChanges records={marketRecords} today={today} isSample={isSample} />
           <AreaMedians records={marketRecords} today={today} isSample={isSample} />
+          <MarketSupply records={marketRecords} today={today} isSample={isSample} />
           <PastMedian records={marketRecords} today={today} isSample={isSample} onOpenListing={(listing) => { setChosenListingId(listing.id); onNavigate("listings"); }} />
           <Files files={importsOf(marketRecords)} onRemove={remove} />
         </>

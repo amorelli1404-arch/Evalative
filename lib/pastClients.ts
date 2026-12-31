@@ -21,7 +21,7 @@ import { formatChartValue } from "./chartScale";
 import type { Client } from "./clients";
 import { localDay } from "./followUps";
 import { groupBy } from "./groupBy";
-import { isOpenListing, type Listing } from "./listings";
+import { isEndedUnsold, isOpenListing, isSoldListing, type Listing } from "./listings";
 import { areaFinder, areaKey, areasOf, daysBefore, importsOf, mayBeHome, monthsBefore, type MarketImport, type MarketRecord, type PropertyAddress } from "./marketRecords";
 import { homeOfDeal, type PastDeal } from "./pastDeals";
 import type { PropertyRecord } from "./propertyRecords";
@@ -113,13 +113,14 @@ const ADDRESS = "address:";
 function libraryOf(input: PastClientInput): Library {
   const { clients, listings, valuations, marketRecords, recordOf } = input;
   const holders = groupBy(clients, ({ propertyIds }) => propertyIds);
-  const listedIds = new Set(listings.map(({ propertyId }) => propertyId));
+  // A listing that ended without a sale leaves the home, and its owner, where they were.
+  const listedIds = new Set(listings.filter((listing) => !isEndedUnsold(listing)).map(({ propertyId }) => propertyId));
   const sold = marketRecords.filter(({ kind }) => kind === "sold");
   const soldAt = groupBy(sold, ({ address }) => [addressKey(address)]);
   const open = clients.filter(({ stage }) => stage !== "closed");
   return {
     ...input, holders, listedIds, soldAt,
-    sellers: new Set(listings.filter((listing) => !isOpenListing(listing)).map(({ clientId }) => clientId)),
+    sellers: new Set(listings.filter(isSoldListing).map(({ clientId }) => clientId)),
     listingsAt: groupBy(listings, ({ propertyId }) => { const property = recordOf(propertyId); return property === null ? [] : [addressKey(property.title)]; }),
     dealsAt: groupBy(clients.flatMap((client) => (client.pastDeals ?? []).map((deal) => ({ client, deal }))), ({ deal }) => [addressKey(homeOfDeal(deal).title)]),
     openHomesAt: groupBy(open.flatMap((client) => savedHomes(client, { holders, listedIds, recordOf }).map((home) => ({ client, home }))), ({ home }) => [addressKey(home.title)]),
@@ -164,7 +165,7 @@ function isGone(home: PastHome, deal: PastDeal, client: Client, library: Library
   const { address } = home;
   const isListed = (listingsAt.get(address) ?? []).some((listing) => {
     const property = recordOf(listing.propertyId);
-    if (property === null || !isSameHome(property, home)) return false;
+    if (property === null || isEndedUnsold(listing) || !isSameHome(property, home)) return false;
     return isOpenListing(listing) || listing.clientId === client.id || (listing.closesOn !== null && listing.closesOn > soldAfter);
   });
   const isBoughtSince = (dealsAt.get(address) ?? []).some(({ client: other, deal: later }) => later.closedOn > soldAfter && other.id !== client.id && isSameHome(homeOfDeal(later), home));

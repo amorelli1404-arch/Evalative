@@ -16,11 +16,14 @@ export const isFilledIn = (details: ValuationDetails, start: ValuationDetails): 
 export const withReadable = (details: ValuationDetails, start: ValuationDetails, unread: readonly (keyof ValuationProperty)[]): ValuationDetails =>
   ({ ...details, property: unread.reduce<ValuationProperty>((all, key) => ({ ...all, [key]: start.property[key] }), details.property) });
 
+/** The property type is still the one entered for the old home. */
+const isTypeKept = (details: ValuationDetails, start: ValuationDetails): boolean => start.property.propertyType !== undefined && start.property.propertyType === details.property.propertyType;
+
 /** With a typed address, the size, rooms and saved property are still the old home's, except where the agent changed them. */
 export function asNewHome(details: ValuationDetails, start: ValuationDetails): ValuationDetails {
   if (isFilledIn(details, start)) return details;
   const property = FIGURES.reduce<ValuationProperty>((all, key) => (all[key] === start.property[key] ? { ...all, [key]: null } : all), details.property);
-  return { ...details, property, propertyId: null };
+  return { ...details, property: isTypeKept(details, start) ? { ...property, propertyType: undefined } : property, propertyId: null };
 }
 
 /** The old address was typed again after another saved property was chosen: what that one filled in goes too. */
@@ -30,5 +33,6 @@ export const asOldHome = (details: ValuationDetails, start: ValuationDetails): V
 /** Everything a different home would lose, by name. */
 export function lostFigures(figures: readonly string[], details: ValuationDetails, start: ValuationDetails): string[] {
   const hasSize = FIGURES.some((key) => start.property[key] !== null && start.property[key] === details.property[key]);
-  return [...figures, ...(hasSize && !isFilledIn(details, start) ? ["size, rooms and year built"] : [])];
+  if (isFilledIn(details, start)) return [...figures];
+  return [...figures, ...(hasSize ? ["size, rooms and year built"] : []), ...(isTypeKept(details, start) ? ["property type"] : [])];
 }

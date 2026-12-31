@@ -59,6 +59,9 @@ export interface PropertyRecord {
   purchasePrice: number | null;
   /** For an "own" record: figures equal to the model's starting ones that the user did type. */
   confirmed?: ConfirmedFigures;
+  /** Where the lookup placed the home. Absent for one that was not placed. */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface PropertyRecordInput {
@@ -126,6 +129,8 @@ export function buildPropertyRecords(input: PropertyRecordInput): PropertyRecord
         movement: valueMovement(row.id, row.value, input.history, input.notifications),
         loanRatePercent: property?.estimated_mortgage_rate ?? null,
         purchasePrice: facts.purchasePrice ?? null,
+        latitude: property?.latitude ?? null,
+        longitude: property?.longitude ?? null,
       };
     });
 }

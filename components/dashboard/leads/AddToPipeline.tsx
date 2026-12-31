@@ -11,7 +11,7 @@
 import { useState } from "react";
 import type { Lead } from "../../../lib/api/leads";
 import { homeOfAddress, propertiesAt } from "../../../lib/leads";
-import { LISTING_STAGES, listingOfProperty, type Listing } from "../../../lib/listings";
+import { LISTING_STAGES, listingOfProperty, stageText, type Listing } from "../../../lib/listings";
 import { MAX_NAME_LENGTH } from "../../../lib/localPortfolio";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { useAgency } from "../agency/AgencyProvider";
@@ -90,7 +90,7 @@ function InPipeline({ records, onOpenListing }: { records: LeadRecords; onOpenLi
   if (listing !== null) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p style={{ ...TYPE.body, color: COLORS.ink }}>{recordOf(listing.propertyId)?.title ?? "A listing"}, stage: {LISTING_STAGES[listing.stage]}</p>
+        <p style={{ ...TYPE.body, color: COLORS.ink }}>{recordOf(listing.propertyId)?.title ?? "A listing"}, stage: {stageText(listing)}</p>
         <SecondaryButton size="md" onClick={() => onOpenListing(listing.id)}>Open the listing</SecondaryButton>
       </div>
     );

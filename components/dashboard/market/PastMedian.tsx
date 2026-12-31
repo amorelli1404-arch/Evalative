@@ -18,7 +18,7 @@ import { useTypicalDays } from "../agency/useListingMarket";
 import { Card } from "../cards";
 import { dayText, daysText } from "../listings/listingText";
 import { COLORS, TYPE } from "../theme";
-import { DataTable, TextAction, formatCurrency, type DataTableColumn } from "../ui";
+import { DataTable, TextAction, formatCurrency, useShowMore, type DataTableColumn } from "../ui";
 
 const MUTED = { ...TYPE.body, color: COLORS.inkMuted } as const;
 
@@ -41,6 +41,7 @@ function OwnListings({ today, onOpen }: { today: string; onOpen: (listing: Listi
   const { typicalOf, isLoading, isUnread, retry } = useTypicalDays(listings, records);
   const reviews = listings.filter(({ stage }) => stage === "active").map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today, NO_DAY_LIMIT) }));
   const past = reviews.flatMap(({ listing, review }) => (review.status === "review" && review.typical !== null ? [{ listing, days: review.days, typical: review.typical }] : []));
+  const { shown, more } = useShowMore(past);
   const missing = reviews.filter(({ review }) => review.status === "missing");
   const compared = reviews.length - missing.length;
   const unknown = missing.filter(({ listing }) => !isUnread(listing));
@@ -51,7 +52,7 @@ function OwnListings({ today, onOpen }: { today: string; onOpen: (listing: Listi
     <>
     {past.length === 0 && compared > 0 && <p style={MUTED}>{compared === 1 ? "The active listing that could be compared is" : `The ${compared} active listings that could be compared are`} within the local median.</p>}
     {past.length > 0 && <ul>
-      {past.map(({ listing, days, typical }) => (
+      {shown.map(({ listing, days, typical }) => (
         <li key={listing.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
           <div className="min-w-0">
             <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{recordOf(listing.propertyId)?.title ?? "Property not found"}</p>
@@ -61,6 +62,7 @@ function OwnListings({ today, onOpen }: { today: string; onOpen: (listing: Listi
         </li>
       ))}
     </ul>}
+    {more}
     {unknown.length > 0 && <p style={MUTED}>Not compared, because the list date or the local median is missing: {unknown.map(({ listing }) => recordOf(listing.propertyId)?.title ?? "Property not found").join("; ")}.</p>}
     <NotChecked titles={unread} onRetry={retry} />
     </>
@@ -76,6 +78,7 @@ interface PastMedianProps {
 
 export default function PastMedian({ records, today, isSample, onOpenListing }: PastMedianProps) {
   const homes = useMemo(() => pastMedian(records, today), [records, today]);
+  const { shown, more } = useShowMore(homes);
   const hasActive = records.some(({ kind }) => kind === "asking");
   return (
     <Card title="Active listings past the local median" titleId="past-median-title" tag={isSample ? "Sample data" : undefined} description={`On the market longer than is typical nearby. Homes in your files are compared with sales of the last ${TYPICAL_MONTHS} months.`}>
@@ -87,8 +90,9 @@ export default function PastMedian({ records, today, isSample, onOpenListing }: 
         <section className="flex flex-col gap-2">
           <h4 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Homes for sale in your files</h4>
           {homes.length > 0
-            ? <DataTable caption="Homes for sale past the local median" mobile="stack" columns={COLUMNS} rows={homes} rowKey={({ record }) => record.id} />
+            ? <DataTable caption="Homes for sale past the local median" mobile="stack" columns={COLUMNS} rows={shown} rowKey={({ record }) => record.id} />
             : <p style={MUTED}>{hasActive ? "None is past its local median, or its area has too few sales to compare with." : "Your files have no homes for sale."}</p>}
+          {more}
         </section>
       </div>
     </Card>

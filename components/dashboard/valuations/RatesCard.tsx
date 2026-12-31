@@ -20,6 +20,7 @@ import { TextField } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";
 import { TextAction, formatSignedCurrency } from "../ui";
+import { FairHousingNote } from "./ClientText";
 import type { PatchValuation } from "./useValuationDesk";
 
 const BODY = { ...TYPE.body, color: COLORS.ink } as const;
@@ -87,6 +88,7 @@ function FeatureRows({ features, errors, onChange }: { features: readonly Featur
     <fieldset className="flex flex-col gap-4">
       <legend className="mb-1" style={{ ...BODY, fontWeight: 600 }}>Features</legend>
       <p style={MUTED}>One amount for each, such as a garage, a pool or a remodeled kitchen. You then say at each sale which home has it.</p>
+      <p style={MUTED}>Use a feature for condition too, such as a new roof or an updated bathroom. Your data does not say what condition a home is in.</p>
       {features.map(({ id, name, amount }, index) => (
         <div key={id} className="grid md:grid-cols-[2fr_1fr_auto] gap-x-6 gap-y-3 items-start">
           <TextField label={`Feature ${index + 1}`} value={name} onChange={(next) => change(id, { name: next })} error={errors[`${id}-name`]} maxLength={MAX_FEATURE_LENGTH} />
@@ -95,6 +97,7 @@ function FeatureRows({ features, errors, onChange }: { features: readonly Featur
         </div>
       ))}
       <div ref={addRef}><SecondaryButton size="md" disabled={features.length >= MAX_FEATURES} onClick={() => onChange([...features, { id: crypto.randomUUID(), name: "", amount: "" }])}>Add a feature</SecondaryButton></div>
+      {features.length > 0 && <FairHousingNote />}
     </fieldset>
   );
 }

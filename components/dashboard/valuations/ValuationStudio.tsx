@@ -11,7 +11,9 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { isSameHome } from "../../../lib/sameHome";
 import { VALUATION_STEPS, homeFigures, stepIndex, withoutHomeFigures, type Valuation, type ValuationDetails, type ValuationStep } from "../../../lib/valuations";
+import { ABOUT_NOTHING } from "../../../lib/agencyAssistant/ask";
 import { useAgency } from "../agency/AgencyProvider";
+import { useAssistantShortcuts } from "../agencyAssistant/useAssistant";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import WorkPerson from "../agency/WorkPerson";
 import { Card, Notice, SecondaryButton } from "../cards";
@@ -26,6 +28,7 @@ import { draftKey, useDraftShelf } from "../useKeptDraft";
 import AdjustmentsStep from "./AdjustmentsStep";
 import ApprovalStep from "./ApprovalStep";
 import ComparablesStep, { entryName } from "./ComparablesStep";
+import ListingCosts from "./ListingCosts";
 import PricesStep from "./PricesStep";
 import PropertyForm from "./PropertyForm";
 import RangeStep from "./RangeStep";
@@ -102,7 +105,7 @@ function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch, ha
             start={valuation} records={records} clients={clients} submitLabel="Continue to comparables" cancelLabel="Back to all valuations"
             draftName={draftKey("valued", valuation.id)} onChangeHome={changeHome}
             // A listing shows the valuation of its saved property, so that link belongs to the old home as well.
-            figures={[...homeFigures(valuation), ...(valuation.propertyId === null ? [] : ["link to the saved property"])]}
+            figures={[...homeFigures(valuation), ...(valuation.opening === undefined ? [] : ["opening for your client"]), ...(valuation.priceNotes === undefined ? [] : ["reasons for the prices"]), ...(valuation.propertyId === null ? [] : ["link to the saved property"])]}
             onAutosave={(details) => onPatch(() => details, "Property saved.")} onSave={(details) => onPatch(() => details, "Property saved.")} onSaved={() => onOpen("comparables")} onCancel={onClose}
           />
         </Card>
@@ -111,7 +114,13 @@ function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch, ha
     case "adjustments": return <AdjustmentsStep valuation={valuation} onPatch={onPatch} />;
     case "range": return <RangeStep valuation={valuation} today={today} onOpen={onOpen} />;
     case "prices": return <PricesStep valuation={valuation} onPatch={onPatch} onOpen={onOpen} />;
-    case "proceeds": return <NetSheetPanel listing={{ prices: valuation.prices, listPrice: null, costs: valuation.costs }} onPatch={onPatch} missingPriceText="A list price, from the list prices step" />;
+    case "proceeds":
+      return (
+        <div className="flex flex-col gap-5">
+          <ListingCosts key={valuation.id} valuation={valuation} onPatch={onPatch} />
+          <NetSheetPanel listing={{ prices: valuation.prices, listPrice: null, costs: valuation.costs }} onPatch={onPatch} missingPriceText="A list price, from the list prices step" />
+        </div>
+      );
     case "approval": return <ApprovalStep valuation={valuation} today={today} onOpen={onOpen} onApprove={() => desk.approve(valuation)} hasUnsaved={hasUnsaved} onPatch={onPatch} onOpenSettings={() => onNavigate("profile")} />;
   }
 }
@@ -119,6 +128,7 @@ function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch, ha
 export default function ValuationStudio(props: ValuationStudioProps) {
   const { valuation, desk, headingRef, onRemoved } = props;
   const { clients, isSample } = useAgency();
+  const { answer } = useAssistantShortcuts(props.onNavigate);
   const [isRemoving, setIsRemoving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** Counts the times an unsaved entry held the step, so that each one is shown afresh. Zero is none. */
@@ -164,7 +174,10 @@ export default function ValuationStudio(props: ValuationStudioProps) {
           </p>
           <WorkPerson key={valuation.id} kind="valuation" id={valuation.id} clientName={client?.name} />
         </div>
-        <div className="no-print"><TextAction className="min-h-[44px]" onClick={() => setIsRemoving(true)}>Remove</TextAction></div>
+        <div className="no-print flex flex-wrap items-center gap-x-4">
+          <TextAction className="min-h-[44px]" onClick={() => answer("comparables", { ...ABOUT_NOTHING, valuationId: valuation.id })}>Supporting sales</TextAction>
+          <TextAction className="min-h-[44px]" onClick={() => setIsRemoving(true)}>Remove</TextAction>
+        </div>
       </header>
       {isRemoving && (
         <RemoveQuestion

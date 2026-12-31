@@ -69,10 +69,13 @@ const LeadsView = dynamic<PanelProps>(() => import("./leads/LeadsView"), { loadi
 const ListingsView = dynamic<PanelProps>(() => import("./listings/ListingsView"), { loading: SectionLoading });
 const ValuationsView = dynamic<PanelProps>(() => import("./valuations/ValuationsView"), { loading: SectionLoading });
 const OpportunitiesView = dynamic<PanelProps>(() => import("./opportunities/OpportunitiesView"), { loading: SectionLoading });
+const AssistantView = dynamic<PanelProps>(() => import("./agencyAssistant/AssistantView"), { loading: SectionLoading });
 const MarketReportView = dynamic<PanelProps>(() => import("./market/MarketReportView"), { loading: SectionLoading });
 const PresentationView = dynamic<PanelProps>(() => import("./presentation/PresentationView"), { loading: SectionLoading });
 const InvestorReportView = dynamic<PanelProps>(() => import("./deals/InvestorReportView"), { loading: SectionLoading });
 const MarketRecordsView = dynamic<PanelProps>(() => import("./market/MarketRecordsView"), { loading: SectionLoading });
+const MarketMapView = dynamic<PanelProps>(() => import("./market/MarketMapView"), { loading: SectionLoading });
+const CompetitorsView = dynamic<PanelProps>(() => import("./market/CompetitorsView"), { loading: SectionLoading });
 const MarketIntelligence = dynamic<PanelProps>(() => import("./MarketIntelligence"), { loading: SectionLoading });
 const MicroMarketSensitivity = dynamic<PanelProps>(() => import("./MicroMarketSensitivity"), { loading: SectionLoading });
 const MyProperties = dynamic<PanelProps>(() => import("./MyProperties"), { loading: SectionLoading });
@@ -87,6 +90,7 @@ const MonitoringView = dynamic<PanelProps>(() => import("./monitoring/Monitoring
 const ProfileView = dynamic<PanelProps>(() => import("./personal/ProfileView"), { loading: SectionLoading });
 const ClientsView = dynamic<PanelProps>(() => import("./clients/ClientsView"), { loading: SectionLoading });
 const MonthlyReportView = dynamic<PanelProps>(() => import("./monthly/MonthlyReportView"), { loading: SectionLoading });
+const AgencyPerformance = dynamic<PanelProps>(() => import("./performance/AgencyPerformance"), { loading: SectionLoading });
 const ProfitView = dynamic<PanelProps>(() => import("./profit/ProfitView"), { loading: SectionLoading });
 const TasksView = dynamic<PanelProps>(() => import("./today/TasksView"), { loading: SectionLoading });
 const HelpView = dynamic<PanelProps>(() => import("./help/HelpView"), { loading: SectionLoading });
@@ -129,16 +133,20 @@ export type TabKey =
   | "tasks"
   | "valuations"
   | "opportunities"
+  | "assistant"
   | "market_report"
   | "presentation"
   | "investor"
   | "market_records"
+  | "market_map"
+  | "competitors"
   | "help"
   | "agency_details"
   | "team"
   | "leads"
   | "leads_settings"
-  | "profit";
+  | "profit"
+  | "performance";
 
 export interface PanelProps {
   /** `decision` is the one the seller advice opens on; without it both answers are shown. */
@@ -158,6 +166,7 @@ export type ViewKey = Exclude<TabKey, AliasKey>;
 const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   home: TodayView,
   opportunities: OpportunitiesView,
+  assistant: AssistantView,
   market_report: MarketReportView,
   overview: DashboardOverview,
   properties: MyProperties,
@@ -185,7 +194,10 @@ const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   presentation: PresentationView,
   investor: InvestorReportView,
   market_records: MarketRecordsView,
+  market_map: MarketMapView,
+  competitors: CompetitorsView,
   profit: ProfitView,
+  performance: AgencyPerformance,
   help: HelpView,
 };
 

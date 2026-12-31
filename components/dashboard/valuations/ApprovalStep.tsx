@@ -3,8 +3,8 @@
 /**
  * components/dashboard/valuations/ApprovalStep.tsx
  *
- * Step seven: what is still missing, the agent's approval, and then the
- * branded listing presentation. After a later change the presentation that
+ * Step seven: what is still missing, a draft to read, the agent's approval,
+ * and then the branded listing presentation. After a later change the presentation that
  * was approved stays here, marked out of date, until the agent approves the
  * valuation again.
  */
@@ -23,7 +23,9 @@ import { useValuationPresentation } from "../presentation/useValuationPresentati
 import { PaperNotices, PaperSheet, WAITING_FOR_AREA, usePaperPrint } from "../presentation/ValuationPaper";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, SourceNote, TextAction, formatCurrency } from "../ui";
+import DraftPreview from "./DraftPreview";
 import NextStepsCard from "./NextStepsCard";
+import OpeningCard from "./OpeningCard";
 import { UnevenTreatment } from "./RatesCard";
 import type { PatchValuation } from "./useValuationDesk";
 import VersionChanges from "./VersionChanges";
@@ -120,7 +122,7 @@ function Presentation({ valuation, onOpenSettings, hasUnsaved, onApproveAgain }:
 function ApproveCard({ valuation, today, onApprove }: Pick<ApprovalStepProps, "valuation" | "today" | "onApprove">) {
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <Card title="Check it, then approve it" titleId="approve-title" description="Approving creates the listing presentation for your client.">
+    <Card title="Check it, then approve it" titleId="approve-title" description="Approving creates the listing presentation for your client. A draft of it is further down this page.">
       <div className="flex flex-col gap-5">
         <Summary valuation={valuation} today={today} />
         <UnevenTreatment valuation={valuation} />
@@ -171,7 +173,9 @@ export default function ApprovalStep({ valuation, today, onOpen, onApprove, hasU
         </div>
       )}
       <VersionChanges valuation={valuation} />
+      <OpeningCard key={`opening-${valuation.id}`} valuation={valuation} onPatch={onPatch} />
       <NextStepsCard key={valuation.id} valuation={valuation} onPatch={onPatch} />
+      {approvedOn === null && <DraftPreview valuation={valuation} onOpenSettings={onOpenSettings} />}
       {approval !== null && <Presentation valuation={valuation} onOpenSettings={onOpenSettings} hasUnsaved={hasUnsaved} onApproveAgain={showToApprove} />}
     </div>
   );

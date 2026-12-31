@@ -13,11 +13,14 @@
  * damaged listing is left out without costing the rest.
  */
 
+import { parseActivity, parseSellerUpdates, type BuyerActivity, type SellerUpdate } from "./buyerActivity";
 import { localDay } from "./followUps";
 import { MAX_KEPT } from "./keptLimit";
 import { EMPTY_COSTS, MAX_COMMISSION_PERCENT, MAX_COST, type NetSheetCosts } from "./netSheet";
-import { remember } from "./remember";
 import { parsePriceHistory, withPrice, type PricePoint } from "./priceHistory";
+import { amount, asRecord, asText, isDay, oneOf, price, tidy } from "./readParts";
+
+export { amount, asRecord, asText, isDay, price, tidy } from "./readParts";
 
 export const MAX_LISTINGS = MAX_KEPT;
 export const MAX_AGENT_LENGTH = 80;
@@ -45,9 +48,20 @@ export const PRICE_OPTIONS = { low: "Lower price", middle: "Middle price", high:
 export type PriceOption = keyof typeof PRICE_OPTIONS;
 export const PRICE_OPTION_KEYS = Object.keys(PRICE_OPTIONS) as PriceOption[];
 
-export const LISTING_DATES = { appointmentOn: "Appointment", signedOn: "Agreement signed", listedOn: "On the market since", closesOn: "Closing" } as const;
+export const LISTING_DATES = { appointmentOn: "Appointment", signedOn: "Agreement signed", listedOn: "On the market since", contractOn: "Under contract since", closesOn: "Closing" } as const;
 export type ListingDate = keyof typeof LISTING_DATES;
 export const LISTING_DATE_KEYS = Object.keys(LISTING_DATES) as ListingDate[];
+
+/** How a listing ended when the home did not sell with the agency. Its stage is Closed, without a closing day. */
+export const LISTING_ENDINGS = { lost: "Not won", withdrawn: "Withdrawn", expired: "Expired", cancelled: "Cancelled" } as const;
+export type ListingEnding = keyof typeof LISTING_ENDINGS;
+export const LISTING_ENDING_KEYS = Object.keys(LISTING_ENDINGS) as ListingEnding[];
+
+/** Where the home is on the map: looked up, or pointed at by the agent. Never guessed. */
+export interface MapPlace {
+  latitude: number;
+  longitude: number;
+}
 
 /** A comparable the agent typed in, for example from the MLS. */
 export interface EnteredComparable {
@@ -89,6 +103,21 @@ export interface Listing extends ListingDetails {
   presentationOn: string | null;
   /** What it asked and since when; absent while no price was kept (lib/priceHistory.ts). */
   priceHistory?: PricePoint[];
+  /** What the home was first listed for, where the agent entered it because the history starts later. */
+  originalPrice?: number;
+  /** What it sold for. Only on a closed listing that sold. */
+  soldPrice?: number;
+  /** It ended without a sale, how and on which day. The day is left out when it is not known. */
+  endedAs?: ListingEnding;
+  endedOn?: string;
+  /** Inquiries, showings and offers (lib/buyerActivity.ts); absent while none is recorded. */
+  activity?: BuyerActivity[];
+  /** The last day the agent confirmed that the week before it brought no inquiry, showing or offer. */
+  quietOn?: string;
+  /** The updates prepared for the seller. */
+  sellerUpdates?: SellerUpdate[];
+  /** Pointed at on the map by the agent. */
+  place?: MapPlace;
   addedAt: string;
   updatedAt: string;
 }
@@ -96,25 +125,17 @@ export interface Listing extends ListingDetails {
 export const NO_PRICES: Record<PriceOption, number | null> = { low: null, middle: null, high: null };
 export const EMPTY_LISTING: ListingDetails = {
   propertyId: "", clientId: null, agent: "", stage: "lead", listPrice: null, nextTask: "", nextTaskOn: null, notes: "",
-  appointmentOn: null, signedOn: null, listedOn: null, closesOn: null,
+  appointmentOn: null, signedOn: null, listedOn: null, contractOn: null, closesOn: null,
 };
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** A year typed with two digits is stored as 0026: a real day, and never the one that was meant. */
 const FIRST_DAY = "1990-01-01";
 const LAST_DAY = "2100-12-31";
 const MS_PER_DAY = 86_400_000;
-const MAX_PRICE = 1_000_000_000;
 const MAX_SQFT = 1_000_000;
 const MAX_DAYS = 10_000;
 
-export const tidy = (text: string, max: number): string => text.replace(/\s+/g, " ").trim().slice(0, max);
-const isRealDay = remember((day: string): boolean => { const at = new Date(`${day}T00:00:00Z`); return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(day); });
-/** A day that exists, as YYYY-MM-DD: February 30 is not one. */
-export const isDay = (value: unknown): value is string => typeof value === "string" && DAY.test(value) && isRealDay(value);
 const hasKey = <T extends object>(options: T, value: unknown): value is keyof T => typeof value === "string" && Object.prototype.hasOwnProperty.call(options, value);
-export const amount = (value: unknown, max: number, min = 0): number | null => (typeof value === "number" && Number.isFinite(value) && value >= min && value <= max ? value : null);
-export const price = (value: unknown): number | null => amount(value, MAX_PRICE, 1);
 
 /** Digits with their thousands grouped or not. "5,5" is neither, and must not be read as 55. */
 const AMOUNT = /^(\d{1,3}([,\s]\d{3})+|\d+)?(\.\d*)?$/;
@@ -145,6 +166,7 @@ function tidyDetails(details: ListingDetails): ListingDetails {
     appointmentOn: day("appointmentOn"),
     signedOn: day("signedOn"),
     listedOn: day("listedOn"),
+    contractOn: day("contractOn"),
     closesOn: day("closesOn"),
   };
 }
@@ -185,9 +207,13 @@ function historyAfter(listing: Listing, change: ListingChange, today: string): P
   return isMoved ? withPrice([], null, next, today) : withPrice(listing.priceHistory ?? [], listing.listPrice, next, today);
 }
 
+/** A contract that fell through is no contract, also when it was closed already: the next one starts on its own day. */
+const contractAfter = (listing: Listing, change: ListingChange): Pick<ListingChange, "contractOn"> =>
+  (listing.stage === "under_contract" || listing.stage === "closed") && change.stage !== undefined && change.stage !== "under_contract" && change.stage !== "closed" ? { contractOn: null } : {};
+
 /** The list with one listing changed. Everything is checked again on the way in. */
 export function updateListing(list: readonly Listing[], id: string, change: ListingChange, now: Date): Listing[] {
-  return list.map((listing) => (listing.id === id ? parseListing({ ...listing, ...change, priceHistory: historyAfter(listing, change, localDay(now)), updatedAt: now.toISOString() }) ?? listing : listing));
+  return list.map((listing) => (listing.id === id ? parseListing({ ...listing, ...change, ...contractAfter(listing, change), priceHistory: historyAfter(listing, change, localDay(now)), updatedAt: now.toISOString() }) ?? listing : listing));
 }
 
 /** The costs and comparables that belong to one property, by name. */
@@ -199,18 +225,23 @@ export const costAndCompFigures = (costs: NetSheetCosts, comparableCount: number
 ];
 
 /** What was entered for the listing's property, by name. The commission is agreed with the client, so it is not one of them. */
-export function propertyFigures({ prices, costs, comparables, typicalDaysEntered, presentation }: Listing): string[] {
+export function propertyFigures({ prices, costs, comparables, typicalDaysEntered, presentation, originalPrice, soldPrice, activity = [], sellerUpdates = [], place }: Listing): string[] {
   return [
     ...(PRICE_OPTION_KEYS.some((key) => prices[key] !== null) ? ["strategy prices"] : []),
     ...costAndCompFigures(costs, comparables.length),
     ...(typicalDaysEntered !== null ? ["typical days on market"] : []),
     ...(presentation !== "none" ? ["presentation status"] : []),
+    ...(originalPrice !== undefined ? ["original list price"] : []),
+    ...(soldPrice !== undefined ? ["sold price"] : []),
+    ...(activity.length > 0 ? ["inquiries, showings and offers"] : []),
+    ...(sellerUpdates.length > 0 ? ["seller updates"] : []),
+    ...(place !== undefined ? ["place on the map"] : []),
   ];
 }
 
 /** The change that takes all of those away, for a listing that moves to another property. */
 export const withoutPropertyFigures = ({ costs }: Pick<Listing, "costs">): ListingChange =>
-  ({ prices: NO_PRICES, costs: { ...EMPTY_COSTS, commissionPercent: costs.commissionPercent }, comparables: [], typicalDaysEntered: null, presentation: "none", presentationOn: null });
+  ({ prices: NO_PRICES, costs: { ...EMPTY_COSTS, commissionPercent: costs.commissionPercent }, comparables: [], typicalDaysEntered: null, presentation: "none", presentationOn: null, originalPrice: undefined, soldPrice: undefined, activity: undefined, quietOn: undefined, sellerUpdates: undefined, place: undefined });
 
 export const removeListing = (list: readonly Listing[], id: string): Listing[] => list.filter((listing) => listing.id !== id);
 
@@ -221,6 +252,11 @@ export const removeListing = (list: readonly Listing[], id: string): Listing[] =
 /** A lead or an appointment: the client has not signed yet. */
 export const isBeforeSigning = ({ stage }: Pick<Listing, "stage">): boolean => stage === "lead" || stage === "appointment";
 export const isOpenListing = (listing: Pick<Listing, "stage">): boolean => listing.stage !== "closed";
+/** Closed because it sold. A closed listing from before endings were kept counts as one: that is what Closed meant. */
+export const isSoldListing = ({ stage, endedAs }: Pick<Listing, "stage" | "endedAs">): boolean => stage === "closed" && endedAs === undefined;
+export const isEndedUnsold = ({ stage, endedAs }: Pick<Listing, "stage" | "endedAs">): boolean => stage === "closed" && endedAs !== undefined;
+/** The stage in words, with how an unsold one ended. */
+export const stageText = ({ stage, endedAs }: Pick<Listing, "stage" | "endedAs">): string => (stage === "closed" && endedAs !== undefined ? `Ended without a sale: ${LISTING_ENDINGS[endedAs].toLowerCase()}` : LISTING_STAGES[stage]);
 export const listingsOfClient = (list: readonly Listing[], clientId: string): Listing[] => list.filter((listing) => listing.clientId === clientId);
 export const listingOfProperty = (list: readonly Listing[], propertyId: string | null): Listing | null => (propertyId === null ? null : list.find((listing) => listing.propertyId === propertyId && isOpenListing(listing)) ?? null);
 
@@ -228,18 +264,21 @@ export interface StageSummary {
   stage: ListingStage;
   label: string;
   count: number;
+  /** Of those, the ones that ended without a sale. They are in no total. */
+  endedCount: number;
   /** Sum of the list prices that are entered; null when none is. */
   totalValue: number | null;
   /** Listings the total is made of. */
   pricedCount: number;
 }
 
-/** Count and total list price per stage, every stage in order, empty ones too. */
+/** Count and total list price per stage, every stage in order, empty ones too. Closed adds up only what sold. */
 export function pipeline(list: readonly Listing[]): StageSummary[] {
   return LISTING_STAGE_KEYS.map((stage) => {
     const listings = list.filter((listing) => listing.stage === stage);
-    const prices = listings.flatMap((listing) => (listing.listPrice === null ? [] : [listing.listPrice]));
-    return { stage, label: LISTING_STAGES[stage], count: listings.length, pricedCount: prices.length, totalValue: prices.length > 0 ? prices.reduce((sum, value) => sum + value, 0) : null };
+    const counted = listings.filter((listing) => !isEndedUnsold(listing));
+    const prices = counted.flatMap((listing) => (listing.listPrice === null ? [] : [listing.listPrice]));
+    return { stage, label: LISTING_STAGES[stage], count: listings.length, endedCount: listings.length - counted.length, pricedCount: prices.length, totalValue: prices.length > 0 ? prices.reduce((sum, value) => sum + value, 0) : null };
   });
 }
 
@@ -292,8 +331,27 @@ export function priceReview(listing: Pick<Listing, "stage" | "listedOn">, typica
 // Stored listings
 // ---------------------------------------------------------------------------
 
-export const asText = (value: unknown): string => (typeof value === "string" ? value : "");
-export const asRecord = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
+export function parsePlace(raw: unknown): MapPlace | undefined {
+  const r = asRecord(raw);
+  const [latitude, longitude] = [amount(r.latitude, 90, -90), amount(r.longitude, 180, -180)];
+  return latitude === null || longitude === null ? undefined : { latitude, longitude };
+}
+
+/** What only some listings have. How it ended or what it sold for belongs to a closed one, and never both. */
+function parseExtras(r: Record<string, unknown>): Partial<Listing> {
+  const endedAs = r.stage === "closed" ? oneOf(LISTING_ENDING_KEYS, r.endedAs) : null;
+  const soldPrice = r.stage === "closed" && endedAs === null ? price(r.soldPrice) : null;
+  const [originalPrice, activity, sellerUpdates, place] = [price(r.originalPrice), parseActivity(r.activity), parseSellerUpdates(r.sellerUpdates), parsePlace(r.place)];
+  return {
+    ...(originalPrice !== null && { originalPrice }),
+    ...(soldPrice !== null && { soldPrice }),
+    ...(endedAs !== null && { endedAs, ...(isDay(r.endedOn) && { endedOn: r.endedOn }) }),
+    ...(activity.length > 0 && { activity }),
+    ...(isDay(r.quietOn) && { quietOn: r.quietOn }),
+    ...(sellerUpdates.length > 0 && { sellerUpdates }),
+    ...(place !== undefined && { place }),
+  };
+}
 
 function parseComparable(raw: unknown): EnteredComparable | null {
   const r = asRecord(raw);
@@ -325,6 +383,7 @@ export function parseListing(raw: unknown): Listing | null {
       appointmentOn: day("appointmentOn"),
       signedOn: day("signedOn"),
       listedOn: day("listedOn"),
+      contractOn: day("contractOn"),
       closesOn: day("closesOn"),
     }),
     id: r.id,
@@ -340,6 +399,7 @@ export function parseListing(raw: unknown): Listing | null {
     presentation: r.presentation === "draft" || r.presentation === "ready" ? r.presentation : "none",
     presentationOn: day("presentationOn"),
     ...(priceHistory.length > 0 && { priceHistory }),
+    ...parseExtras(r),
     addedAt: time(r.addedAt),
     updatedAt: time(r.updatedAt),
   };

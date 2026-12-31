@@ -11,16 +11,18 @@
  */
 
 import { adjustmentText, ratesText } from "../adjustmentRates";
+import { searchText } from "../buyerSearch";
 import { OPPORTUNITY_RULES, type DecidedOpportunity } from "../agencyOpportunities";
 import type { AgencyState, NewRecord } from "../api/agency";
 import type { Alert, DecisionJournalEntry, PortfolioSummary, Property, SavedReport } from "../api/client";
 import type { Lead } from "../api/leads";
+import { ACTIVITY_KINDS, ACTIVITY_KIND_KEYS, OFFER_STATUSES, type ActivityCounts } from "../buyerActivity";
 import { CLIENT_GOALS, CLIENT_STAGES, clientOfProperty, parseClients, type Client } from "../clients";
 import { toCsv, type CsvValue } from "../csvWrite";
 import { enteredFigures, readConfirmedFigures } from "../enteredFigures";
 import { parseFollowUps } from "../followUps";
 import { CONTACT_LABELS, LEAD_SOURCES, LEAD_STATUSES, clientOfLead, memberName } from "../leads";
-import { LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, PRICE_OPTIONS, PRICE_OPTION_KEYS, parseListings, type PriceOption } from "../listings";
+import { LISTING_DATES, LISTING_DATE_KEYS, PRICE_OPTIONS, PRICE_OPTION_KEYS, parseListings, stageText, type PriceOption } from "../listings";
 import { localRow, readLocalProperties, type LocalProperty } from "../localPortfolio";
 import { OFF_STATUSES, parseMarketRecords } from "../marketRecords";
 import type { NetSheetCosts } from "../netSheet";
@@ -28,8 +30,9 @@ import { DECISIONS_NAME, WATCHED_AREAS_NAME, isDecided, onTeam, parseDecisions, 
 import { readPropertyFacts, type FactStore } from "../propertyFacts";
 import { profitBook } from "../profit/agentProfit";
 import { COST_KINDS, ESTIMATE_NOTE, SPLIT_BASES, type ProfitRecords } from "../profit/types";
+import { totalOf } from "../recordedActivity";
 import type { TextFile } from "../zipFile";
-import { parseValuations, type Valuation } from "../valuations";
+import { firstApproval, parseValuations, type Valuation } from "../valuations";
 import type { RecordKind } from "./sharedKeys";
 import { nameToPick, sharedNames } from "./teamNames";
 
@@ -142,14 +145,18 @@ const COST_HEADERS = ["Mortgage payoff", "Commission %", "Closing costs", "Other
 const costCells = ({ mortgagePayoff, commissionPercent, closingCosts, otherCosts }: NetSheetCosts): CsvValue[] => [mortgagePayoff, commissionPercent, closingCosts, otherCosts];
 const SALE_KINDS = { sold: "Sold", asking: "For sale", held: "Under contract or not yet for sale" } as const;
 
+const WISH_HEADERS = ["Looking from", "Looking up to", "Looking in", "Bedrooms wanted", "Bathrooms wanted", "Square feet wanted", "Home types wanted", "Wishes noted on"];
+const wishCells = ({ buying }: Client): CsvValue[] => (buying === undefined ? WISH_HEADERS.map(() => null)
+  : [buying.minPrice, buying.maxPrice, buying.areas.join("; "), buying.minBedrooms, buying.minBathrooms, buying.minSqft, buying.propertyTypes.join("; "), buying.notedOn]);
+
 function clientTable(library: Library): Table {
   const { clients, propertyName, recordCells } = library;
   return {
     name: "clients.csv",
-    headers: ["Client ID", "Name", "Email", "Phone", "Goal", "Stage", "Next step", "Next step due", "Properties", "Notes", "Added", "Do not contact", "Last contacted", ...headersInAgency(library, PERSON_HEADERS)],
+    headers: ["Client ID", "Name", "Email", "Phone", "Goal", "Stage", "Next step", "Next step due", "Properties", "Notes", "Added", "Do not contact", "Last contacted", ...WISH_HEADERS, ...headersInAgency(library, PERSON_HEADERS)],
     rows: clients.map((client) => [
       client.id, client.name, client.email, client.phone, CLIENT_GOALS[client.goal], CLIENT_STAGES[client.stage], client.nextStep, client.nextStepOn,
-      client.propertyIds.map((id) => propertyName(id) ?? id).join("; "), client.notes, client.addedAt, client.doNotContact === true, client.contactedOn, ...recordCells("client", client.id),
+      client.propertyIds.map((id) => propertyName(id) ?? id).join("; "), client.notes, client.addedAt, client.doNotContact === true, client.contactedOn, ...wishCells(client), ...recordCells("client", client.id),
     ]),
   };
 }
@@ -187,12 +194,12 @@ function listingTable(library: Library): Table {
     name: "listings.csv",
     headers: [
       "Listing ID", "Property ID", "Property", "Client ID", "Client", "Agent", "Stage", "List price", ...PRICE_HEADERS, ...LISTING_DATE_KEYS.map((key) => LISTING_DATES[key]),
-      "Next task", "Next task due", ...COST_HEADERS, "Typical days on market", "Notes", "Added", "Changed", ...headersInAgency(library, PERSON_HEADERS),
+      "Ended on", "First listed for", "Sold price", "Quiet week confirmed on", "Next task", "Next task due", ...COST_HEADERS, "Typical days on market", "Notes", "Added", "Changed", ...headersInAgency(library, PERSON_HEADERS),
     ],
     rows: parseListings(textOf(source.records, "listing")).map((listing) => [
-      listing.id, listing.propertyId, propertyName(listing.propertyId), listing.clientId, clientName(listing.clientId), listing.agent, LISTING_STAGES[listing.stage], listing.listPrice,
+      listing.id, listing.propertyId, propertyName(listing.propertyId), listing.clientId, clientName(listing.clientId), listing.agent, stageText(listing), listing.listPrice,
       ...priceCells(listing.prices), ...LISTING_DATE_KEYS.map((key) => listing[key]),
-      listing.nextTask, listing.nextTaskOn, ...costCells(listing.costs), listing.typicalDaysEntered, listing.notes, listing.addedAt, listing.updatedAt, ...recordCells("listing", listing.id),
+      listing.endedOn, listing.originalPrice, listing.soldPrice, listing.quietOn, listing.nextTask, listing.nextTaskOn, ...costCells(listing.costs), listing.typicalDaysEntered, listing.notes, listing.addedAt, listing.updatedAt, ...recordCells("listing", listing.id),
     ]),
   };
 }
@@ -205,17 +212,40 @@ function priceTable({ source, propertyName }: Library): Table {
   };
 }
 
+function activityTable({ source, propertyName, clientName }: Library): Table {
+  return {
+    name: "buyer-activity.csv",
+    headers: ["Listing ID", "Property", "What", "Day", "Buyer", "Offer amount", "Offer status", "Answer by", "Note"],
+    rows: parseListings(textOf(source.records, "listing")).flatMap(({ id, propertyId, activity = [] }) => activity.map((entry) => [
+      id, propertyName(propertyId), ACTIVITY_KINDS[entry.kind], entry.on, clientName(entry.clientId ?? null), entry.amount, entry.status && OFFER_STATUSES[entry.status], entry.answerBy, entry.note,
+    ])),
+  };
+}
+
+/** A 0 is one only in a week that was confirmed as quiet; next to other entries that kind was just not recorded. */
+const weekCells = (week: ActivityCounts | null): CsvValue[] => ACTIVITY_KIND_KEYS.map((kind) => (week === null || (week[kind] === 0 && totalOf(week) > 0) ? null : week[kind]));
+
+function updateTable({ source, propertyName }: Library): Table {
+  return {
+    name: "seller-updates.csv",
+    headers: ["Listing ID", "Property", "Prepared on", "From", "To", "List price", "Days on market", "Inquiries in the week", "Showings in the week", "Offers in the week", "Note", "Next steps"],
+    rows: parseListings(textOf(source.records, "listing")).flatMap(({ id, propertyId, sellerUpdates = [] }) => sellerUpdates.map((update) => [
+      id, propertyName(propertyId), update.on, update.from, update.to, update.listPrice, update.daysOnMarket, ...weekCells(update.week), update.note, update.steps.join("; "),
+    ])),
+  };
+}
+
 function valuationTable(library: Library): Table {
   const { valuations, clientName, recordCells } = library;
   return {
     name: "valuations.csv",
     headers: [
-      "Valuation ID", "Address", "City and state", "Property ID", "Client ID", "Client", "Agent", "Square feet", "Bedrooms", "Bathrooms", "Year built",
-      ...PRICE_HEADERS, "Recommended price", ...COST_HEADERS, "Comparables used", "Your rates", "Next steps", "Approved on", "Last approved on", "Added", "Changed", ...headersInAgency(library, PERSON_HEADERS),
+      "Valuation ID", "Address", "City and state", "Property ID", "Client ID", "Client", "Agent", "Square feet", "Bedrooms", "Bathrooms", "Year built", "Property type",
+      ...PRICE_HEADERS, "Recommended price", ...COST_HEADERS, "Comparables used", "Your rates", "Next steps", "Opening", ...PRICE_HEADERS.map((label) => `Why: ${label}`), "First approved on", "Approved on", "Last approved on", "Added", "Changed", ...headersInAgency(library, PERSON_HEADERS),
     ],
-    rows: valuations.map(({ id, property, propertyId, clientId, agent, prices, recommended, costs, comparables, nextSteps, rates, approvedOn, approval, addedAt, updatedAt }) => [
-      id, property.address, property.locality, propertyId, clientId, clientName(clientId), agent, property.sqft, property.bedrooms, property.bathrooms, property.yearBuilt,
-      ...priceCells(prices), recommended === null ? null : prices[recommended], ...costCells(costs), comparables.filter((comparable) => comparable.isIncluded).length, rates === undefined ? null : ratesText(rates), nextSteps.join("; "), approvedOn, approval?.on ?? null, addedAt, updatedAt, ...recordCells("valuation", id),
+    rows: valuations.map(({ id, property, propertyId, clientId, agent, prices, recommended, costs, comparables, nextSteps, rates, opening, priceNotes, firstApprovedOn, earlierApprovals, approvedOn, approval, addedAt, updatedAt }) => [
+      id, property.address, property.locality, propertyId, clientId, clientName(clientId), agent, property.sqft, property.bedrooms, property.bathrooms, property.yearBuilt, property.propertyType,
+      ...priceCells(prices), recommended === null ? null : prices[recommended], ...costCells(costs), comparables.filter((comparable) => comparable.isIncluded).length, rates === undefined ? null : ratesText(rates), nextSteps.join("; "), opening, ...PRICE_OPTION_KEYS.map((key) => priceNotes?.[key]), firstApproval({ firstApprovedOn, approval, earlierApprovals }), approvedOn, approval?.on ?? null, addedAt, updatedAt, ...recordCells("valuation", id),
     ]),
   };
 }
@@ -224,12 +254,12 @@ function comparableTable({ valuations }: Library): Table {
   return {
     name: "valuation-comparables.csv",
     headers: [
-      "Valuation ID", "Valuation of", "Comparable", "Sold or for sale", "Price", "Sold on", "Square feet", "Bedrooms", "Bathrooms", "Miles away", "Source",
+      "Valuation ID", "Valuation of", "Comparable", "Sold or for sale", "Price", "Sold on", "Square feet", "Bedrooms", "Bathrooms", "Miles away", "Property type", "Source",
       "Used", "Why it is left out", "Adjustments total", "Adjustments",
     ],
     rows: valuations.flatMap(({ id, property, comparables }) =>
       comparables.map((home) => [
-        id, property.address, home.address, SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.bedrooms, home.bathrooms, home.distanceMiles, home.source,
+        id, property.address, home.address, SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.bedrooms, home.bathrooms, home.distanceMiles, home.propertyType, home.source,
         home.isIncluded, home.leftOutReason, home.adjustments.length === 0 ? null : home.adjustments.reduce((total, { amount }) => total + amount, 0),
         // The reason comes first, so a deduction does not look like a formula.
         home.adjustments.map((entry) => `${adjustmentText(entry)}: ${entry.amount}`).join("; "),
@@ -240,21 +270,25 @@ function comparableTable({ valuations }: Library): Table {
 function marketTable({ source }: Library): Table {
   return {
     name: "market-records.csv",
-    headers: ["Record ID", "Address", "Area", "Status", "Price", "Sold on", "Square feet", "Bedrooms", "Bathrooms", "Days on market", "List price", "Original list price", "Price before", "Ended on", "Source", "Imported on"],
+    headers: ["Record ID", "Address", "Area", "Status", "Price", "Sold on", "Square feet", "Bedrooms", "Bathrooms", "Days on market", "List price", "Original list price", "Price before", "Ended on", "Property type", "Last price before a cut", "Cut seen on", "Last confirmed for sale", "Source", "Imported on", "Listing office", "Latitude", "Longitude"],
     rows: parseMarketRecords(textOf(source.records, "market_record")).map((home) => [
       home.id, home.address, home.area, home.kind === "off" ? home.offStatus && OFF_STATUSES[home.offStatus] : SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.bedrooms, home.bathrooms, home.daysOnMarket,
-      home.kind === "asking" ? home.price : home.listPrice, home.originalPrice, home.previousPrice, home.offOn, home.source, home.importedOn,
+      home.kind === "asking" ? home.price : home.listPrice, home.originalPrice, home.previousPrice, home.offOn, home.propertyType, home.lastCut?.from, home.lastCut?.seenOn, home.confirmedOn, home.source, home.importedOn, home.office, home.latitude, home.longitude,
     ]),
   };
 }
 
-/** The client and property an opportunity is about, by what is in its id. Null once they are deleted; an ended listing of a file has neither. */
+/** The client and property an opportunity is about, by what is in its id. Null once they are deleted; an ended listing of a file, a lead and an area have neither. */
 function subjectOf(id: string, { source, clients, clientName, propertyName }: Library): { client: string | null; property: string | null } | null {
-  if (id.startsWith("ended:")) return { client: null, property: null };
+  if (/^(ended|lead|share):/.test(id)) return { client: null, property: null };
   if (id.startsWith("past:")) {
     // Older ones were about one home of the client.
     const client = clients.find((one) => id === `past:${one.id}` || id.startsWith(`past:${one.id}:`));
     return client === undefined ? null : { client: client.name, property: propertyName(id.slice(`past:${client.id}:`.length)) };
+  }
+  if (id.startsWith("match:")) {
+    const client = clients.find((one) => id === `match:${one.id}`);
+    return client === undefined ? null : { client: client.name, property: null };
   }
   const listing = parseListings(textOf(source.records, "listing")).find((one) => one.id === id.slice(id.indexOf(":") + 1));
   return listing === undefined ? null : { client: clientName(listing.clientId), property: propertyName(listing.propertyId) };
@@ -268,17 +302,17 @@ function opportunityTable(library: Library): Table {
   const { source, current, team, teamName } = library;
   const decisions = parseDecisions(listTextOf(source.records, DECISIONS_NAME));
   const listed = current.map((item): CsvValue[] => [
-    item.id, OPPORTUNITY_RULES[item.kind].label, item.property, item.client, item.reason, item.evidence, item.source, item.asOf, item.nextStep, item.isDismissed ? "Dismissed" : "Open", item.assignee?.name,
-    item.isSaved, item.isDismissed, decisions.find(({ id }) => id === item.id)?.changedOn, ...inAgency(library, [teamName(item.assignee?.id)]),
+    item.id, OPPORTUNITY_RULES[item.kind].label, item.property, item.client, item.reason, item.evidence, item.source, item.asOf, item.nextStep, item.isDismissed ? "Dismissed" : item.isDone ? "Done" : "Open", item.assignee?.name,
+    item.isSaved, item.isDismissed, item.doneOn, decisions.find(({ id }) => id === item.id)?.changedOn, ...inAgency(library, [teamName(item.assignee?.id)]),
   ]);
-  const past = decisions.filter((decision) => isDecided(decision) && !current.some((item) => isAbout(decision, item))).flatMap(({ id, title, assignee, isSaved, dismissedKey, changedOn }): CsvValue[][] => {
+  const past = decisions.filter((decision) => isDecided(decision) && !current.some((item) => isAbout(decision, item))).flatMap(({ id, title, assignee, isSaved, dismissedKey, doneOn = null, changedOn }): CsvValue[][] => {
     const about = subjectOf(id, library);
     const person = onTeam(assignee, team);
-    return about === null ? [] : [[id, title, about.property, about.client, null, null, null, null, null, "No longer listed", person?.name, isSaved, dismissedKey !== null, changedOn, ...inAgency(library, [teamName(person?.id)])]];
+    return about === null ? [] : [[id, title, about.property, about.client, null, null, null, null, null, "No longer listed", person?.name, isSaved, dismissedKey !== null, doneOn, changedOn, ...inAgency(library, [teamName(person?.id)])]];
   });
   return {
     name: "opportunities.csv",
-    headers: ["Opportunity ID", "Opportunity", "Property", "Client", "Reason", "Evidence", "Source", "As of", "Next step", "Status", "Assigned to", "Saved", "Dismissed", "Changed", ...headersInAgency(library, ["Team"])],
+    headers: ["Opportunity ID", "Opportunity", "Property", "Client", "Reason", "Evidence", "Source", "As of", "Next step", "Status", "Assigned to", "Saved", "Dismissed", "Done on", "Changed", ...headersInAgency(library, ["Team"])],
     rows: [...listed, ...past],
   };
 }
@@ -389,7 +423,7 @@ function profitCostTable({ source }: Library): Table {
   };
 }
 
-const TABLES = [clientTable, dealTable, leadTable, listingTable, priceTable, valuationTable, comparableTable, marketTable, opportunityTable, areaTable, taskTable, propertyTable, decisionTable, teamTable, profitDealTable, profitTermsTable, profitCostTable] as const;
+const TABLES = [clientTable, dealTable, leadTable, listingTable, priceTable, activityTable, updateTable, valuationTable, comparableTable, marketTable, opportunityTable, areaTable, taskTable, propertyTable, decisionTable, teamTable, profitDealTable, profitTermsTable, profitCostTable] as const;
 
 /** The tables that a page offers by itself, by what the page shows. */
 const PAGE_TABLES = { clients: clientTable, leads: leadTable, listings: listingTable, valuations: valuationTable, opportunities: opportunityTable } as const;

@@ -248,6 +248,9 @@ const PropertyPayloadSchema = z.object({
   is_only_yours: z.boolean().optional(),
   // The member of the agency who looks after it; null for nobody. Absent on backends from before 2026-12-29.
   assigned_to: z.string().nullable().optional(),
+  // Where the lookup placed the home; null for one that was not placed.
+  latitude: z.coerce.number().nullable().optional(),
+  longitude: z.coerce.number().nullable().optional(),
 });
 export type Property = z.infer<typeof PropertyPayloadSchema>;
 export const PropertySchema = PropertyPayloadSchema.transform((property): Property => ({ ...property, property_type: propertyTypeLabel(property) }));

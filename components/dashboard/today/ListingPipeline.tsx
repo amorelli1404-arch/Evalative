@@ -3,7 +3,8 @@
  *
  * The six stages of a listing in one slim row, each with how many there are
  * and what their list prices add up to. Listings without a list price are
- * counted and said, never read as zero.
+ * counted and said, never read as zero. Closed counts what sold; what ended
+ * without a sale is said beside it.
  */
 
 import { pipeline, type Listing, type StageFilter, type StageSummary } from "../../../lib/listings";
@@ -12,13 +13,14 @@ import { Card } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { TextAction, formatCurrency } from "../ui";
 
-function totalText({ count, totalValue }: StageSummary): string {
-  if (count === 0) return "";
+function totalText({ count, endedCount, totalValue }: StageSummary): string {
+  if (count === endedCount) return "";
   return totalValue === null ? "No list price" : formatCurrency(totalValue);
 }
 
 function Stage({ summary, onOpen }: { summary: StageSummary; onOpen: () => void }) {
-  const { label, count, pricedCount, totalValue } = summary;
+  const { label, endedCount, pricedCount, totalValue } = summary;
+  const count = summary.count - endedCount;
   const unpriced = totalValue === null ? 0 : count - pricedCount;
   return (
     <li style={{ backgroundColor: COLORS.paper }}>
@@ -29,6 +31,7 @@ function Stage({ summary, onOpen }: { summary: StageSummary; onOpen: () => void 
           <span>{totalText(summary)}</span>
         </span>
         {unpriced > 0 && <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{unpriced} without a price</span>}
+        {endedCount > 0 && <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{endedCount} ended without a sale</span>}
       </button>
     </li>
   );

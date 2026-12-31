@@ -13,7 +13,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { capGroups, gatherGroups, searchCommands, type CommandEntry } from "../../../lib/commandSearch";
-import { LISTING_STAGES } from "../../../lib/listings";
+import { stageText } from "../../../lib/listings";
 import { resolveRecent } from "../../../lib/recentActivity";
 import { listSavedReports, reportView } from "../../../lib/savedReports";
 import { formatMoment } from "../../../lib/sourceMeta";
@@ -132,7 +132,7 @@ function useAgencyCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[
         run: () => { setChosenId(client.id); onNavigate("clients"); },
       })),
       ...listings.map((listing): Command => ({
-        id: `listing:${listing.id}`, group: "Listings", only: "results", label: recordOf(listing.propertyId)?.title ?? "Listing without a property", keywords: `listing ${whoOf("listing", listing.id).words}`, detail: [LISTING_STAGES[listing.stage], isSample ? "sample data" : whoOf("listing", listing.id).colleague].filter(Boolean).join(", "), icon: "listings",
+        id: `listing:${listing.id}`, group: "Listings", only: "results", label: recordOf(listing.propertyId)?.title ?? "Listing without a property", keywords: `listing ${whoOf("listing", listing.id).words}`, detail: [stageText(listing), isSample ? "sample data" : whoOf("listing", listing.id).colleague].filter(Boolean).join(", "), icon: "listings",
         run: () => { setChosenListingId(listing.id); onNavigate("listings"); },
       })),
       ...valuations.map((valuation): Command => ({

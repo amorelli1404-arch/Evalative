@@ -5,7 +5,8 @@
  *
  * Adds a listing or changes one. Only the property is needed. A property
  * that is not saved yet is typed in first, with the same form a client's
- * property is added with; what was entered for the listing stays.
+ * property is added with; what was entered for the listing stays. A closed one
+ * says how it ended: what it sold for, or how it ended without a sale.
  */
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -13,8 +14,9 @@ import { missingClientChoice } from "../../../lib/agency/workScope";
 import { clientOfProperty, type Client } from "../../../lib/clients";
 import {
   EMPTY_LISTING, LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, MAX_AGENT_LENGTH, MAX_LISTING_NOTES_LENGTH, MAX_NEXT_TASK_LENGTH,
-  listingErrors, propertyFigures, type Listing, type ListingDetails, type ListingErrors, type ListingStage,
+  LISTING_ENDING_KEYS, isBeforeSigning, listingErrors, propertyFigures, type Listing, type ListingDate, type ListingDetails, type ListingErrors, type ListingStage,
 } from "../../../lib/listings";
+import { endingsHint, endingsOffered, type EndingOption } from "../../../lib/listingEndings";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { useCanBeElsewhere, useClientPeople } from "../agency/useWorkScope";
 import { SecondaryButton } from "../cards";
@@ -29,9 +31,11 @@ import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { DateField, LABEL_STYLE, PRICE_RULE, amountText, readRuled } from "./fields";
 import { missingTitle } from "./listingText";
 import { STAGE_OPTIONS } from "./StageControl";
+import { STAGE_DAY, endingChange } from "./stageDays";
+import type { ListingDraft } from "./useListingDesk";
 
 /** What is chosen stays a choice when its other end is gone, or saving would quietly drop it. */
-function withChosen(options: readonly SelectOption[], value: string | null, label: string): readonly SelectOption[] {
+export function withChosen(options: readonly SelectOption[], value: string | null, label: string): readonly SelectOption[] {
   return value === null || value === "" || options.some((option) => option.value === value) ? options : [{ value, label }, ...options];
 }
 
@@ -66,8 +70,11 @@ const OLD_FIGURES: readonly SelectOption[] = [
 ];
 
 interface Typed {
-  details: ListingDetails;
+  details: ListingDraft;
   priceText: string;
+  /** What the home was first listed for, and what it sold for. */
+  originalText: string;
+  soldText: string;
   hasTypedAgent: boolean;
   /** What happens to the figures of the property before. Neither is assumed. */
   oldFigures: OldFigures;
@@ -92,8 +99,47 @@ interface ListingFormProps {
   startsWithProperty?: boolean;
   today: string;
   /** Returns what went wrong, in words for the user, or null. */
-  onSave: (draft: ListingDetails, opened: ListingDetails, isCleared: boolean) => string | null;
+  onSave: (draft: ListingDraft, opened: ListingDraft, isCleared: boolean) => string | null;
   onCancel: () => void;
+}
+
+/** The dates of a listing that ended without a sale have no contract and no closing. */
+const datesFor = (isEnded: boolean): readonly ListingDate[] => LISTING_DATE_KEYS.filter((key) => !isEnded || (key !== "contractOn" && key !== "closesOn"));
+
+/** Said under the day of the stage it is at while that is empty. */
+function dayHint(key: ListingDate, { stage, [key]: day }: ListingDraft): string | undefined {
+  if (day !== null || STAGE_DAY[stage] !== key) return undefined;
+  return key === "listedOn" ? "An active listing needs this to count its days on market." : "Leave it empty if you do not know the day.";
+}
+
+/** The end of a listing that never sold is checked like any other day, and it is behind us. */
+function endedOnError(listings: readonly Listing[], details: ListingDraft, today: string): string | undefined {
+  const { endedOn } = details;
+  if (details.endedAs === undefined || endedOn === undefined) return undefined;
+  return endedOn > today ? "This day is still to come. Enter the day it ended." : listingErrors(listings, { ...details, closesOn: endedOn }, null, today).closesOn;
+}
+
+interface OutcomeProps {
+  draft: ListingDraft;
+  endings: readonly EndingOption[];
+  soldText: string;
+  soldError: string | undefined;
+  endedOnError: string | undefined;
+  today: string;
+  onDraft: (change: Partial<ListingDraft>) => void;
+  onSold: (text: string) => void;
+}
+
+/** For a closed listing: it sold, or it ended without a sale. */
+function Outcome({ draft, endings, soldText, soldError, endedOnError: dayError, today, onDraft, onSold }: OutcomeProps) {
+  return (
+    <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
+      <SelectField label="How it ended" value={draft.endedAs ?? ""} onChange={(value) => onDraft({ endedAs: LISTING_ENDING_KEYS.find((key) => key === value) })} options={endings} emptyLabel="It sold" hint={endingsHint(endings)} />
+      {draft.endedAs === undefined
+        ? <TextField label="Sold price ($, optional)" value={soldText} onChange={onSold} inputMode="decimal" error={soldError} hint="What the home sold for. Its closing day is under Dates." />
+        : <DateField label="Ended on (optional)" value={draft.endedOn ?? null} onChange={(day) => onDraft({ endedOn: day ?? undefined })} max={today} error={dayError} hint="Leave it empty if you do not know the day." />}
+    </div>
+  );
 }
 
 export default function ListingForm({ draftName, listings, listing, records, clients, defaultAgent, start, canAddProperty, startsWithProperty = false, today, onSave, onCancel }: ListingFormProps) {
@@ -101,11 +147,11 @@ export default function ListingForm({ draftName, listings, listing, records, cli
   const shelf = useDraftShelf();
   const { scope, labelOf } = useClientPeople();
   const canBeElsewhere = useCanBeElsewhere();
-  const { opened: { details: opened }, draft: { details: draft, priceText, hasTypedAgent, oldFigures }, setDraft: setTyped, isReturned, isFresh, forget } = useKeptDraft<Typed>(draftName, () => {
-    const details = listing ?? { ...EMPTY_LISTING, agent: defaultAgent, ...start };
-    return { details, priceText: amountText(details.listPrice), hasTypedAgent: listing !== null, oldFigures: "" };
+  const { opened: { details: opened }, draft: { details: draft, priceText, originalText, soldText, hasTypedAgent, oldFigures }, setDraft: setTyped, isReturned, isFresh, forget } = useKeptDraft<Typed>(draftName, () => {
+    const details: ListingDraft = listing ?? { ...EMPTY_LISTING, agent: defaultAgent, ...start };
+    return { details, priceText: amountText(details.listPrice), originalText: amountText(details.originalPrice ?? null), soldText: amountText(details.soldPrice ?? null), hasTypedAgent: listing !== null, oldFigures: "" };
   });
-  const setDraft = (change: (current: ListingDetails) => ListingDetails) => setTyped((current) => ({ ...current, details: change(current.details) }));
+  const setDraft = (change: (current: ListingDraft) => ListingDraft) => setTyped((current) => ({ ...current, details: change(current.details) }));
   // The agent's name can arrive after the form opens, so it is followed until one is typed.
   const agent = hasTypedAgent ? draft.agent : defaultAgent;
   const propertyDraftName = `${draftName}/property`;
@@ -120,15 +166,33 @@ export default function ListingForm({ draftName, listings, listing, records, cli
     shouldFocus.current = true;
   }, [isAddingProperty]);
 
+  const isClosed = draft.stage === "closed";
+  const isEnded = isClosed && draft.endedAs !== undefined;
   const price = readRuled(priceText, PRICE_RULE);
-  const details: ListingDetails = { ...draft, agent, listPrice: "error" in price ? null : price.value };
-  const found: ListingErrors = { ...listingErrors(listings, details, listing?.id ?? null, today), ...("error" in price && { listPrice: price.error }) };
+  const original = readRuled(originalText, PRICE_RULE);
+  const sold = readRuled(isClosed && !isEnded ? soldText : "", PRICE_RULE);
+  const details: ListingDraft = {
+    ...draft, agent, listPrice: "error" in price ? null : price.value,
+    originalPrice: "error" in original ? undefined : original.value ?? undefined,
+    soldPrice: "error" in sold ? undefined : sold.value ?? undefined,
+    // Open again or sold, there is no ending to keep.
+    ...(isClosed && draft.endedAs !== undefined ? endingChange(draft.endedAs, draft.endedOn ?? null) : { endedAs: undefined, endedOn: undefined }),
+  };
+  const wrongEnd = endedOnError(listings, details, today);
+  const found: ListingErrors & { originalPrice?: string; soldPrice?: string; endedOn?: string } = {
+    ...listingErrors(listings, details, listing?.id ?? null, today),
+    ...("error" in price && { listPrice: price.error }),
+    ...("error" in original && { originalPrice: original.error }),
+    ...("error" in sold && { soldPrice: sold.error }),
+    ...(wrongEnd !== undefined && { endedOn: wrongEnd }),
+    ...(isClosed && details.closesOn !== null && details.closesOn > today && { closesOn: "This day is still to come. Keep the listing under contract until it closes." }),
+  };
   // The figures of the old property, once another is chosen here. Moved there in another tab already, they are the new one's.
   const isMoving = listing !== null && draft.propertyId !== "" && draft.propertyId !== opened.propertyId && draft.propertyId !== listing.propertyId;
   const figures = isMoving ? propertyFigures(listing) : [];
   const isUndecided = figures.length > 0 && oldFigures === "";
-  const errors: ListingErrors = hasTried ? found : {};
-  const set = <Key extends keyof ListingDetails>(key: Key) => (value: ListingDetails[Key]) => setDraft((current) => ({ ...current, [key]: value }));
+  const errors: typeof found = hasTried ? found : {};
+  const set = <Key extends keyof ListingDraft>(key: Key) => (value: ListingDraft[Key]) => setDraft((current) => ({ ...current, [key]: value }));
 
   const chooseProperty = (propertyId: string) => {
     // The answer was given about the property chosen before.
@@ -169,7 +233,9 @@ export default function ListingForm({ draftName, listings, listing, records, cli
         <TextField label="Agent" value={agent} onChange={(value) => setTyped((current) => ({ ...current, hasTypedAgent: true, details: { ...current.details, agent: value } }))} maxLength={MAX_AGENT_LENGTH} />
         <SelectField label="Stage" value={draft.stage === "lead" ? "" : draft.stage} onChange={(value) => set("stage")((value || "lead") as ListingStage)} options={STAGE_OPTIONS} emptyLabel={LISTING_STAGES.lead} />
         <TextField label="List price ($, optional)" value={priceText} onChange={(value) => setTyped((current) => ({ ...current, priceText: value }))} inputMode="decimal" error={errors.listPrice} />
+        {(!isBeforeSigning(draft) || originalText !== "") && <TextField label="First listed for ($, optional)" value={originalText} onChange={(value) => setTyped((current) => ({ ...current, originalText: value }))} inputMode="decimal" error={errors.originalPrice} hint="The first list price, if it changed before you added the listing here. Later changes are kept by themselves." />}
       </div>
+      {isClosed && <Outcome draft={draft} endings={endingsOffered({ stage: listing?.stage ?? "closed", signedOn: draft.signedOn }, draft.endedAs)} soldText={soldText} soldError={errors.soldPrice} endedOnError={errors.endedOn} today={today} onDraft={(change) => setDraft((current) => ({ ...current, ...change }))} onSold={(value) => setTyped((current) => ({ ...current, soldText: value }))} />}
       {figures.length > 0 && (
         <SelectField
           label="What was entered for the old property"
@@ -187,15 +253,15 @@ export default function ListingForm({ draftName, listings, listing, records, cli
       </div>
       <fieldset className="min-w-0">
         <legend className="mb-3" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>Dates (optional)</legend>
-        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-5">
-          {LISTING_DATE_KEYS.map((key) => (
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-5">
+          {datesFor(isEnded).map((key) => (
             <DateField
               key={key}
               label={LISTING_DATES[key]}
               value={draft[key]}
               onChange={set(key)}
               error={errors[key]}
-              hint={key === "listedOn" && draft.stage === "active" && draft.listedOn === null ? "An active listing needs this to count its days on market." : undefined}
+              hint={dayHint(key, draft)}
             />
           ))}
         </div>

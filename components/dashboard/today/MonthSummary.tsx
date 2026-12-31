@@ -1,15 +1,22 @@
 "use client";
 
-/** components/dashboard/today/MonthSummary.tsx: the agency's month in three counts, and what it made (lib/agencyMonth.ts). Only an owner sees it. */
+/** components/dashboard/today/MonthSummary.tsx: the agency's month in three counts, each opening its records, and what it made (lib/agencyMonth.ts). Only an owner sees it. */
 
+import { useMemo } from "react";
 import { agencyMonth, type AgencyMonth } from "../../../lib/agencyMonth";
+import { recordOfListing, recordOfValuation, type CountedRecord } from "../../../lib/agencyResults";
 import type { Listing } from "../../../lib/listings";
 import { ESTIMATE_NOTE } from "../../../lib/profit/types";
-import type { Valuation } from "../../../lib/valuations";
+import { firstApproval, type Valuation } from "../../../lib/valuations";
+import { useAgency } from "../agency/AgencyProvider";
+import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { Card, StatGrid, StatTile } from "../cards";
+import { WithRecords, type RecordLinks } from "../performance/BehindRecords";
+import { FigureButton } from "../profit/parts";
 import { monthProfitText, notCountedText } from "../profit/profitText";
 import { SourceNote, TextAction } from "../ui";
 import { useMonthProfit, type MonthProfitState } from "./useMonthProfit";
+import type { TodayActions } from "./useTodayActions";
 
 const some = (count: number, one: string, many: string): string => (count === 1 ? `1 ${one}` : `${count.toLocaleString("en-US")} ${many}`);
 
@@ -38,35 +45,77 @@ function ProfitTile({ state, beforeName }: { state: Exclude<MonthProfitState, { 
   );
 }
 
+/** The records behind each count, with where they lead. */
+function useMonthRecords({ records }: AgencyMonth, actions: MonthSummaryProps["actions"]) {
+  const { clients } = useAgency();
+  const { recordOf } = useAgencyProperties();
+  const ofListing = (listing: Listing, on: string | null, note?: string): CountedRecord => ({ record: recordOfListing(listing, recordOf(listing.propertyId)), on, note });
+  const approved = records.approved.map((valuation): CountedRecord => ({ record: recordOfValuation(valuation), on: firstApproval(valuation) }));
+  const links: RecordLinks = {
+    openRecord: ({ kind, id }) => (kind === "listing" ? actions?.openListing(id) : actions?.openValuation(id)),
+    openClient: (id) => actions?.openClient(id),
+    clientName: (id) => clients.find((client) => client.id === id)?.name ?? null,
+  };
+  return {
+    links, approved,
+    presentations: [...approved.map((one) => ({ ...one, note: "Made with its approved valuation" })), ...records.startedOnListing.map((listing) => ofListing(listing, listing.presentationOn, "Started on the listing"))],
+    won: records.won.map((listing) => ofListing(listing, listing.signedOn)),
+  };
+}
+
 interface MonthSummaryProps {
   listings: readonly Listing[];
   valuations: readonly Valuation[];
   today: string;
   isSample: boolean;
   onOpenProfit: () => void;
+  /** With it, each count opens the records behind it. */
+  actions?: Pick<TodayActions, "openListing" | "openValuation" | "openClient">;
+  /** Opens the page with every figure of the month, the quarter and the periods before. */
+  onOpenPerformance?: () => void;
 }
 
-export default function MonthSummary({ listings, valuations, today, isSample, onOpenProfit }: MonthSummaryProps) {
+export default function MonthSummary({ listings, valuations, today, isSample, onOpenProfit, actions, onOpenPerformance }: MonthSummaryProps) {
   const profit = useMonthProfit(today);
-  const month = agencyMonth(listings, valuations, today);
+  const month = useMemo(() => agencyMonth(listings, valuations, today), [listings, valuations, today]);
   const { now, before, beforeName } = month;
+  const { links, approved, presentations, won } = useMonthRecords(month, actions);
   const tiles = [
-    { label: "Valuations approved", count: now.approved, last: before.approved },
-    { label: "Presentations created", count: now.presentations, last: before.presentations },
-    { label: "Listings won", count: now.won, last: before.won },
+    { label: "Valuations approved", count: now.approved, last: before.approved, dayLabel: "First approved", records: approved },
+    { label: "Presentations created", count: now.presentations, last: before.presentations, dayLabel: "Created", records: presentations },
+    { label: "Listings won", count: now.won, last: before.won, dayLabel: "Agreement signed", records: won },
   ];
+  const title = `Your agency in ${month.title}, so far`;
+  const hasProfit = profit.status !== "hidden";
   return (
-    <Card
-      headingLevel={2} titleId="month-title" title={`Your agency in ${month.title}`} tag={isSample ? "Sample data" : undefined}
-      action={profit.status !== "hidden" && <TextAction className="no-print min-h-[44px]" onClick={onOpenProfit}>Agent profit</TextAction>}
-    >
-      <div className="flex flex-col gap-4">
-        <StatGrid isPaired={profit.status !== "hidden"} label={`Your agency in ${month.title}`}>
-          {tiles.map(({ label, count, last }) => <StatTile key={label} label={label} detail={`${beforeName}: ${last.toLocaleString("en-US")}`}>{count.toLocaleString("en-US")}</StatTile>)}
-          {profit.status !== "hidden" && <ProfitTile state={profit} beforeName={beforeName} />}
-        </StatGrid>
-        <SourceNote>A valuation counts on the day it was last approved, and its presentation with it. A presentation without an approved valuation counts on the day it was started on the listing. A listing is won on the day the agreement was signed.{leftOutText(month)}{profit.status !== "hidden" && ` Agency profit counts deals by closing date, minus the costs put down to agents. ${ESTIMATE_NOTE}`} Only owners see this.</SourceNote>
-      </div>
-    </Card>
+    <WithRecords links={links}>
+      {(open) => (
+        <Card
+          headingLevel={2} titleId="month-title" title={title} tag={isSample ? "Sample data" : undefined}
+          action={(hasProfit || onOpenPerformance !== undefined) && (
+            <span className="no-print flex flex-wrap gap-x-5">
+              {onOpenPerformance !== undefined && <TextAction className="min-h-[44px]" onClick={onOpenPerformance}>Agency performance</TextAction>}
+              {hasProfit && <TextAction className="min-h-[44px]" onClick={onOpenProfit}>Agent profit</TextAction>}
+            </span>
+          )}
+        >
+          <div className="flex flex-col gap-4">
+            <StatGrid isPaired={hasProfit} label={title}>
+              {tiles.map(({ label, count, last, dayLabel, records }) => {
+                const text = count.toLocaleString("en-US");
+                const isOpenable = actions !== undefined && count > 0;
+                return (
+                  <StatTile key={label} label={label} detail={`${beforeName}: ${last.toLocaleString("en-US")}`}>
+                    {isOpenable ? <FigureButton label={`${label}, ${month.title}: ${text}. Show what is behind it`} onOpen={() => open({ title: `${label}, ${month.title}`, dayLabel, figure: { counted: records, leftOut: [] } })}>{text}</FigureButton> : text}
+                  </StatTile>
+                );
+              })}
+              {hasProfit && <ProfitTile state={profit} beforeName={beforeName} />}
+            </StatGrid>
+            <SourceNote>A valuation counts on the day it was first approved, and its presentation with it. A presentation without an approved valuation counts on the day it was started on the listing. A listing is won on the day the agreement was signed.{leftOutText(month)}{hasProfit && ` Agency profit counts deals by closing date, minus the costs put down to agents. ${ESTIMATE_NOTE}`} Only owners see this.</SourceNote>
+          </div>
+        </Card>
+      )}
+    </WithRecords>
   );
 }

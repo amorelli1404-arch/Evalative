@@ -22,7 +22,7 @@ describe("WORKSPACE_SECTIONS", () => {
   test("has the sections in reading order", () => {
     const labels = WORKSPACE_SECTIONS.map((section) => section.label);
 
-    expect(labels).toEqual(["Dashboard", "Valuations", "Opportunities", "Market", "Pipeline", "Reports", "Deal Analyzer", "Settings", "Help"]);
+    expect(labels).toEqual(["Dashboard", "Valuations", "Opportunities", "Market", "Pipeline", "Reports", "Assistant", "Deal Analyzer", "Settings", "Help"]);
   });
 
   test("puts the daily work, without tools, in the bar of a phone", () => {

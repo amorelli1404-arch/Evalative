@@ -3,7 +3,8 @@
 /**
  * components/dashboard/today/TodayView.tsx
  *
- * The Dashboard: for an owner the leads nobody has answered, then what
+ * The Dashboard: for an owner the leads nobody has answered, then the three
+ * questions of the day with how much waits for each, then what
  * changed in the agency's market, the first of its opportunities, the other
  * valuations worked on last beside what is due today, the pipeline in one
  * row, and for an owner the agency's month. While there are no market records,
@@ -31,11 +32,14 @@ import { useConnectedProperty } from "../AssumptionsContext";
 import type { PanelProps } from "../PremiumDashboard";
 import { ErrorState, LoadingState, Skeleton, SkeletonShape } from "../states";
 import { COLORS, TYPE } from "../theme";
+import { SecondaryButton } from "../cards";
 import { useFollowUps } from "../home/useFollowUps";
 import { useMyId, useOpportunities } from "../opportunities/useOpportunities";
 import { SourceNote } from "../ui";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
+import ReadyReviews from "../agencyAssistant/ReadyReviews";
 import AgencyHeader from "./AgencyHeader";
+import Appointments, { showAppointments } from "./Appointments";
 import { homeOpportunities } from "./homeOpportunities";
 import LatestValuations from "./LatestValuations";
 import ListingPipeline from "./ListingPipeline";
@@ -43,6 +47,7 @@ import MarketSnapshot from "./MarketSnapshot";
 import MonthSummary from "./MonthSummary";
 import NobodysWork from "./NobodysWork";
 import SetupPath from "./SetupPath";
+import ThreeQuestions from "./ThreeQuestions";
 import TodayList from "./TodayList";
 import TopOpportunities from "./TopOpportunities";
 import UnansweredLeads from "./UnansweredLeads";
@@ -101,9 +106,10 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
   const market = shownMarket(marketRecords, marketChoice, today);
   const followUps = useFollowUps();
   const myId = useMyId();
-  const opportunities = homeOpportunities(useOpportunities(today).items, myId);
+  const { items } = useOpportunities(today);
+  const opportunities = homeOpportunities(items, myId);
   const { isShown } = usePeopleChoice();
-  // Of the people chosen: the lists of work below. The market, the leads and the agency's month stay whole.
+  // Of the people chosen: the lists of work below and the appointments counted above them. The market, the leads and the agency's month stay whole.
   const theirClients = clients.filter(({ id }) => isShown("client", id));
   const theirListings = listings.filter(({ id }) => isShown("listing", id));
   // An empty workspace shows the way in and nothing else.
@@ -112,6 +118,10 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
     <>
       {/* Somebody is waiting, whatever else there is to show. */}
       <UnansweredLeads onNavigate={onNavigate} />
+      {hasWork && <ThreeQuestions items={items} theirListings={theirListings} today={today} isOwner={isOwner} onOpenListing={actions.openListing} onOpenAppointments={showAppointments} onNavigate={onNavigate} />}
+      <ReadyReviews today={today} onNavigate={onNavigate} />
+      {/* A phone has no sidebar, and its bars have no room for one more. */}
+      <SecondaryButton size="md" className="no-print lg:hidden" onClick={() => onNavigate("assistant")}>Ask the Assistant</SecondaryButton>
       {market === null
         ? <SetupPath counts={{ marketRecords: marketRecords.length, listings: listings.length, valuations: valuations.length }} actions={actions} />
         : <MarketSnapshot snapshot={marketSnapshot(marketRecords, market.area, market.months, today)} isSample={isSample} onPeriod={(months) => setMarketChoice({ area: market.area, months })} onOpenMarket={actions.openMarket} />}
@@ -120,12 +130,13 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
           <TopOpportunities opportunities={opportunities} myId={myId} onNavigate={onNavigate} />
           <NobodysWork actions={actions} />
           <PeopleFilter />
+          <Appointments listings={theirListings} today={today} actions={actions} />
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
             <LatestValuations valuations={valuations.filter(({ id }) => isShown("valuation", id))} hasAny={valuations.length > 0} leftOut={opportunities.valuationIds} clients={clients} today={today} isSample={isSample} actions={actions} />
             <TodayList rows={clientRows(theirClients, records, today)} clients={clients} listings={theirListings} valuations={valuations} recordOf={recordOf} typicalOf={typicalOf} staleAfterDays={staleAfterDays} today={today} isSample={isSample} actions={actions} />
           </div>
           <ListingPipeline listings={theirListings} hasAny={listings.length > 0} isSample={isSample} onOpenListings={actions.openListings} />
-          {isOwner && <MonthSummary listings={listings} valuations={valuations} today={today} isSample={isSample} onOpenProfit={() => onNavigate("profit")} />}
+          {isOwner && <MonthSummary listings={listings} valuations={valuations} today={today} isSample={isSample} onOpenProfit={() => onNavigate("profit")} actions={actions} onOpenPerformance={() => onNavigate("performance")} />}
         </>
       )}
       <SourceNote><KeptWhere shared="Clients, listings, valuations and follow-ups are kept with your agency, and shared with your team." apart={(scope) => <>Clients, listings, valuations and follow-ups are kept with your agency. {WHO_SEES[scope]}</>} here="Clients, listings, valuations and follow-ups are kept in this browser only: not backed up, and not visible on another device or to a colleague." />{canSetUpAgency && " Set up your agency's workspace in Settings to keep them there and share them with your team."}</SourceNote>

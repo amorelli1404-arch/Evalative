@@ -16,6 +16,7 @@
  * damaged entry is left out without costing the rest.
  */
 
+import { isWithoutWishes, parseWishes, type BuyerWishes } from "./buyerWishes";
 import { dueState, type DueState } from "./followUps";
 import { groupBy } from "./groupBy";
 import { MAX_KEPT } from "./keptLimit";
@@ -65,6 +66,8 @@ export interface Client extends ClientDetails {
   doNotContact?: true;
   /** The day the agent last marked them as contacted, YYYY-MM-DD. */
   contactedOn?: string;
+  /** What they are looking for, whatever else they do with the agency: a seller often buys too. */
+  buying?: BuyerWishes;
   /** ISO time the client was added. */
   addedAt: string;
 }
@@ -158,6 +161,14 @@ export const markContacted = (list: readonly Client[], id: string, day: string |
     if (client.id !== id) return client;
     const { contactedOn: _was, ...rest } = client;
     return day === null ? rest : { ...rest, contactedOn: day };
+  });
+
+/** What they are looking for; null, or nothing in it, takes it away. */
+export const withBuying = (list: readonly Client[], id: string, wishes: BuyerWishes | null): Client[] =>
+  list.map((client) => {
+    if (client.id !== id) return client;
+    const { buying: _was, ...rest } = client;
+    return wishes === null || isWithoutWishes(wishes) ? rest : { ...rest, buying: wishes };
   });
 
 export const withDeals = (client: Client, deals: readonly PastDeal[]): Client => {
@@ -314,8 +325,9 @@ function parseClient(raw: unknown): Client | null {
   const propertyIds = Array.isArray(r.propertyIds) ? r.propertyIds.filter((id): id is string => typeof id === "string" && id !== "") : [];
   const addedAt = typeof r.addedAt === "string" && !Number.isNaN(Date.parse(r.addedAt)) ? r.addedAt : new Date(0).toISOString();
   const pastDeals = parsePastDeals(r.pastDeals);
+  const buying = parseWishes(r.buying);
   // An address that is not one must never become a link.
-  return { ...details, email: EMAIL_SHAPE.test(details.email) ? details.email : "", id: r.id, propertyIds, ...(r.isUnnamed === true && { isUnnamed: true }), ...(pastDeals.length > 0 && { pastDeals }), ...(r.doNotContact === true && { doNotContact: true }), ...(isDay(r.contactedOn) && { contactedOn: r.contactedOn }), addedAt };
+  return { ...details, email: EMAIL_SHAPE.test(details.email) ? details.email : "", id: r.id, propertyIds, ...(r.isUnnamed === true && { isUnnamed: true }), ...(pastDeals.length > 0 && { pastDeals }), ...(r.doNotContact === true && { doNotContact: true }), ...(isDay(r.contactedOn) && { contactedOn: r.contactedOn }), ...(buying !== undefined && { buying }), addedAt };
 }
 
 /** The stored list. Damaged and repeated clients are dropped, and a home claimed twice stays with the first. */

@@ -7,7 +7,7 @@
  */
 
 import type { Client } from "../clients";
-import type { Listing } from "../listings";
+import { isSoldListing, type Listing } from "../listings";
 import { isSameHome } from "../sameHome";
 import type { AgentRef, ProfitDeal } from "./types";
 
@@ -41,7 +41,7 @@ export const isSameDeal = (a: Pick<ProfitDeal, "address" | "closedOn">, b: Pick<
 export function dealsToEnter({ listings, clients, team, addressOf }: KnownWork, entered: readonly ProfitDeal[], today: string): ClosedDeal[] {
   const sold = listings.flatMap((listing): ClosedDeal[] => {
     const address = addressOf(listing.propertyId);
-    if (listing.stage !== "closed" || listing.closesOn === null || address === null) return [];
+    if (!isSoldListing(listing) || listing.closesOn === null || address === null) return [];
     return [{ sourceKey: `listing:${listing.id}`, address, closedOn: listing.closesOn, agent: agentNamed(listing.agent, team), from: "listing" }];
   });
   const bought = clients.flatMap(({ pastDeals = [] }) => pastDeals.map((deal): ClosedDeal => ({ sourceKey: `past:${deal.id}`, address: deal.address, closedOn: deal.closedOn, agent: agentNamed(deal.agent, team), from: "client" })));

@@ -11,7 +11,9 @@
 import { useRef, useState } from "react";
 import { missingClientChoice } from "../../../lib/agency/workScope";
 import { clientOfProperty, type Client } from "../../../lib/clients";
+import { PROPERTY_TYPE_OPTIONS } from "../../../lib/propertyFacts";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
+import { readPropertyType } from "../../../lib/propertyTypes";
 import { isSameHome } from "../../../lib/sameHome";
 import { FIRST_YEAR_BUILT, MAX_ADDRESS_LENGTH, MAX_AGENT_LENGTH, MAX_LOCALITY_LENGTH, MAX_ROOMS, type ValuationDetails, type ValuationProperty } from "../../../lib/valuations";
 import { useCanBeElsewhere, useClientPeople } from "../agency/useWorkScope";
@@ -24,6 +26,8 @@ import { useKeptDraft, type Held } from "../useKeptDraft";
 import HomeQuestion, { PUT_BACK } from "./HomeQuestion";
 import { asNewHome, asOldHome, isFilledIn, lostFigures, withReadable } from "./homeChange";
 
+/** "Other" is left out: nothing could be compared by it. */
+export const TYPE_OPTIONS: readonly SelectOption[] = PROPERTY_TYPE_OPTIONS.filter((option) => option !== "Other").map((option) => ({ value: option, label: option }));
 export const ROOMS_RULE: AmountRule = { min: 0, max: MAX_ROOMS, message: "Enter a number, such as 3 or 2.5." };
 const THIS_YEAR = new Date().getFullYear();
 const YEAR_RULE: AmountRule = { min: FIRST_YEAR_BUILT, max: THIS_YEAR + 2, isWhole: true, message: "Enter the year with four digits." };
@@ -32,10 +36,10 @@ type FigureKey = "sqft" | "bedrooms" | "bathrooms" | "yearBuilt";
 const RULES: Record<FigureKey, AmountRule> = { sqft: SQFT_RULE, bedrooms: ROOMS_RULE, bathrooms: ROOMS_RULE, yearBuilt: YEAR_RULE };
 const FIGURE_KEYS = Object.keys(RULES) as FigureKey[];
 
-type Draft = Record<FigureKey | "address" | "locality" | "agent" | "propertyId" | "clientId", string>;
+type Draft = Record<FigureKey | "address" | "locality" | "agent" | "propertyId" | "clientId" | "propertyType", string>;
 
 const draftOf = ({ property, propertyId, clientId, agent }: ValuationDetails): Draft => ({
-  address: property.address, locality: property.locality, agent, propertyId: propertyId ?? "", clientId: clientId ?? "",
+  address: property.address, locality: property.locality, agent, propertyId: propertyId ?? "", clientId: clientId ?? "", propertyType: property.propertyType ?? "",
   sqft: amountText(property.sqft), bedrooms: amountText(property.bedrooms), bathrooms: amountText(property.bathrooms), yearBuilt: property.yearBuilt === null ? "" : String(property.yearBuilt),
 });
 
@@ -45,8 +49,9 @@ function check(draft: Draft): { details: ValuationDetails; errors: DraftErrors }
   const read = FIGURE_KEYS.map((key) => [key, readRuled(draft[key], RULES[key])] as const);
   const figures = read.reduce((all, [key, result]) => ({ ...all, [key]: "error" in result ? null : result.value }), {} as Pick<ValuationProperty, FigureKey>);
   const wrong = read.reduce<DraftErrors>((all, [key, result]) => ("error" in result ? { ...all, [key]: result.error } : all), {});
+  const propertyType = readPropertyType(draft.propertyType);
   return {
-    details: { property: { address: draft.address.trim(), locality: draft.locality.trim(), ...figures }, propertyId: draft.propertyId || null, clientId: draft.clientId || null, agent: draft.agent.trim() },
+    details: { property: { address: draft.address.trim(), locality: draft.locality.trim(), ...figures, ...(propertyType !== null && { propertyType }) }, propertyId: draft.propertyId || null, clientId: draft.clientId || null, agent: draft.agent.trim() },
     errors: { ...(draft.address.trim() === "" && { address: "Enter the address." }), ...wrong },
   };
 }
@@ -80,7 +85,7 @@ interface PropertyFormProps {
 
 /** What is known about a saved property, for the fields. */
 const fromRecord = (record: PropertyRecord) => ({
-  address: record.title, locality: record.locality, sqft: amountText(record.livingAreaSqft), bedrooms: amountText(record.bedrooms), bathrooms: amountText(record.bathrooms), yearBuilt: "",
+  address: record.title, locality: record.locality, sqft: amountText(record.livingAreaSqft), bedrooms: amountText(record.bedrooms), bathrooms: amountText(record.bathrooms), yearBuilt: "", propertyType: readPropertyType(record.propertyType) ?? "",
 });
 
 export function withRecord(details: ValuationDetails, record: PropertyRecord | null): ValuationDetails {
@@ -174,7 +179,7 @@ export default function PropertyForm({ start, records, clients, submitLabel, can
           {propertyOptions.length > 0 && <SelectField label="Saved property (optional)" value={draft.propertyId} onChange={chooseProperty} options={propertyOptions} emptyLabel="None, type it in" hint="Fills in what you saved about it. Check the figures." />}
           <SelectField label="Client (optional)" value={draft.clientId} onChange={set("clientId")} options={clientOptions} emptyLabel="No client" hint={clientOptions.length === 0 ? "Add clients under Pipeline, then choose one here." : "Named on the listing presentation."} />
           <TextField label="Street address" value={draft.address} onChange={set("address")} error={errors.address} maxLength={MAX_ADDRESS_LENGTH} />
-          <TextField label="City and state (optional)" value={draft.locality} onChange={set("locality")} maxLength={MAX_LOCALITY_LENGTH} />
+          <TextField label="City, state and ZIP code (optional)" value={draft.locality} onChange={set("locality")} maxLength={MAX_LOCALITY_LENGTH} hint="Such as Austin, TX 78704. It finds the sales near the property in your records." />
         </div>
         {isAsking && isMoving && <HomeQuestion oldAddress={start.property.address} figures={lostFigures(figures, details, start)} onAnswer={changeHome} onPutBack={putBack} />}
         <p ref={answerRef} role="status" tabIndex={-1} className={answer === "" || isMoving ? "sr-only" : ""} style={{ ...TYPE.body, color: COLORS.ink }}>{isMoving ? "" : answer}</p>
@@ -185,6 +190,7 @@ export default function PropertyForm({ start, records, clients, submitLabel, can
           <TextField label="Year built" value={draft.yearBuilt} onChange={set("yearBuilt")} error={errors.yearBuilt} inputMode="numeric" />
         </div>
         <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
+          <SelectField label="Property type (optional)" value={draft.propertyType ?? ""} onChange={set("propertyType")} options={TYPE_OPTIONS} emptyLabel="Not given" hint="Homes known to be another type are not suggested." />
           <TextField label="Agent" value={draft.agent} onChange={set("agent")} maxLength={MAX_AGENT_LENGTH} />
         </div>
         <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Only the address is needed. Without the living area the evidence cannot be rated above Limited.</p>

@@ -12,6 +12,8 @@
  */
 
 import { useAuth } from "@clerk/nextjs";
+import type { TopicKey } from "../agencyAssistant/types";
+import { getAssistantAi, readQuestion, rewriteMessage, type RewriteStyle } from "./assistant";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import useSWR, { useSWRConfig, type Key, type SWRConfiguration, type SWRResponse } from "swr";
 import {
@@ -379,6 +381,26 @@ export function useLeads(agencyId: string | null, status: LeadListStatus = "open
   );
   useEffect(() => setEveryMs(leadsRefresh(data)), [data]);
   return { list: sample !== null && agencyId !== null ? sample.leads[status] : data, error, isLoading, refresh: mutate };
+}
+
+export interface AssistantAi {
+  /** Which question a sentence asks; null for none of them. */
+  read: ((question: string) => Promise<TopicKey | null>) | null;
+  rewrite: ((text: string, style: RewriteStyle) => Promise<string>) | null;
+}
+const NO_AI: AssistantAi = { read: null, rewrite: null };
+
+/** The AI of the Assistant, where the service has one. The sample never asks. */
+export function useAssistantAi(agencyId: string | null): AssistantAi {
+  const { getToken } = useAccountService();
+  const isSample = useContext(SampleAnswersContext) !== null;
+  const id = isSample ? null : agencyId;
+  const { data } = useAccountRequest(id === null ? null : ["agency:assistant", id], (token) => getAssistantAi(token, id as string), { shouldRetryOnError: false, revalidateOnFocus: false });
+  if (id === null || data?.is_on !== true) return NO_AI;
+  return {
+    read: async (question) => (await readQuestion(getToken, id, question)).topic,
+    rewrite: async (text, style) => (await rewriteMessage(getToken, id, text, style)).text,
+  };
 }
 
 /** Reads every list of leads and the response times again, after a change to a lead or to who takes them. */

@@ -90,7 +90,7 @@ test("leads: what a stranger wrote is text and never a formula, and links are na
 test("opportunities: the open list with its evidence, then what was decided about ones that are gone; a page's file is the one in the full export", () => {
   const open: DecidedOpportunity = {
     id: "past:c1", kind: "past", property: "12 Oak Street", client: "Ann Ortiz", reason: "Purchase anniversary.", evidence: "Bought on Dec 27, 2024.", source: "Your past deals", asOf: "2024-12-27", nextStep: "Call your client.",
-    target: { kind: "client", id: "c1" }, since: "2026-12-20", evidenceKey: "a", assignee: { id: "m1", name: "Test Owner" }, isSaved: false, isDismissed: false,
+    target: { kind: "client", id: "c1" }, since: "2026-12-20", evidenceKey: "a", assignee: { id: "m1", name: "Test Owner" }, isSaved: false, isDismissed: false, isDone: false, doneOn: null,
   };
   // One from before a client had one reminder, one for a listing in a file that is gone, and one for a client who was deleted.
   const decisions = ["past:c1:h1", "ended:9 elm", "past:deleted"].reduce((list, id) => decide(list, { id, title: "Title" }, { isSaved: true }, "2026-12-01"), decide([], { id: "past:c1", title: "Title" }, { assignee: open.assignee }, "2026-12-26"));

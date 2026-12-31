@@ -8,7 +8,7 @@
  * Listings, not here.
  */
 
-import { LISTING_STAGES, sortListings, type Listing } from "../../../lib/listings";
+import { sortListings, stageText, type Listing } from "../../../lib/listings";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { SecondaryButton } from "../cards";
 import { EmptyState } from "../states";
@@ -34,7 +34,7 @@ function ListingRow({ listing, title, onOpen }: { listing: Listing; title: strin
       <dl className="flex flex-wrap gap-x-6 gap-y-1">
         <div>
           <dt style={MUTED}>Stage</dt>
-          <dd style={VALUE}>{LISTING_STAGES[listing.stage]}</dd>
+          <dd style={VALUE}>{stageText(listing)}</dd>
         </div>
         <div>
           <dt style={MUTED}>List price</dt>
