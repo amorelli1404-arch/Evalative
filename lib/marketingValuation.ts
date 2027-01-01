@@ -9,7 +9,7 @@
 
 import { PRICE_OPTIONS, PRICE_OPTION_KEYS } from "./listings";
 import { ANALYZABLE_SAMPLE_ID, sampleAgency } from "./sampleAgency";
-import { EVIDENCE_LEVELS, adjustedPrice, evidenceOf, placeInRange, totalAdjustment, usedSales, valueRange, type ValueRange } from "./valuationRange";
+import { EVIDENCE_LEVELS, adjustedPrice, evidenceOf, placeInRange, totalAdjustment, usedSales, valueRange } from "./valuationRange";
 
 /** The sales are dated from this day backwards, so no figure depends on the day of the visit. */
 const SAMPLE_DAY = "2026-12-01";
@@ -61,9 +61,6 @@ export const SAMPLE_VALUATION = {
   saleCount: range.count,
   evidence: evidence === null ? null : EVIDENCE_LEVELS[evidence.level],
 } as const;
-
-/** The range as numbers, for drawing it. */
-export const SAMPLE_RANGE: Readonly<ValueRange> = range;
 
 export const SAMPLE_SALES: readonly SampleSaleRow[] = sales.map((sale) => ({
   address: sale.address,

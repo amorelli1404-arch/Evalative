@@ -1,8 +1,8 @@
-import { SAMPLE_PRICES, SAMPLE_VALUATION } from "../lib/marketingValuation";
+import { CMA_SURVEY_URL } from "../lib/cmaSurvey";
 import { BOOK_DEMO, SEE_SAMPLE } from "../lib/plan";
 import { expect, isMobileProject, scrollToY, test } from "./fixtures";
 
-// The cover: one photo, the name standing flat in its sky, one main button, one glass card.
+// The cover: one photo, the name standing flat in its sky, one main button, one figure.
 test("one main button, and the header's own is filled only once the cover's is covered", async ({ page }, info) => {
   await page.goto("/");
   const cover = page.locator("#top");
@@ -136,57 +136,26 @@ test("a control that gets the focus under the chapter comes back into view", asy
     .toBe(true);
 });
 
-test("the three price tabs change the price and its sentence, with the sample valuation's own figures", async ({ page }) => {
+test("one figure from the survey stands on the cover, with its source, and no sample valuation", async ({ page }) => {
   await page.goto("/");
-  const card = page.locator(".cover-card");
-  await expect(card).toContainText(SAMPLE_VALUATION.range);
-  await expect(card.locator(".cover-card__tabs label")).toHaveText(SAMPLE_PRICES.map(({ label }) => label));
-  for (const { key, label, price, place } of [...SAMPLE_PRICES].reverse()) {
-    await card.locator(`label[for="cover-price-${key}"]`).click();
-    // The figure is in the DOM as text, with or without the rolling digits.
-    await expect(card.locator(".cover-card__price .sr-only")).toHaveText(`${label}: ${price}`);
-    await expect(card.locator(".cover-card__place")).toHaveText(place);
-  }
+  const figure = page.locator("#top .cover-card");
+  await expect(figure).toContainText(/7%\s+of agents typically give a seller a first price within an hour\./);
+  await expect(figure.getByRole("link")).toHaveAttribute("href", CMA_SURVEY_URL);
+  await expect(page.locator("#top")).not.toContainText(/sample valuation/i);
 });
 
-test("switching prices does not move the card", async ({ page }, info) => {
-  await page.goto("/");
-  const card = page.locator(".cover-card");
-  // The rolling digits are fetched when a mouse comes near, or with the first change.
-  if (isMobileProject(info)) await card.locator(`label[for="cover-price-${SAMPLE_PRICES[0].key}"]`).tap();
-  else await card.hover();
-  await expect(card.locator("number-flow-react").first()).toBeAttached();
-  await page.waitForTimeout(1200); // the entrance
-  const box = async () => {
-    // In page coordinates: a click may scroll the card into view.
-    return card.evaluate((el) => {
-      const b = el.getBoundingClientRect();
-      return [b.x, b.y + scrollY, b.width, b.height].map(Math.round);
-    });
-  };
-  const before = await box();
-  for (const { key } of SAMPLE_PRICES) {
-    await card.locator(`label[for="cover-price-${key}"]`).click();
-    expect(await box()).toEqual(before);
-  }
-});
-
-test("small phones: two headline lines, and the tabs stay in their track", async ({ page }, info) => {
+test("small phones: two headline lines", async ({ page }, info) => {
   test.skip(!isMobileProject(info), "phones");
   for (const width of [320, 360, 375, 390]) {
     await page.setViewportSize({ width, height: 640 });
     await page.goto("/");
     const m = await page.evaluate(() => {
       const h1 = document.querySelector("#hero-title")!;
-      const track = document.querySelector(".cover-card__tabs")!.getBoundingClientRect();
-      const labels = Array.from(document.querySelectorAll(".cover-card__tabs label > span")).map((el) => el.getBoundingClientRect());
       return {
         lines: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)),
-        spill: Math.max(...labels.map((r) => r.right)) - track.right,
       };
     });
     expect(m.lines, `${width}px`).toBe(2);
-    expect(m.spill, `${width}px`).toBeLessThanOrEqual(0);
   }
 });
 
@@ -228,7 +197,7 @@ test.describe("reduced motion", () => {
   });
 });
 
-test("the name stands in the open sky: over the towers, clear of the headline and the glass card", async ({ page }, info) => {
+test("the name stands in the open sky: over the towers, clear of the headline and the figure", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desktop", "geometry: once is enough");
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [width, height] of [[2560, 1080], [1920, 1080], [1600, 1200], [1440, 900], [1366, 640], [1280, 720], [1280, 600], [1024, 768], [1024, 640], [820, 1180], [390, 844], [360, 640]]) {

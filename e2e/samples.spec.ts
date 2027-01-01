@@ -102,7 +102,6 @@ test("the pages on the homepage's pictures still show the figures in the picture
 
 test("the homepage names figures that can be read in its pictures of the dashboard", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  await expect(page.getByRole("group", { name: "Sample valuation" })).toContainText(SAMPLE_VALUATION.range);
   await expect(page.locator("#dashboard")).toContainText(SAMPLE_VALUATION.range);
   const named = DASHBOARD_VIEWS.find((view) => view.id === "valuations")!.text.match(/\$[\d,]*\d/g) ?? [];
   expect(named.length).toBeGreaterThan(0);

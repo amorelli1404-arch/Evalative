@@ -10,17 +10,16 @@
 // change (lib/timeSaved.ts), and the sheet says so. Look: time-back.css.
 
 import { useId, useState } from "react";
+import { CMA_SURVEY_URL, WITHIN_AN_HOUR } from "../../../lib/cmaSurvey";
 import { PLAN_CUSTOM_LINE, PLAN_PRICE } from "../../../lib/plan";
 import { cleanEntry, needsCustomPrice, TIME_SAVED_START, timeSaved, type TimeSavedField } from "../../../lib/timeSaved";
 import { StatusTag } from "../ui";
 import "./time-back.css";
 
-const SURVEY_URL = "https://blog.narrpr.com/news/cma-survey/";
-
 const FINDINGS = [
   { figure: "76.2%", label: "say finding the right comparable sales is among the most time-consuming parts of a CMA." },
   { figure: "84.4%", label: "say it is very or extremely important to respond quickly to a potential seller." },
-  { figure: "7%", label: "typically give a seller a first CMA, price range or recommended price within an hour." },
+  { figure: WITHIN_AN_HOUR, label: "typically give a seller a first CMA, price range or recommended price within an hour." },
 ];
 
 const FIELDS: readonly { id: TimeSavedField; label: string; before?: string }[] = [
@@ -115,7 +114,7 @@ export default function TimeBack() {
         <h3 className="title title--sm">The time behind every valuation</h3>
         <p>
           A comparative market analysis (CMA) takes time, and agents say a quick reply matters. This is what 244 Realtors who use Realtors Property Resource (RPR) said in April and May 2026.{" "}
-          <a href={SURVEY_URL} target="_blank" rel="noopener noreferrer">
+          <a href={CMA_SURVEY_URL} target="_blank" rel="noopener noreferrer">
             Source: 2026 RPR CMA survey<span className="sr-only"> (opens in a new tab)</span>
           </a>
         </p>

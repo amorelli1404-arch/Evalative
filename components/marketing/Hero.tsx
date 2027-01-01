@@ -5,8 +5,8 @@ import { useRef, type CSSProperties } from "react";
 import { BOOK_DEMO, SEE_SAMPLE } from "../../lib/plan";
 import { AskLink } from "../assistant/AskButton";
 import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "./brand/outlines";
+import CoverFigure from "./cover/CoverFigure";
 import DawnPhoto from "./cover/DawnPhoto";
-import SampleCard from "./cover/SampleCard";
 import { useCoverMotion } from "./cover/useCoverMotion";
 import DashboardLink from "./DashboardLink";
 import StageStrip from "./StageStrip";
@@ -19,7 +19,7 @@ import "./cover/cover.css";
  * The cover: Los Angeles at first light, with the team's name standing flat in
  * the open sky above the city, as wide as the page. One ivory button (book a
  * demo), the sample dashboard as an outlined one beside it, a quiet link to the
- * site's helper, one glass card with the sample valuation. The corner, the headline and the
+ * site's helper, and one figure from a survey of agents. The corner, the headline and the
  * line under it say first what Evalative is and who it is for.
  *
  * Back to front, all in .cover-box (cover.css has the geometry):
@@ -45,7 +45,7 @@ function Actions() {
       <DashboardLink href={SEE_SAMPLE.href} className={second.className} style={second.style}>
         <span>{SEE_SAMPLE.label}</span>
       </DashboardLink>
-      {/* Where the sample card stands in the corner; elsewhere the corner has a button of its own (Assistant.tsx). */}
+      {/* Where the figure stands in the corner; elsewhere the corner has a button of its own (Assistant.tsx). */}
       <AskLink className="cover-link cover-ask" />
     </p>
   );
@@ -102,7 +102,7 @@ export default function Hero() {
         </div>
 
         <div className="cover-card-slot">
-          <SampleCard />
+          <CoverFigure />
         </div>
 
         <StageStrip />
