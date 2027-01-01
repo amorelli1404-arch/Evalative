@@ -137,7 +137,7 @@ export interface LeadDetailProps {
   now: number;
   account: LeadAccount;
   run: RunLeadChange;
-  headingRef: RefObject<HTMLHeadingElement>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   /** Opened from "Record first contact" in the list. */
   isRecording: boolean;
   isTaking: boolean;

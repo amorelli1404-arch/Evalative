@@ -3,37 +3,32 @@
  *
  * The work somebody kept in this browser before they joined an agency, as
  * records to bring into it. Only their own: lists are kept per account, and
- * figures only for the properties and clients on those lists. Two lists,
- * typed-in properties and tasks, are kept once for the whole browser; when
- * somebody else has worked in it too, the person says which are theirs.
+ * figures only for the properties and clients on those lists. Typed-in
+ * properties and tasks from before they were kept per account can be
+ * somebody else's; then the person says which are theirs (ownLists.ts).
  *
  * Bringing work in never changes the browser's copy. Removing that copy is a
  * step of its own, and takes only what has arrived as it is here.
  */
 
 import { clientsKey, parseClients } from "../clients";
-import { FOLLOW_UPS_KEY } from "../followUps";
-import { LOCAL_PORTFOLIO_KEY, readLocalProperties } from "../localPortfolio";
+import { readLocalProperties } from "../localPortfolio";
 import { DECISIONS_NAME, WATCHED_AREAS_NAME } from "../opportunityDecisions";
 import { SETTINGS_NAME } from "../opportunitySettings";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
-import { SCENARIOS_STORAGE_KEY } from "../scenarioCompare";
+import { SCENARIOS_STORAGE_KEY, clearScenarios } from "../scenarioCompare";
 import { VALUATION_HISTORY_STORAGE_KEY } from "../valuationHistory";
 import type { NewRecord } from "../api/agency";
 import { canonical, type RecordData } from "./merge";
+import { unsureItems, type UnsureItem } from "./ownLists";
 import { LISTS, clientSlotKeys, mapRecordKey, parseObjects, propertySlotKeys, sharedValueOf, slotRecord, type RecordKind } from "./sharedKeys";
 import type { WorkspaceStorage } from "./workspaceStorage";
 
 export interface BrowserRecord extends NewRecord {
   /** The stored value it came from. Null when that holds other people's work, or the sample's, as well. */
   storedIn: string | null;
-}
-
-/** A typed-in property or a task, for the person to say whether it is theirs. */
-export interface UnsureItem {
-  id: string;
-  kind: "property" | "task";
-  label: string;
+  /** The property whose saved scenarios these are. They share one stored value with everybody's, so they are taken out of it by property. */
+  scenariosOf?: string;
 }
 
 export interface BrowserWork {
@@ -50,15 +45,6 @@ export interface BrowserWorkOptions {
   isBrowserShared: boolean;
   /** Which of the unsure items the person says are theirs. */
   chosenIds: ReadonlySet<string>;
-}
-
-const PER_ACCOUNT_PREFIXES: readonly string[] = [...LISTS.filter((list) => list.isPerAccount).map((list) => `${list.name}:`), "evalative.profile.v1:", "evalative.agency.member.v1:"];
-const NOBODY = "guest";
-
-/** Whether the names of the stored values tell of another account than this one. */
-export function hasOtherAccount(storedKeys: readonly string[], accountId: string): boolean {
-  const own = encodeURIComponent(accountId);
-  return storedKeys.some((key) => PER_ACCOUNT_PREFIXES.some((prefix) => key.startsWith(prefix) && ![own, NOBODY].includes(key.slice(prefix.length))));
 }
 
 const readText = (store: WorkspaceStorage, key: string): string | null => {
@@ -85,33 +71,30 @@ function isOwn(name: string, item: RecordData, options: BrowserWorkOptions, prop
   return true;
 }
 
-/** Kept once for the whole browser, with nothing in them to say whose they are. */
-const isUnsigned = (name: string): boolean => name === LOCAL_PORTFOLIO_KEY || name === FOLLOW_UPS_KEY;
-const labelOf = (item: RecordData): string => String(item.name ?? item.text ?? "Without a name");
-
-function listRecords(store: WorkspaceStorage, options: BrowserWorkOptions, propertyIds: ReadonlySet<string>): BrowserWork {
-  const parts = LISTS.map((list): BrowserWork => {
+function listRecords(store: WorkspaceStorage, options: BrowserWorkOptions, propertyIds: ReadonlySet<string>): BrowserRecord[] {
+  return LISTS.flatMap((list): BrowserRecord[] => {
     const key = list.isPerAccount ? `${list.name}:${encodeURIComponent(options.accountId)}` : list.name;
     const all = list.parse(readText(store, key) ?? "[]") as RecordData[];
-    const isAsked = options.isBrowserShared && isUnsigned(list.name);
-    const own = all.filter((item) => (isAsked ? options.chosenIds.has(String(item.id)) : isOwn(list.name, item, options, propertyIds)));
+    const own = all.filter((item) => isOwn(list.name, item, options, propertyIds));
     // A monthly report belongs to the agency from here on, whoever opens the workspace first that month.
     const items = list.name === MONTHLY_REPORTS_KEY ? own.map((item) => ({ ...item, accountId: options.agencyId })) : own;
-    const storedIn = !isAsked && own.length === all.length ? key : null;
-    return {
-      records: items.map((data) => ({ kind: list.kind, key: list.idOf(data), data, storedIn })),
-      unsure: isAsked ? all.map((item) => ({ id: String(item.id), kind: list.kind === "task" ? "task" : "property", label: labelOf(item) })) : [],
-    };
+    const storedIn = own.length === all.length ? key : null;
+    return items.map((data) => ({ kind: list.kind, key: list.idOf(data), data, storedIn }));
   });
-  return { records: parts.flatMap((part) => part.records), unsure: parts.flatMap((part) => part.unsure) };
 }
 
-function scenarioRecords(store: WorkspaceStorage, propertyIds: ReadonlySet<string>): BrowserRecord[] {
+const homeOfPart = (part: string): string => part.slice("property:".length);
+
+/** Those of a property in `keptIds` stay in the browser, as the property itself does. */
+function scenarioRecords(store: WorkspaceStorage, propertyIds: ReadonlySet<string>, keptIds: readonly string[]): BrowserRecord[] {
   const value = sharedValueOf(SCENARIOS_STORAGE_KEY);
   if (value?.shape !== "map") return [];
   return Object.entries(readObject(readText(store, SCENARIOS_STORAGE_KEY)))
-    .filter(([part, saved]) => value.isShared(part) && propertyIds.has(part.slice("property:".length)) && Array.isArray(saved) && saved.length > 0)
-    .map(([part, saved]) => ({ kind: value.kind, key: mapRecordKey(value, part), data: { value: saved }, storedIn: null }));
+    .filter(([part, saved]) => value.isShared(part) && propertyIds.has(homeOfPart(part)) && Array.isArray(saved) && saved.length > 0)
+    .map(([part, saved]) => ({
+      kind: value.kind, key: mapRecordKey(value, part), data: { value: saved }, storedIn: null,
+      ...(keptIds.includes(homeOfPart(part)) ? {} : { scenariosOf: homeOfPart(part) }),
+    }));
 }
 
 function slotRecords(store: WorkspaceStorage, keys: readonly string[], isKept: boolean): BrowserRecord[] {
@@ -123,16 +106,18 @@ function slotRecords(store: WorkspaceStorage, keys: readonly string[], isKept: b
 }
 
 export function readBrowserWork(store: WorkspaceStorage, options: BrowserWorkOptions): BrowserWork {
-  const local = readLocalProperties({ getItem: (key) => readText(store, key), setItem: () => undefined })
-    .map((property) => property.id)
-    .filter((id) => !options.isBrowserShared || options.chosenIds.has(id));
-  const propertyIds = new Set([...local, ...options.lookedUpIds]);
+  const reader = { getItem: (key: string) => readText(store, key) };
+  const unsure = options.isBrowserShared ? unsureItems(reader, options.accountId).asked : [];
+  const chosen = unsure.filter(({ id }) => options.chosenIds.has(id));
+  const local = readLocalProperties(reader, options.accountId).map((property) => property.id);
+  const chosenHomes = chosen.filter(({ kind }) => kind === "property").map(({ id }) => id);
+  const propertyIds = new Set([...local, ...chosenHomes, ...options.lookedUpIds]);
   const clientIds = parseClients(readText(store, clientsKey(options.accountId))).map((client) => client.id);
-  const lists = listRecords(store, options, propertyIds);
+  const listed = chosen.map(({ id, kind, data }): BrowserRecord => ({ kind, key: encodeURIComponent(id), data, storedIn: null }));
   // A property that stays on the browser's list keeps its figures there too.
-  const typedIn = slotRecords(store, local.flatMap(propertySlotKeys), options.isBrowserShared);
-  const slots = slotRecords(store, [...options.lookedUpIds.flatMap(propertySlotKeys), ...clientIds.flatMap(clientSlotKeys)], false);
-  return { records: [...lists.records, ...scenarioRecords(store, propertyIds), ...typedIn, ...slots], unsure: lists.unsure };
+  const typedIn = slotRecords(store, chosenHomes.flatMap(propertySlotKeys), true);
+  const slots = slotRecords(store, [...local.flatMap(propertySlotKeys), ...options.lookedUpIds.flatMap(propertySlotKeys), ...clientIds.flatMap(clientSlotKeys)], false);
+  return { records: [...listRecords(store, options, propertyIds), ...listed, ...scenarioRecords(store, propertyIds, chosenHomes), ...typedIn, ...slots], unsure };
 }
 
 // --------------------------------------------------------------- what arrived
@@ -193,6 +178,10 @@ export function removableKeys(records: readonly BrowserRecord[], arrivals: reado
   return Array.from(new Set(records.flatMap(({ storedIn }) => (storedIn === null || kept.has(storedIn) ? [] : [storedIn]))));
 }
 
+/** The properties of which the saved scenarios have arrived. */
+export const removableScenarios = (records: readonly BrowserRecord[], arrivals: readonly Arrival[]): string[] =>
+  records.flatMap(({ scenariosOf }, index) => (scenariosOf === undefined || arrivals[index] !== "arrived" ? [] : [scenariosOf]));
+
 const COUNTED: readonly { kind: RecordKind; one: string; many: string }[] = [
   { kind: "client", one: "client", many: "clients" },
   { kind: "listing", one: "listing", many: "listings" },
@@ -226,9 +215,11 @@ export function inBatches(records: readonly NewRecord[]): NewRecord[][] {
   }, { batches: [], size: 0 }).batches;
 }
 
-/** Takes the copy out of this browser. What it shares a value with (another account's reports, the sample's scenarios) stays. */
-export function removeBrowserWork(store: WorkspaceStorage, keys: readonly string[]): boolean {
+/** Takes the copy out of this browser. What it shares a value with (another account's reports, other scenarios) stays. */
+export function removeBrowserWork(store: WorkspaceStorage, keys: readonly string[], scenariosOf: readonly string[] = []): boolean {
   try {
+    // First: without the lists, nothing would tell any more whose scenarios these are.
+    if (!scenariosOf.every((propertyId) => clearScenarios(store, propertyId))) return false;
     keys.forEach((key) => store.removeItem(key));
     return true;
   } catch {

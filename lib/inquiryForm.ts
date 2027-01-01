@@ -14,6 +14,8 @@ import { API_BASE_URL } from "./api/config";
 const TIMEOUT_MS = 20_000;
 const NOT_FOUND = 404;
 const TOO_MANY = 429;
+/** The service has no room for more messages, or is not running. Trying again soon would not help. */
+const NO_ROOM = 503;
 const REFUSED = [400, 422];
 const MAX_PAGE_URL_LENGTH = 500;
 
@@ -76,7 +78,7 @@ export async function openForm(formId: string): Promise<OpenResult> {
   }
 }
 
-export type SendResult = "received" | "closed" | "busy" | "refused" | "failed";
+export type SendResult = "received" | "closed" | "busy" | "refused" | "unavailable" | "failed";
 
 interface Sent {
   draft: FormDraft;
@@ -99,6 +101,7 @@ export async function sendForm(formId: string, { draft, website, started, pageUr
     if (response.ok) return ReceivedSchema.safeParse(await response.json()).success ? "received" : "failed";
     if (response.status === NOT_FOUND) return "closed";
     if (response.status === TOO_MANY) return "busy";
+    if (response.status === NO_ROOM) return "unavailable";
     return REFUSED.includes(response.status) ? "refused" : "failed";
   } catch {
     return "failed"; // what was typed stays in the form

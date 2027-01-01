@@ -67,7 +67,7 @@ function Legend({ measure, hasBeyond }: { measure: RecoveryMeasure; hasBeyond: b
   );
 }
 
-function AddProject({ plan, fieldRef }: { plan: RenovationPlanState; fieldRef: RefObject<HTMLInputElement> }) {
+function AddProject({ plan, fieldRef }: { plan: RenovationPlanState; fieldRef: RefObject<HTMLInputElement | null> }) {
   const [label, setLabel] = useState("");
   const canAdd = plan.projects.length < MAX_PLAN_PROJECTS;
   const add = () => {

@@ -10,6 +10,8 @@ import { shortDay } from "./daysText";
 import { MAX_KEPT } from "./keptLimit";
 
 export const FOLLOW_UPS_KEY = "evalative.workspace.followUps.v1";
+/** One list per account. Without an account it is the browser's guest; a list under the plain name is from before (lib/agency/ownLists.ts). */
+export const followUpsKey = (accountId: string | null): string => `${FOLLOW_UPS_KEY}:${encodeURIComponent(accountId ?? "guest")}`;
 export const MAX_FOLLOW_UPS = MAX_KEPT;
 export const MAX_FOLLOW_UP_LENGTH = 140;
 

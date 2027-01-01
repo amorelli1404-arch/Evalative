@@ -23,7 +23,7 @@ import { enteredFigures, readConfirmedFigures } from "../enteredFigures";
 import { parseFollowUps } from "../followUps";
 import { CONTACT_LABELS, LEAD_SOURCES, LEAD_STATUSES, clientOfLead, memberName } from "../leads";
 import { LISTING_DATES, LISTING_DATE_KEYS, PRICE_OPTIONS, PRICE_OPTION_KEYS, parseListings, stageText, type PriceOption } from "../listings";
-import { localRow, readLocalProperties, type LocalProperty } from "../localPortfolio";
+import { localRow, parseLocalProperties, type LocalProperty } from "../localPortfolio";
 import { OFF_STATUSES, parseMarketRecords } from "../marketRecords";
 import type { NetSheetCosts } from "../netSheet";
 import { DECISIONS_NAME, WATCHED_AREAS_NAME, isDecided, onTeam, parseDecisions, parseWatchedAreas, type OpportunityDecision, type TeamMember } from "../opportunityDecisions";
@@ -125,7 +125,7 @@ function peopleOf(source: ExportSource): Pick<Library, "teamName" | "recordCells
 function libraryOf(source: ExportSource, current: readonly DecidedOpportunity[]): Library {
   const { records, homes } = source;
   const clients = parseClients(textOf(records, "client"));
-  const local = readLocalProperties({ getItem: () => textOf(records, "property"), setItem: () => undefined });
+  const local = parseLocalProperties(textOf(records, "property"));
   const clientNames = new Map(clients.map((client) => [client.id, client.name]));
   const propertyNames = new Map([...local.map((property): [string, string] => [property.id, property.name]), ...homes.map((home): [string, string] => [home.id, homeAddress(home)])]);
   return {

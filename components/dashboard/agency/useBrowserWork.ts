@@ -13,10 +13,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import {
-  arrivalOf, hasOtherAccount, inBatches, isMonthly, monthIn, readBrowserWork, receiptOf, removableKeys, removeBrowserWork, withMonth, withOwnHomes,
-  type BrowserRecord, type BrowserWork, type UnsureItem,
+  arrivalOf, inBatches, isMonthly, monthIn, readBrowserWork, receiptOf, removableKeys, removableScenarios, removeBrowserWork, withMonth, withOwnHomes,
+  type BrowserRecord, type BrowserWork,
 } from "../../../lib/agency/browserImport";
-import { describeSyncError, type SharedSession } from "../../../lib/agency/sharedSession";
+import { hasOtherAccount, type UnsureItem } from "../../../lib/agency/ownLists";
+import { describeSyncError, isRefusalForNow, type SharedSession } from "../../../lib/agency/sharedSession";
 import { announceStoredChange } from "../../../lib/agency/workspaceStorage";
 import type { AgencyApi, NewRecord } from "../../../lib/api/agency";
 import { ApiError, describeRequestError } from "../../../lib/api/client";
@@ -30,10 +31,10 @@ const NOTHING: BrowserWork = { records: [], unsure: [] };
 const NONE: ReadonlySet<string> = new Set();
 const CLIENT_ERROR_MIN = 400;
 const SERVER_ERROR_MIN = 500;
-const TOO_MANY = 429;
 const RECEIPTS_PREFIX = "evalative.agency.broughtIn.v1";
 
-const isRefusal = (err: unknown): boolean => err instanceof ApiError && err.status >= CLIENT_ERROR_MIN && err.status < SERVER_ERROR_MIN && err.status !== TOO_MANY && err.status !== 401 && err.status !== 403;
+/** About the records themselves. No room, or too much at once, is true of any part of them: then the import stops and says so. */
+const isRefusal = (err: unknown): boolean => err instanceof ApiError && err.status >= CLIENT_ERROR_MIN && err.status < SERVER_ERROR_MIN && !isRefusalForNow(err) && err.status !== 401 && err.status !== 403;
 
 const WITH_A_COLLEAGUE = "a colleague already works on that.";
 
@@ -118,7 +119,7 @@ export function useBrowserWork(): BrowserWorkState | null {
     if (agencyId === null || accountId === null || properties === undefined) return;
     setReceipts(readReceipts(receiptsKey));
     try {
-      const isBrowserShared = hasOtherAccount(Object.keys(window.localStorage), accountId);
+      const isBrowserShared = hasOtherAccount(window.localStorage, Object.keys(window.localStorage), accountId);
       setWork(readBrowserWork(window.localStorage, { accountId, agencyId, lookedUpIds: properties.map((property) => property.id), isBrowserShared, chosenIds }));
     } catch {
       // Storage is blocked, so nothing was kept here.
@@ -133,6 +134,7 @@ export function useBrowserWork(): BrowserWorkState | null {
   if (session === null || api === null || agencyId === null || properties === undefined) return null;
   const waiting = work.records.filter((_, index) => arrivals[index] === "waiting");
   const removable = removableKeys(work.records, arrivals);
+  const scenariosOf = removableScenarios(work.records, arrivals);
 
   const bringIn = async (): Promise<boolean> => {
     if (isBusy) return false;
@@ -168,7 +170,7 @@ export function useBrowserWork(): BrowserWorkState | null {
     // Not before the server has every change: until then this is the only copy that lasts.
     if (waiting.length > 0 || session.getStatus().unsaved > 0) return false;
     // With what was removed here before: those details would otherwise stay behind, with no page to see them on.
-    const isRemoved = removeBrowserWork(window.localStorage, [...removable, removedKey(accountId)]);
+    const isRemoved = removeBrowserWork(window.localStorage, [...removable, removedKey(accountId)], scenariosOf);
     if (!isRemoved) setProblem("This browser did not allow the copy to be removed. You can clear this site's data in the browser settings.");
     read();
     return isRemoved;
@@ -183,7 +185,7 @@ export function useBrowserWork(): BrowserWorkState | null {
     // One that was brought in is no longer a question.
     unsure: work.unsure.filter(({ id, kind }) => session.dataOf({ kind, key: encodeURIComponent(id) }) === undefined),
     chosenIds, choose,
-    hasCopy: removable.length > 0 && waiting.length === 0,
+    hasCopy: removable.length + scenariosOf.length > 0 && waiting.length === 0,
     isBusy, problem, bringIn, removeCopy,
   };
 }

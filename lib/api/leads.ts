@@ -74,6 +74,10 @@ const LeadListSchema = z.object({
   is_on: z.boolean(),
   /** The server's clock: time left is measured from it, not from the reader's own. */
   now: z.string(),
+  /** Changes when anything the person would be sent for this question does. A service from before this sends neither field. */
+  version: z.string().nullish(),
+  /** Nothing changed since the version that was named, so `leads` is empty and the list on the screen stays. */
+  is_same: z.boolean().nullish(),
 });
 export type LeadList = z.output<typeof LeadListSchema>;
 export type LeadListStatus = "open" | "answered" | "spam" | "all";
@@ -171,6 +175,8 @@ const LeadSettingsSchema = z.object({
   reply_subject: z.string(),
   reply_body: z.string(),
   reply_approved_at: z.string().nullable(),
+  /** The agency is new and not approved at Evalative yet: our standard text goes out instead of its own. */
+  own_reply_waits: z.boolean().optional(),
   /** Whether the service can send email at all. */
   email_available: z.boolean(),
   members: z.array(LeadMemberSchema),
@@ -202,10 +208,35 @@ function settingsRequest(getToken: GetToken, path: string, agencyId: string, ini
 type LeadPlace = Pick<Lead, "id" | "created_at">;
 const NOT_EVERY_LEAD = "Your leads could not all be read, so there is no file. Try again later.";
 
-/** The service sends a limited number at once. For "all", `after` is the last lead of the page before. */
-export function getLeads(getToken: GetToken, agencyId: string, status: LeadListStatus = "open", after: LeadPlace | null = null): Promise<LeadList> {
-  const place = after === null ? "" : `&after_at=${encodeURIComponent(after.created_at)}&after_id=${encodeURIComponent(after.id)}`;
-  return request<LeadList>(getToken, inAgency(`${LEADS_PATH}?status=${status}${place}`, agencyId), LeadListSchema);
+/**
+ * The service sends a limited number at once. For "all", `after` is the last
+ * lead of the page before. `knownVersion` is of an answer to this same
+ * question: the service then sends no leads when nothing has changed.
+ */
+export function getLeads(getToken: GetToken, agencyId: string, status: LeadListStatus = "open", after: LeadPlace | null = null, knownVersion: string | null = null): Promise<LeadList> {
+  const place = after === null ? "" : `&after_at=${one(after.created_at)}&after_id=${one(after.id)}`;
+  const known = knownVersion === null ? "" : `&known_version=${one(knownVersion)}`;
+  return request<LeadList>(getToken, inAgency(`${LEADS_PATH}?status=${status}${place}${known}`, agencyId), LeadListSchema);
+}
+
+/** The leads as the service listed them, and how far its clock is ahead of the reader's. */
+export type TimedLeadList = LeadList & { clockAheadMs: number };
+
+/** Lists from before the person changed something themselves. What comes after one of these is asked for whole. */
+const fromBeforeAChange = new WeakSet<object>();
+export const askWholeAfter = (list: object): void => { fromBeforeAChange.add(list); };
+
+/** How long a lead has waited is counted by the service, in office hours, and is no change of its own. It may be this far behind. */
+const LONGEST_WAIT_BEHIND_MS = 15 * 60_000;
+const isWaitBehind = ({ leads, now, clockAheadMs }: TimedLeadList): boolean =>
+  leads.some((lead) => lead.waiting_seconds !== null) && Date.now() - (Date.parse(now) - clockAheadMs) >= LONGEST_WAIT_BEHIND_MS;
+
+/** `shown` is the list on the screen for this same question. It is answered itself, the same object, when nothing has changed. */
+export async function readTimedLeads(getToken: GetToken, agencyId: string, status: LeadListStatus, shown: TimedLeadList | undefined): Promise<TimedLeadList> {
+  const version = shown === undefined || fromBeforeAChange.has(shown) || isWaitBehind(shown) ? null : shown.version ?? null;
+  const list = await getLeads(getToken, agencyId, status, null, version);
+  if (shown !== undefined && version !== null && list.is_same === true) return shown;
+  return { ...list, clockAheadMs: Date.parse(list.now) - Date.now() };
 }
 
 /**

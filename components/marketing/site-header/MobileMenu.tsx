@@ -16,7 +16,7 @@ import AccountLink from "./AccountLink";
 import { NAV_ITEMS, currentPage, hrefOn, type Follow } from "./navItems";
 
 interface MobileMenuProps {
-  menuRef: RefObject<HTMLElement>;
+  menuRef: RefObject<HTMLElement | null>;
   open: boolean;
   pathname: string | null;
   active: ChapterId | null;
@@ -34,8 +34,7 @@ export default function MobileMenu({ menuRef, open, pathname, active, follow, on
       className="nav-stock menu-sheet"
       data-lenis-prevent=""
       data-leaving={open ? undefined : ""}
-      // React 18 has no `inert` prop; as an attribute it passes through.
-      {...(open ? null : ({ inert: "" } as object))}
+      inert={!open}
     >
       <ul>
         {NAV_ITEMS.map((item) => (

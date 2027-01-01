@@ -30,7 +30,7 @@ function liesOver(button: HTMLElement): boolean {
   );
 }
 
-export function useCorner(ref: RefObject<HTMLElement>, isWanted: boolean): boolean {
+export function useCorner(ref: RefObject<HTMLElement | null>, isWanted: boolean): boolean {
   const [isClear, setIsClear] = useState(false);
 
   useEffect(() => {

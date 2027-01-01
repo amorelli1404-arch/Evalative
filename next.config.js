@@ -1,3 +1,5 @@
+const { browserProtections } = require("./browser-protections");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -7,9 +9,12 @@ const nextConfig = {
     // A resized photo keeps for a day. The default is one minute, after which the server resizes it all over again.
     // After replacing a photo under the same name, delete .next/cache/images on your own computer.
     minimumCacheTTL: 86400,
+    // The qualities the pages ask for. Any other is refused, so nobody can have the server make one photo a hundred ways.
+    qualities: [60, 70, 72, 74],
   },
   async headers() {
     return [
+      ...browserProtections(process.env),
       {
         // A private link: its address is the key, so no search engine lists it, no other site is told it and nothing in between keeps the page.
         source: "/r/:path*",

@@ -38,7 +38,7 @@ const alsoWebp = argv.includes("--webp");
 const allPhotos = argv.includes("--all-photos");
 const concurrency = Number(argv.find((a) => a.startsWith("--concurrency="))?.split("=")[1] ?? 4);
 
-// Next 14 defaults (next.config.js keeps them): deviceSizes and imageSizes.
+// Next 15 defaults (next.config.js keeps them): deviceSizes and imageSizes.
 const DEVICE_SIZES = [640, 750, 828, 1080, 1200, 1920, 2048, 3840];
 
 const decode = (s) => s.replace(/&amp;/g, "&").replace(/&#x2F;/gi, "/").replace(/&quot;/g, '"').replace(/&#39;/g, "'");

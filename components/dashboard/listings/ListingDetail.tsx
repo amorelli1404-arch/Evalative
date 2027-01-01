@@ -124,7 +124,7 @@ function ValuationCard({ listing, onNavigate }: { listing: Listing } & Pick<Pane
 interface ListingDetailProps extends Pick<PanelProps, "onNavigate"> {
   listing: Listing;
   desk: ListingDesk;
-  headingRef: RefObject<HTMLHeadingElement>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   today: string;
   onRemoved: () => void;
 }

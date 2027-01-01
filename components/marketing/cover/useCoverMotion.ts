@@ -27,7 +27,7 @@ const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 const WIDE = "(min-width: 1024px) and (min-aspect-ratio: 11/10)";
 
-export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
+export function useCoverMotion(rootRef: RefObject<HTMLDivElement | null>) {
   // Whether the name travels to the logo or fades follows the window: when that changes, the motion is built again.
   const [turns, setTurns] = useState(0);
   useEffect(() => {

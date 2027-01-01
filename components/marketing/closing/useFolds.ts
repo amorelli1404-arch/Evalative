@@ -35,7 +35,7 @@ function moveFoot(sheet: HTMLElement, fold: HTMLDetailsElement, before: number) 
  * movement round from wherever it is. Where the root is a sheet of glass, its foot
  * moves along. With reduced motion the browser's own way stays.
  */
-export function useFolds(rootRef: RefObject<HTMLElement>) {
+export function useFolds(rootRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;

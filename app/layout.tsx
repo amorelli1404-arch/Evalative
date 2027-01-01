@@ -11,7 +11,7 @@ import "../components/dashboard/paper.css";
 import "../components/dashboard/sheet.css";
 
 // Every typeface is in the repository (public/fonts, latin, SIL OFL), so a
-// build never waits for Google: next/font/google 14 fails whenever Google answers with a font address
+// build never waits for Google: next/font/google fails whenever Google answers with a font address
 // that has no file ending, which happens now and then.
 // Cormorant Garamond: the letters of the logo, for every heading.
 const cormorant = localFont({
@@ -93,7 +93,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: MOTION_GATE_SCRIPT }} />
       </head>
       <body className="font-body">
-        <ClerkProvider appearance={CLERK_APPEARANCE} supportEmail={COMPANY_EMAIL}>
+        {/* No usage figures to Clerk: signing in works without them, and the site sends nothing out that it does not need. */}
+        <ClerkProvider appearance={CLERK_APPEARANCE} supportEmail={COMPANY_EMAIL} telemetry={false}>
           {children}
           <Assistant />
           <PressKeeper />

@@ -20,6 +20,7 @@ import { messageDraft } from "../../../lib/agencyAssistant/drafts";
 import { withOpened } from "../../../lib/agencyAssistant/schedule";
 import type { Answer, AnswerTarget, MessageAbout, TopicKey } from "../../../lib/agencyAssistant/types";
 import type { AgencyMonthProfit } from "../../../lib/agencyMonth";
+import { describeAiRefusal } from "../../../lib/api/assistant";
 import { useAssistantAi } from "../../../lib/api/hooks";
 import { markContacted } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
@@ -143,20 +144,22 @@ function Content({ today, onNavigate }: { today: string } & Pick<PanelProps, "on
     if (text === "" || isReading) return;
     const understood = understand(records, text);
     if (understood.topic !== null) return showTopic(understood.topic.id, understood.about);
+    let refusal: string | null = null;
     if (ai.read !== null) {
       setIsReading(true);
       try {
         const topic = await ai.read(text);
         if (topic !== null) return showTopic(topic, understood.about);
-      } catch {
-        // Said below: the question was not understood either way.
+      } catch (error) {
+        // Said below. Any other error leaves the question as it was: not understood.
+        refusal = describeAiRefusal(error, "question");
       } finally {
         setIsReading(false);
       }
     }
     show(null);
     setNear(understood.near);
-    return setSaid(understood.near.length === 0 ? NOT_UNDERSTOOD : "I'm not sure what you mean. Did you mean one of these?");
+    return setSaid(refusal ?? (understood.near.length === 0 ? NOT_UNDERSTOOD : "I'm not sure what you mean. Did you mean one of these?"));
   };
 
   // The answer is below what was pressed, so it is brought into view and read out.

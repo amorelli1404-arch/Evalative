@@ -330,8 +330,15 @@ describe("describeLoadError", () => {
   });
 
   it("asks the user to sign in again for a 401 or 403", () => {
-    expect(describeLoadError(new ApiError(401, ""))).toContain("Sign in again");
-    expect(describeLoadError(new ApiError(403, ""))).toContain("Sign in again");
+    for (const [status, body] of [[401, ""], [403, ""], [403, "<html>blocked</html>"], [403, '{"detail":""}']] as const) {
+      expect(describeLoadError(new ApiError(status, describeErrorResponse(status, body))), `${status} ${body}`).toBe("Your session could not be confirmed. Sign in again to load this property.");
+    }
+  });
+
+  it("shows the service's own sentence for a 403, and still asks for a sign-in on a 401", () => {
+    const refusal = "Test email addresses cannot be used here. Sign up with your own email address.";
+    expect(describeLoadError(new ApiError(403, describeErrorResponse(403, JSON.stringify({ detail: refusal }))))).toBe(refusal);
+    expect(describeLoadError(new ApiError(401, describeErrorResponse(401, JSON.stringify({ detail: refusal }))))).toContain("Sign in again");
   });
 
   it("never echoes the raw response body", () => {

@@ -16,7 +16,7 @@ import { COUNT_UP_MS, countAt, prefersReducedMotion } from "../../lib/motion";
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** Counts in the element the ref is given to, which React has rendered with the final value. */
-export function useCountUp(value: number, format: (value: number) => string): RefObject<HTMLSpanElement> {
+export function useCountUp(value: number, format: (value: number) => string): RefObject<HTMLSpanElement | null> {
   const elementRef = useRef<HTMLSpanElement>(null);
   const shownRef = useRef(value);
   const formatRef = useRef(format);

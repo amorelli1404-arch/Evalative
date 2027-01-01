@@ -4,7 +4,8 @@
  * What a client opens by a private link (pages/r/[token].tsx): a copy of the
  * approved presentation, from the account service, without signing in. The
  * server gives one answer for a link that expired, was turned off or never
- * was, so this knows no more than that it does not work.
+ * was, so this knows no more than that it does not work. One that was opened
+ * too often is refused for a while, in the server's own words.
  */
 
 import { z } from "zod";
@@ -13,6 +14,7 @@ import type { PresentationDocument } from "./listingPresentation";
 
 const TIMEOUT_MS = 20_000;
 const NOT_FOUND = 404;
+const TOO_MUCH = 429;
 /** What may be linked on the page: another kind of address could run something in it. */
 const WEB_ADDRESS = /^https?:\/\//i;
 const PICTURE = /^data:image\/(png|jpeg|webp);base64,/;
@@ -39,7 +41,13 @@ const SharedSchema = z.object({
   expires_at: z.string(),
 });
 export type SharedPresentation = z.infer<typeof SharedSchema>;
-export type SharedResult = { status: "open"; shared: SharedPresentation } | { status: "gone" } | { status: "failed" };
+export type SharedResult = { status: "open"; shared: SharedPresentation } | { status: "gone" } | { status: "refused"; reason: string } | { status: "failed" };
+const RefusalSchema = z.object({ detail: z.string().min(1) });
+
+async function readRefusal(response: Response): Promise<SharedResult> {
+  const read = RefusalSchema.safeParse(await response.json());
+  return read.success ? { status: "refused", reason: read.data.detail } : { status: "failed" };
+}
 
 export const presentationLinkPath = (shareToken: string): string => `/r/${encodeURIComponent(shareToken)}`;
 
@@ -48,6 +56,7 @@ export async function openPresentationLink(shareToken: string): Promise<SharedRe
   try {
     const response = await fetch(`${API_BASE_URL}/shared-reports/presentation/${encodeURIComponent(shareToken)}`, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (response.status === NOT_FOUND) return { status: "gone" };
+    if (response.status === TOO_MUCH) return await readRefusal(response);
     const read = SharedSchema.safeParse(response.ok ? await response.json() : null);
     return read.success ? { status: "open", shared: read.data } : { status: "failed" };
   } catch {

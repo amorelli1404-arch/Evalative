@@ -66,7 +66,7 @@ export default function AnalysisTabs({
   onSelect: (key: AnalysisTabKey) => void;
   metrics: WorkspaceMetrics;
   /** The element whose leaving the screen brings the figures into the bar (the property header). */
-  watchRef: React.RefObject<HTMLElement>;
+  watchRef: React.RefObject<HTMLElement | null>;
 }) {
   const [isHeaderGone, setIsHeaderGone] = useState(false);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});

@@ -15,7 +15,7 @@ import { useAuth } from "@clerk/nextjs";
 import type { TopicKey } from "../agencyAssistant/types";
 import { getAssistantAi, readQuestion, rewriteMessage, type RewriteStyle } from "./assistant";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import useSWR, { useSWRConfig, type Key, type SWRConfiguration, type SWRResponse } from "swr";
+import useSWR, { unstable_serialize, useSWRConfig, type Key, type SWRConfiguration, type SWRResponse } from "swr";
 import {
   ApiError,
   SYNC_POLL_MAX_MS,
@@ -52,7 +52,7 @@ import {
 import { getProfit, saveProfit, type ProfitChange } from "./profit";
 import type { ProfitRecords } from "../profit/types";
 import { NOT_SWITCHED_ON, useAccountService } from "./accountService";
-import { getLeadSettings, getLeadSummary, getLeads, type LeadList, type LeadListStatus, type LeadSettings, type LeadSummary } from "./leads";
+import { askWholeAfter, getLeadSettings, getLeadSummary, readTimedLeads, type LeadList, type LeadListStatus, type LeadSettings, type LeadSummary, type TimedLeadList } from "./leads";
 import { SampleAnswersContext } from "./sampleAnswers";
 import { getPresentationLinks, type PresentationLink } from "./presentationLinks";
 import { getNotificationSettings, updateNotificationSetting, type NotificationChannel, type NotificationSettings } from "./notificationSettings";
@@ -349,8 +349,7 @@ export function useNotificationSettings() {
 /** How often an open dashboard asks about leads. Asking is also what passes on one that nobody answered in time. */
 const LEADS_REFRESH_MS = 60_000;
 
-/** The leads as the service listed them, and how far its clock is ahead of the reader's. */
-export type TimedLeadList = LeadList & { clockAheadMs: number };
+export type { TimedLeadList } from "./leads";
 
 const leadsRefresh = (latest: LeadList | undefined): number => (latest && !latest.is_on && latest.unanswered_count === 0 ? NOTIFICATIONS_REFRESH_MS : LEADS_REFRESH_MS);
 
@@ -361,18 +360,19 @@ const leadsRefresh = (latest: LeadList | undefined): number => (latest && !lates
  * are read again after a change. A service without leads answers 404 once,
  * and is left alone. The sample's own are there at once, and nothing is asked.
  * Each screen that asks has its own timer: pass false where another one that
- * is always there keeps the list up to date.
+ * is always there keeps the list up to date. What is asked names the version
+ * of the list that this store holds for the same agency and status, so a list
+ * that was cleared, or is another account's, is never named.
  */
 export function useLeads(agencyId: string | null, status: LeadListStatus = "open", isTimed = true) {
   const sample = useContext(SampleAnswersContext);
+  const { cache } = useSWRConfig();
+  const key = agencyId === null || sample !== null ? null : [LEADS_KEY, agencyId, status];
   // A number, not a function: SWR asks a function once and then waits that long, whatever the first answer says.
   const [everyMs, setEveryMs] = useState(LEADS_REFRESH_MS);
   const { data, error, isLoading, mutate } = useAccountRequest<TimedLeadList>(
-    agencyId === null || sample !== null ? null : [LEADS_KEY, agencyId, status],
-    async (getToken) => {
-      const list = await getLeads(getToken, agencyId as string, status);
-      return { ...list, clockAheadMs: Date.parse(list.now) - Date.now() };
-    },
+    key,
+    (getToken) => readTimedLeads(getToken, agencyId as string, status, cache.get(unstable_serialize(key))?.data as TimedLeadList | undefined),
     {
       refreshInterval: status === "open" && isTimed ? everyMs : 0,
       // A timer is running: a service that is down for a while is asked again until it answers.
@@ -403,10 +403,17 @@ export function useAssistantAi(agencyId: string | null): AssistantAi {
   };
 }
 
-/** Reads every list of leads and the response times again, after a change to a lead or to who takes them. */
+/** Reads every list of leads and the response times again, whole, after a change to a lead or to who takes them. */
 export function useRereadLeads(): () => Promise<unknown> {
-  const { mutate } = useSWRConfig();
-  return useCallback(() => mutate((key) => Array.isArray(key) && key[0] === LEADS_KEY), [mutate]);
+  const { cache, mutate } = useSWRConfig();
+  return useCallback(() => {
+    // Every answer in the store: only the lists of leads are ever looked up there.
+    Array.from(cache.keys()).forEach((key) => {
+      const data: unknown = cache.get(key)?.data;
+      if (typeof data === "object" && data !== null) askWholeAfter(data);
+    });
+    return mutate((key) => Array.isArray(key) && key[0] === LEADS_KEY);
+  }, [cache, mutate]);
 }
 
 /** How fast each agent answered. Owners only: pass null for anybody else. */

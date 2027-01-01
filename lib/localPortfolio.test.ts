@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  LOCAL_PORTFOLIO_KEY,
   LOCAL_STATUS,
   MAX_AGENCY_PROPERTIES,
   MAX_LOCAL_PROPERTIES,
@@ -9,6 +8,7 @@ import {
   localRow,
   localTotals,
   matchesSaved,
+  localPortfolioKey,
   readLocalProperties,
   removeLocalProperty,
   saveError,
@@ -125,8 +125,8 @@ describe("storage", () => {
 
   it("round-trips", () => {
     const store = memory();
-    expect(writeLocalProperties(store, list())).toBe(true);
-    expect(readLocalProperties(store)).toEqual(list());
+    expect(writeLocalProperties(store, null, list())).toBe(true);
+    expect(readLocalProperties(store, null)).toEqual(list());
   });
 
   it("drops damaged rows, foreign ids and duplicates, and fills missing figures with defaults", () => {
@@ -138,18 +138,18 @@ describe("storage", () => {
       { id: "local-d", name: "No figures" },
       "junk",
     ]);
-    const read = readLocalProperties(memory({ [LOCAL_PORTFOLIO_KEY]: raw }));
+    const read = readLocalProperties(memory({ [localPortfolioKey(null)]: raw }), null);
     expect(read).toHaveLength(1);
     expect(read[0]).toMatchObject({ id: "local-a", name: "Good", location: "", savedAt: "1970-01-01T00:00:00.000Z" });
     expect(read[0].assumptions).toEqual({ ...DEFAULT_ASSUMPTIONS, homeValue: 300000 });
   });
 
   it("reads nothing from unusable storage", () => {
-    expect(readLocalProperties(memory())).toEqual([]);
-    expect(readLocalProperties(memory({ [LOCAL_PORTFOLIO_KEY]: "{oops" }))).toEqual([]);
-    expect(readLocalProperties(memory({ [LOCAL_PORTFOLIO_KEY]: "{}" }))).toEqual([]);
+    expect(readLocalProperties(memory(), null)).toEqual([]);
+    expect(readLocalProperties(memory({ [localPortfolioKey(null)]: "{oops" }), null)).toEqual([]);
+    expect(readLocalProperties(memory({ [localPortfolioKey(null)]: "{}" }), null)).toEqual([]);
     const blocked = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } };
-    expect(readLocalProperties(blocked)).toEqual([]);
-    expect(writeLocalProperties(blocked, list())).toBe(false);
+    expect(readLocalProperties(blocked, null)).toEqual([]);
+    expect(writeLocalProperties(blocked, null, list())).toBe(false);
   });
 });

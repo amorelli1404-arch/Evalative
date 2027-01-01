@@ -7,7 +7,7 @@ import { useEffect, type RefObject } from "react";
  * the keyboard comes into it; its own CSS plays its entrance once. While motion is off, or without
  * JS, nothing waits for it: the CSS only holds things back under html.motion-ok.
  */
-export function useSeen(ref: RefObject<HTMLElement>, share = 0.35) {
+export function useSeen(ref: RefObject<HTMLElement | null>, share = 0.35) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

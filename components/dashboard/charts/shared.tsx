@@ -30,7 +30,7 @@ import styles from "./charts.module.css";
 const PRINT_WIDTH_PX = 640;
 
 /** The element's current content width in pixels; 0 until it has been measured. */
-export function useElementWidth<T extends HTMLElement>(): [RefObject<T>, number] {
+export function useElementWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
 
@@ -94,7 +94,7 @@ export interface ActiveMark<K> {
  * `keys` may be left empty for charts whose marks are tab stops of their
  * own -- the arrow keys then do nothing and Tab moves between marks.
  */
-export function useActiveMark<K extends string | number>(containerRef: RefObject<HTMLElement>, keys: K[] = []): ActiveMark<K> {
+export function useActiveMark<K extends string | number>(containerRef: RefObject<HTMLElement | null>, keys: K[] = []): ActiveMark<K> {
   const [state, setState] = useState<MarkState<K>>(() => clearedMark<K>());
   // The mark a finger last went down on: its own jitter must not reopen a tooltip it just closed.
   const pressedKey = useRef<K | null>(null);

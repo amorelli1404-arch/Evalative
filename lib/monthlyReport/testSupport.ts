@@ -5,7 +5,7 @@
  */
 
 import type { MarketIntelligence, PropertyMarketData, ValuationReport } from "../api/client";
-import { LOCAL_PORTFOLIO_KEY, localRow, type LocalProperty } from "../localPortfolio";
+import { localPortfolioKey, localRow, type LocalProperty } from "../localPortfolio";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "../premiumTypes";
 import { ownRecords, type PropertyRecord } from "../propertyRecords";
 import type { CaptureInput } from "./capture";
@@ -45,7 +45,7 @@ export function ownHome(id: string, assumptions: Partial<PropertyAssumptions> = 
 
 /** A store holding these homes, and the records the workspace would list for them. */
 export function withOwnHomes(homes: LocalProperty[]): { store: TestStore; records: PropertyRecord[] } {
-  return { store: memoryStore({ [LOCAL_PORTFOLIO_KEY]: JSON.stringify(homes) }), records: ownRecords(homes.map(localRow), null) };
+  return { store: memoryStore({ [localPortfolioKey(null)]: JSON.stringify(homes) }), records: ownRecords(homes.map(localRow), null) };
 }
 
 export function accountRecord(id: string, overrides: Partial<PropertyRecord> = {}): PropertyRecord {
@@ -55,7 +55,7 @@ export function accountRecord(id: string, overrides: Partial<PropertyRecord> = {
   };
 }
 
-export const captureInput = (records: PropertyRecord[], overrides: Partial<CaptureInput> = {}): CaptureInput => ({ accountId: null, records, isAccountComplete: true, connected: null, ...overrides });
+export const captureInput = (records: PropertyRecord[], overrides: Partial<CaptureInput> = {}): CaptureInput => ({ accountId: null, personId: null, records, isAccountComplete: true, connected: null, ...overrides });
 
 export function home(id: string, overrides: Partial<Record<keyof HomeSnapshot, unknown>> = {}): HomeSnapshot {
   const isOwn = id.startsWith("local-");

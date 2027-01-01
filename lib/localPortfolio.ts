@@ -24,6 +24,8 @@ import { calculateAcquisitionCosts, calculateYieldMetrics } from "./workspaceAna
 
 export const LOCAL_ID_PREFIX = "local-";
 export const LOCAL_PORTFOLIO_KEY = "evalative.local.properties.v1";
+/** One list per account. Without an account it is the browser's guest; a list under the plain name is from before (lib/agency/ownLists.ts). */
+export const localPortfolioKey = (accountId: string | null): string => `${LOCAL_PORTFOLIO_KEY}:${encodeURIComponent(accountId ?? "guest")}`;
 /** How many typed-in properties one browser keeps, and how many an agency does. */
 export const MAX_LOCAL_PROPERTIES = 500;
 export const MAX_AGENCY_PROPERTIES = 10_000;
@@ -211,9 +213,9 @@ function parseProperty(raw: unknown, options: AssumptionParseOptions): LocalProp
 }
 
 /** The saved properties. Damaged entries and duplicate ids are dropped; nothing is invented in their place. */
-export function readLocalProperties(store: LocalStore, options: AssumptionParseOptions = {}): LocalProperty[] {
+export function parseLocalProperties(text: string | null, options: AssumptionParseOptions = {}): LocalProperty[] {
   try {
-    const parsed: unknown = JSON.parse(store.getItem(LOCAL_PORTFOLIO_KEY) ?? "null");
+    const parsed: unknown = JSON.parse(text ?? "null");
     if (!Array.isArray(parsed)) return [];
     const seen = new Set<string>();
     return parsed
@@ -229,9 +231,17 @@ export function readLocalProperties(store: LocalStore, options: AssumptionParseO
   }
 }
 
-export function writeLocalProperties(store: LocalStore, list: readonly LocalProperty[]): boolean {
+export function readLocalProperties(store: Pick<LocalStore, "getItem">, accountId: string | null, options: AssumptionParseOptions = {}): LocalProperty[] {
   try {
-    store.setItem(LOCAL_PORTFOLIO_KEY, JSON.stringify(list.slice(0, MAX_KEPT)));
+    return parseLocalProperties(store.getItem(localPortfolioKey(accountId)), options);
+  } catch {
+    return [];
+  }
+}
+
+export function writeLocalProperties(store: LocalStore, accountId: string | null, list: readonly LocalProperty[]): boolean {
+  try {
+    store.setItem(localPortfolioKey(accountId), JSON.stringify(list.slice(0, MAX_KEPT)));
     return true;
   } catch {
     return false;

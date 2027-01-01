@@ -21,6 +21,7 @@ import { useLeadAction } from "./useLeadAction";
 
 const MAX_SUBJECT_LENGTH = 150;
 const MAX_BODY_LENGTH = 2000;
+const OWN_TEXT_WAITS = "Until Evalative has approved your agency, our standard text is sent instead of yours.";
 const NOT_FILLED_IN = "Only {agency} and {agent} are filled in.";
 
 interface ReplyFoldProps {
@@ -95,6 +96,7 @@ export default function ReplyFold({ settings, agencyName, onStatus }: ReplyFoldP
         <TextField label="Subject" value={subject} onChange={setSubject} maxLength={MAX_SUBJECT_LENGTH} error={hasTried ? errors.subject : undefined} isErrorAlert />
         <Area label="Text" hint="{agency} becomes your agency's name, and {agent} the name of whoever has the lead. When the owners have it, it says “our team”." error={hasTried ? errors.body : undefined} value={body} rows={7} maxLength={MAX_BODY_LENGTH} onChange={setBody} />
         {hasPromise(`${subject}\n${body}`) && <Notice tone="warning" role="status" title={PROMISE_WARNING} />}
+        {settings.own_reply_waits && <p style={BODY}>{OWN_TEXT_WAITS}</p>}
         <Preview subject={subject} body={body} agencyName={agencyName} agentName={agentName} />
         <Problem>{problem}</Problem>
         {(isChanged || !isOn) && (

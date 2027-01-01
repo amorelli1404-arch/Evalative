@@ -13,7 +13,7 @@ import { useEffect, type RefObject } from "react";
 
 const CLOSED = "details[data-print-open]:not([open])";
 
-export function useOpenForPrint(ref: RefObject<HTMLElement>): void {
+export function useOpenForPrint(ref: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     let opened: HTMLDetailsElement[] = [];
     const open = () => {

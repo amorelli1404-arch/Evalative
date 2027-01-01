@@ -48,7 +48,7 @@ function Contact({ client }: { client: Client }) {
 }
 
 interface ClientDetailProps extends ClientHomesProps, ClientListingsProps, Omit<PastDealsProps, "onEmptied"> {
-  headingRef: RefObject<HTMLHeadingElement>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   onSave: (details: ClientDetails) => string | null;
   onRemove: (isWithoutCopy: boolean) => Removal;
 }

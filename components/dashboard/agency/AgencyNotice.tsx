@@ -5,8 +5,9 @@
  *
  * One line above the open page about the agency's workspace, and only when
  * there is something to know or do: work that is not saved, a colleague who
- * changed the same thing, a workspace that is almost full, an invitation, or
- * earlier work to bring in. The most pressing one is shown, never two.
+ * changed the same thing, a workspace that is almost full or that the service
+ * would not open just now, older work that may be somebody else's, an
+ * invitation, or earlier work to bring in. The most pressing one is shown, never two.
  */
 
 import Link from "next/link";
@@ -18,7 +19,10 @@ import { COLORS } from "../theme";
 import { TextAction } from "../ui";
 import { useAgencyAccount, useSyncStatus } from "./AgencyAccountProvider";
 import { useBrowserWork } from "./useBrowserWork";
+import { useOwnQuestion, type OwnQuestion } from "./useOwnQuestion";
 import { usePutOff } from "./usePutOff";
+
+export const NOT_CHECKED = "Whether you work in an agency's workspace could not be checked.";
 
 interface AgencyNoticeProps {
   isHome: boolean;
@@ -69,6 +73,29 @@ function RoomNotice({ title, isFull }: RoomWarning) {
   );
 }
 
+/** The service refused to say whether the person works in an agency. Without a word, an agency's records would look as if they were gone. */
+function RefusedNotice() {
+  const { problem, retry } = useAgencyAccount();
+  return (
+    <Notice role="alert" tone="warning" title={NOT_CHECKED} className="no-print mb-4" actions={<SecondaryButton onClick={retry}>Try again</SecondaryButton>}>
+      {problem} What you save now is kept in this browser.
+    </Notice>
+  );
+}
+
+/** On every page until it is answered: what it is about is missing from the lists meanwhile. */
+function OwnQuestionNotice({ question, onOpenSettings, onUsed }: Pick<AgencyNoticeProps, "onOpenSettings" | "onUsed"> & { question: OwnQuestion }) {
+  return (
+    <Notice
+      title="Some properties or tasks in this browser may be yours."
+      className="no-print mb-4"
+      actions={<><SecondaryButton onClick={onOpenSettings}>See which</SecondaryButton><TextAction onClick={() => (question.answer(new Set()) ? onUsed : onOpenSettings)()}>None are mine</TextAction></>}
+    >
+      Another account has used this browser too. Say which are yours, and they are in your workspace again.
+    </Notice>
+  );
+}
+
 function StartNotice({ isHome, onOpenSettings, onUsed }: Omit<AgencyNoticeProps, "isSettings">) {
   const { state } = useAgencyAccount();
   const work = useBrowserWork();
@@ -95,7 +122,12 @@ function StartNotice({ isHome, onOpenSettings, onUsed }: Omit<AgencyNoticeProps,
 export default function AgencyNotice({ isHome, isSettings, onOpenSettings, onUsed }: AgencyNoticeProps) {
   const hasSyncNotice = useHasSyncNotice();
   const warning = useRoomWarning(isHome);
+  const question = useOwnQuestion();
+  const { isRefused } = useAgencyAccount();
   if (hasSyncNotice) return <SyncNotice onUsed={onUsed} />;
   if (warning !== null) return <RoomNotice {...warning} />;
+  // Settings says it in its own place.
+  if (isRefused && !isSettings) return <RefusedNotice />;
+  if (question.asked.length > 0 && !isSettings) return <OwnQuestionNotice question={question} onOpenSettings={onOpenSettings} onUsed={onUsed} />;
   return isSettings ? null : <StartNotice isHome={isHome} onOpenSettings={onOpenSettings} onUsed={onUsed} />;
 }

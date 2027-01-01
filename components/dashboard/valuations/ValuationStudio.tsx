@@ -77,7 +77,7 @@ function Unsaved({ onShow }: { onShow: () => void }) {
 interface ValuationStudioProps extends Pick<PanelProps, "onNavigate"> {
   valuation: Valuation;
   desk: ValuationDesk;
-  headingRef: RefObject<HTMLHeadingElement>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   today: string;
   onRemoved: () => void;
   onClose: () => void;

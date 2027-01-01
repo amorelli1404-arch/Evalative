@@ -8,7 +8,8 @@
  * browser, so somebody who loses access keeps nothing.
  *
  * One request at a time: first what changed elsewhere, then what changed
- * here. A change that could not be sent stays, is sent again, and is counted
+ * here. Reading and saving have a limit each, so changes are also sent when
+ * too much was read. A change that could not be sent stays, is sent again, and is counted
  * in the status until it is saved.
  *
  * When the person can see something else than before, because they became an
@@ -36,12 +37,17 @@ const MAX_BATCH = 200;
 const MAX_BATCH_CHARS = 2_000_000;
 const STATUS_UNAUTHORISED = 401;
 const STATUS_FORBIDDEN = 403;
+const STATUS_TOO_MUCH = 429;
+const REFUSED_FOR_NOW: readonly number[] = [409, STATUS_TOO_MUCH];
 const SERVER_ERROR_MIN = 500;
 /** What the person can see may change once more while it is read. Not this often. */
 const MAX_READS = 3;
 const WITH_A_COLLEAGUE = "Something you changed is with a colleague now, so your last change to it was not saved.";
 /** One short drop is nothing to tell; this many failures in a row is. */
 const FAILURES_UNTIL_BEHIND = 3;
+
+/** The service is there and says why it will not do it now. Its sentence is for the person, and nothing that was asked for is lost or gone. */
+export const isRefusalForNow = (err: unknown): boolean => err instanceof ApiError && REFUSED_FOR_NOW.includes(err.status);
 
 /** Why the agency's workspace did not answer, in words for the person. It names the workspace, and leaves what happens next to whoever shows it. */
 export function describeSyncError(err: unknown): string {
@@ -107,7 +113,7 @@ export interface SyncStatus {
   clash: string | null;
   /** The person no longer works at the agency: everything here is gone. */
   isEnded: boolean;
-  /** Fetching has failed several times in a row, so what colleagues changed is not coming in. */
+  /** Fetching was refused, or has failed several times in a row, so what colleagues changed is not coming in. */
   isBehind?: boolean;
   /** What the person can see has changed: these records are not to be shown any more, and a new session takes over. */
   isOutdated?: boolean;
@@ -290,19 +296,21 @@ export class SharedSession {
   private async syncOnce(): Promise<void> {
     this.stopTimer();
     try {
-      const isCurrent = await this.readNew((page) => this.announce(page.flatMap((record) => this.adopt(record))));
-      if (!isCurrent) {
+      const read = await this.readUnlessTooMuch();
+      if (read === "outdated") {
         this.setStatus({ ...this.status, isOutdated: true });
         return;
       }
       await this.sendChanges();
+      // Told only now: what the person changed is saved, and what colleagues changed is still missing.
+      if (read instanceof ApiError) throw read;
       this.failures = 0;
       this.setStatus({ ...this.status, problem: null, isBehind: false });
     } catch (err) {
       if (err instanceof ApiError && err.status === STATUS_FORBIDDEN) this.end();
       else {
         this.failures += 1;
-        this.setStatus({ ...this.status, problem: describeSyncError(err), isBehind: this.failures >= FAILURES_UNTIL_BEHIND });
+        this.setStatus({ ...this.status, problem: describeSyncError(err), isBehind: isRefusalForNow(err) || this.failures >= FAILURES_UNTIL_BEHIND });
       }
     } finally {
       this.running = null;
@@ -385,7 +393,11 @@ export class SharedSession {
     const records = this.recordsOf(value);
     if (value.shape === "list") return records.length === 0 ? null : JSON.stringify(records.map((entry) => entry.data));
     const personal = Object.entries(readMap(this.options.browser.getItem(storageKey))).filter(([part]) => !value.isShared(part));
-    return JSON.stringify(Object.fromEntries([...personal, ...records.map((entry) => [partOfMapKey(value, entry.key), entry.data?.value])]));
+    const shared = records.flatMap((entry) => {
+      const part = partOfMapKey(value, entry.key);
+      return part === null ? [] : [[part, entry.data?.value]];
+    });
+    return JSON.stringify(Object.fromEntries([...personal, ...shared]));
   }
 
   /** Only what differs from what the screen was shown is a change, and only what it was shown can be removed. */
@@ -435,6 +447,17 @@ export class SharedSession {
       hasMore = page.has_more;
     }
     return true;
+  }
+
+  /** Takes in what is new. Answers the refusal when too much was read: nothing is known to be removed then, and a change made on an older version is answered with the newer one. */
+  private async readUnlessTooMuch(): Promise<"current" | "outdated" | ApiError> {
+    try {
+      const isCurrent = await this.readNew((page) => this.announce(page.flatMap((record) => this.adopt(record))));
+      return isCurrent ? "current" : "outdated";
+    } catch (err) {
+      if (err instanceof ApiError && err.status === STATUS_TOO_MUCH) return err;
+      throw err;
+    }
   }
 
   private async readEverything(): Promise<RecordState[]> {

@@ -88,7 +88,11 @@ export function startLightLayer(root: Document = document): () => void {
       boxes.push([p, r]);
       if (hand.on < 0.5) return;
       const away = Math.hypot(Math.max(r.left - hand.toX, 0, hand.toX - r.right), Math.max(r.top - hand.toY, 0, hand.toY - r.bottom));
-      if (away < nearest.away) [nearest.away, nearest.part] = [away, p];
+      if (away < nearest.away) {
+        // One by one: written as [a, b] = [c, d], the build of Next.js 15 turns this into code no browser can read.
+        nearest.away = away;
+        nearest.part = p;
+      }
     });
 
     for (const [p, r] of boxes) {

@@ -12,7 +12,8 @@
 import { useState } from "react";
 import { MAX_BODY, MAX_SUBJECT, openPlaces, type MessageDraft } from "../../../lib/agencyAssistant/drafts";
 import { BASIS_LABELS } from "../../../lib/agencyAssistant/types";
-import { REWRITE_STYLES, type RewriteStyle } from "../../../lib/api/assistant";
+import { REWRITE_STYLES, describeAiRefusal, type RewriteStyle } from "../../../lib/api/assistant";
+import { describeRequestError } from "../../../lib/api/client";
 import { mailDraft } from "../../../lib/clients";
 import { Card, Notice, SecondaryButton } from "../cards";
 import { TextField } from "../personal/fields";
@@ -63,7 +64,7 @@ export default function MessageCard({ message, isSample, onRewrite, onContacted,
       setDraft((now) => (now.body === before ? { ...now, body } : now));
       say("Rewritten. Read it before you approve it.");
     } catch (error) {
-      say(error instanceof Error ? error.message : "It could not be rewritten. Your text is unchanged.");
+      say(describeAiRefusal(error, "rewrite") ?? describeRequestError(error));
     } finally {
       setIsBusy(false);
     }

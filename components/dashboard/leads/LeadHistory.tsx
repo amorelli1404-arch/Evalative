@@ -12,7 +12,7 @@ import LeadRow from "./LeadRow";
 
 const LISTS = {
   answered: { title: "Answered", detail: "Leads somebody has contacted", empty: "None yet", emptyDetail: "A lead moves here once its first contact is recorded.", failed: "Answered leads could not be loaded." },
-  spam: { title: "Held as spam", detail: "Messages that look automated, and leads somebody marked as spam. They are deleted after 30 days.", empty: "Nothing held", emptyDetail: "Messages that look automated are held here, so you can check them.", failed: "Held messages could not be loaded." },
+  spam: { title: "Held as spam", detail: "Messages that look automated, messages that came when your form got very many at once, and leads somebody marked as spam. They are deleted after 30 days.", empty: "Nothing held", emptyDetail: "Messages that look automated are held here, so you can check them.", failed: "Held messages could not be loaded." },
 } as const;
 
 function answeredText(lead: Lead, myId: string | null): string {

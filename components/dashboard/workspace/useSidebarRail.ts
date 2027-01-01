@@ -54,7 +54,7 @@ function offsetOf(slide: Slide | null): number {
 }
 
 /** Slides the content column to its new place, and the sidebar's edge with it. Pressed again on the way, both turn round from where they are. */
-function useRailSlide(hasSidebar: boolean, isRail: boolean): RefObject<HTMLDivElement> {
+function useRailSlide(hasSidebar: boolean, isRail: boolean): RefObject<HTMLDivElement | null> {
   const columnRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef({ hasSidebar, isRail });
   const slideRef = useRef<Slide | null>(null);
@@ -86,7 +86,7 @@ function useRailSlide(hasSidebar: boolean, isRail: boolean): RefObject<HTMLDivEl
   return columnRef;
 }
 
-export function useSidebarRail(): { hasSidebar: boolean; isRail: boolean; toggleRail: () => void; columnRef: RefObject<HTMLDivElement> } {
+export function useSidebarRail(): { hasSidebar: boolean; isRail: boolean; toggleRail: () => void; columnRef: RefObject<HTMLDivElement | null> } {
   const { prefs, updatePrefs } = useWorkspace();
   const isNarrow = useMediaQuery(NARROW_SCREEN);
   const hasSidebar = useMediaQuery(SIDEBAR_SCREEN);

@@ -162,7 +162,7 @@ const SAMPLE_THROTTLE_MS = 120;
  * that has just been written. Not sampled while the rail is out of sight (with
  * the keyboard in it, it is in sight).
  */
-function useThemeUnderRail(railRef: RefObject<HTMLElement>, active: ChapterId | null, shown: boolean): Under {
+function useThemeUnderRail(railRef: RefObject<HTMLElement | null>, active: ChapterId | null, shown: boolean): Under {
   const [under, setUnder] = useState<Under>({ tone: "light", mixed: false });
   const state = useRef({ shown });
   state.current = { shown };
@@ -209,7 +209,7 @@ function useThemeUnderRail(railRef: RefObject<HTMLElement>, active: ChapterId | 
 }
 
 /** A modal dialog is open (Clerk renders an aria-modal dialog). */
-function useDialogOpen(railRef: RefObject<HTMLElement>): boolean {
+function useDialogOpen(railRef: RefObject<HTMLElement | null>): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const check = () => {

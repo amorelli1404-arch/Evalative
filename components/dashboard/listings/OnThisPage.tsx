@@ -21,7 +21,7 @@ const FEWEST = 4;
 
 const partsOf = (root: HTMLElement): Part[] => Array.from(root.querySelectorAll<HTMLElement>("section.ws-panel > header h3[id]")).map(({ id, textContent }) => ({ id, title: textContent ?? "" }));
 
-export default function OnThisPage({ rootRef }: { rootRef: RefObject<HTMLElement> }) {
+export default function OnThisPage({ rootRef }: { rootRef: RefObject<HTMLElement | null> }) {
   const [parts, setParts] = useState<Part[]>([]);
   useEffect(() => {
     const root = rootRef.current;

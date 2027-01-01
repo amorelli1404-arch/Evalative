@@ -14,24 +14,10 @@ import { SecondaryButton } from "../../cards";
 import { COLORS, TYPE } from "../../theme";
 import { PrimaryButton } from "../../ui";
 import Part from "../Part";
+import ChooseOwn from "./ChooseOwn";
 import ConfirmStep from "./ConfirmStep";
 
 const BODY = { ...TYPE.body, color: COLORS.inkMuted } as const;
-
-/** Properties and tasks carry no name of who wrote them, so the person says which are theirs. */
-function ChooseOwn({ work }: { work: BrowserWorkState }) {
-  return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1" style={{ ...TYPE.body, color: COLORS.ink }}>Another account has used this browser too. Tick the properties and tasks that are yours.</legend>
-      {work.unsure.map(({ id, kind, label }) => (
-        <label key={`${kind}-${id}`} className="flex items-center gap-3 min-h-[44px] min-w-0" style={BODY}>
-          <input type="checkbox" checked={work.chosenIds.has(id)} disabled={work.isBusy} onChange={(event) => work.choose(id, event.target.checked)} className="h-5 w-5 shrink-0" style={{ accentColor: COLORS.accent }} />
-          <span className="min-w-0 break-words"><span style={{ color: COLORS.ink }}>{label}</span> · {kind === "task" ? "Task" : "Property"}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
 
 function RemoveCopy({ work, agencyName, onStatus }: { work: BrowserWorkState; agencyName: string; onStatus: (text: string) => void }) {
   return (
@@ -58,7 +44,7 @@ export default function ImportPart({ work, agencyName, isPrivate, saved, onStatu
   const what = [waiting.length > 0 ? `${describeWork(waiting)} from this browser` : "", homes].filter(Boolean).join(", and ");
   return (
     <Part title="Your earlier work" saved={saved}>
-      {unsure.length > 0 && <ChooseOwn work={work} />}
+      {unsure.length > 0 && <ChooseOwn items={unsure} chosenIds={work.chosenIds} isBusy={isBusy} onChoose={work.choose} />}
       {isWaiting && (
         <>
           <p style={BODY}>You have {what}. Bring them into {agencyName}{isPrivate ? ", where you look after them" : " so your colleagues can work on them too"}. The copy in this browser stays until you remove it. Photos are not moved.</p>

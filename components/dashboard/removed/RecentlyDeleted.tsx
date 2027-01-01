@@ -53,7 +53,7 @@ function useNamingOf(): (record: RemovedRecord) => Naming {
 const atStart = (subject: string): string => subject.replace(/^the /, "The ");
 
 /** Whether the fold around `inside` is open. The browser opens and shuts it by itself. */
-function useIsFoldOpen(inside: RefObject<HTMLElement>, isShown: boolean): boolean {
+function useIsFoldOpen(inside: RefObject<HTMLElement | null>, isShown: boolean): boolean {
   const [isOpen, setIsOpen] = useState(false);
   useEffect(() => {
     const fold = isShown ? inside.current?.closest("details") : null;

@@ -32,7 +32,7 @@ export function useLastChapter(active: ChapterId | null): ChapterId | null {
 }
 
 interface LabelProps {
-  buttonRef: RefObject<HTMLButtonElement>;
+  buttonRef: RefObject<HTMLButtonElement | null>;
   active: ChapterId | null;
   visible: boolean;
   expanded: boolean;
@@ -89,7 +89,7 @@ function StepLink({ word, to, onChoose }: { word: "Previous" | "Next"; to: Chapt
 }
 
 interface ListProps {
-  listRef: RefObject<HTMLElement>;
+  listRef: RefObject<HTMLElement | null>;
   active: ChapterId | null;
   open: boolean;
   onChoose: Choose;
@@ -106,8 +106,7 @@ export function ChapterList({ listRef, active, open, onChoose }: ListProps) {
       className="nav-stock menu-sheet chapter-list"
       data-lenis-prevent=""
       data-leaving={open ? undefined : ""}
-      // React 18 has no `inert` prop; as an attribute it passes through.
-      {...(open ? null : ({ inert: "" } as object))}
+      inert={!open}
     >
       <div className="chapter-steps">
         <StepLink word="Previous" to={CHAPTERS[at - 1]} onChoose={onChoose} />

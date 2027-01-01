@@ -6,7 +6,9 @@ import { FOLLOW_UPS_KEY } from "../followUps";
 import { parseMonthlyReports, removeHomeFromMonthlyReports } from "../monthlyReport/store";
 import { homeSchema } from "../monthlyReport/types";
 import { MONTHLY_REPORTS_KEY, enteredValueLogKey } from "../personalSlots";
-import { arrivalOf, hasOtherAccount, inBatches, readBrowserWork, receiptOf, removableKeys, withOwnHomes } from "./browserImport";
+import { SCENARIOS_STORAGE_KEY } from "../scenarioCompare";
+import { arrivalOf, inBatches, readBrowserWork, receiptOf, removableKeys, removableScenarios, removeBrowserWork, withOwnHomes } from "./browserImport";
+import { hasOtherAccount } from "./ownLists";
 import { sampleAgency } from "../sampleAgency";
 import { parseValuations } from "../valuations";
 import { decisionsKey, listingsKey } from "../agencyRepository";
@@ -324,6 +326,70 @@ describe("the agency's shared records", () => {
     expect(ann.session.peopleOf()).toEqual({ "client~one": "ben" });
   });
 
+  test("a record under a name that cannot be read is left out, and the others are still there", async () => {
+    const server = fakeServer();
+    const ann = await openFor("ann", server.api);
+    ann.session.setItem(SCENARIOS_STORAGE_KEY, JSON.stringify({ "property:home-1": [{ id: "s1" }] }));
+    await ann.session.sync();
+    const [good] = Array.from(server.records.keys());
+    const start = good.slice(good.indexOf("/") + 1, good.indexOf("~"));
+    const [kind] = good.split("/");
+    // One that is no address at all, and one that would stand in for the good one.
+    for (const key of [`${start}~%E0%A4%A`, `${start}~property:home-1`]) {
+      server.records.set(`${kind}/${key}`, { kind: kind as RecordState["kind"], key, version: 90 + server.records.size, created_at: "2027-01-01T00:00:00Z", data: { value: "broken" } });
+    }
+    const ben = await openFor("ben", server.api);
+    expect(JSON.parse(ben.session.getItem(SCENARIOS_STORAGE_KEY) ?? "")).toEqual({ "property:home-1": [{ id: "s1" }] });
+  });
+
+  test("a refusal for now is said in the service's words, and nothing is lost or taken for removed", async () => {
+    const server = fakeServer();
+    const ann = await openFor("ann", server.api);
+    ann.write(added(ann.read(), "Rivera", "one"));
+    await ann.session.sync();
+    for (const [status, unsaved] of [[429, 1], [409, 2]] as const) {
+      const sentence = `Too much at once (${status}). Try again in a minute.`;
+      server.failWith(new ApiError(status, sentence));
+      ann.write(added(ann.read(), `Ortiz ${status}`, `new-${status}`));
+      await ann.session.sync();
+      expect(ann.session.getStatus()).toMatchObject({ unsaved, problem: sentence, isBehind: true, isEnded: false });
+      expect(ann.read()).toHaveLength(unsaved + 1);
+    }
+    server.failWith(null);
+    await ann.session.sync();
+    expect(ann.session.getStatus()).toMatchObject({ unsaved: 0, problem: null, isBehind: false });
+    expect(server.records.size).toBe(3);
+  });
+
+  test("when too much was read, changes are still saved, also over a colleague's, and then the reading problem is told", async () => {
+    const server = fakeServer();
+    const [ann, ben] = [await openFor("ann", server.api), await openFor("ben", server.api)];
+    ann.write(added(ann.read(), "Rivera", "one"));
+    await ann.session.sync();
+    await ben.session.sync();
+    ben.write(ben.read().map((client) => ({ ...client, phone: "555-010-0199" })));
+    await ben.session.sync();
+
+    const sentence = "Your agency has loaded as much as it can in one day. Try again tomorrow.";
+    const reading = vi.spyOn(server.api, "listRecords").mockRejectedValue(new ApiError(429, sentence));
+    const saving = vi.spyOn(server.api, "saveRecords");
+    ann.write(added(ann.read().map((client) => ({ ...client, email: "r@example.com" })), "Ortiz", "two"));
+    await ann.session.sync();
+    expect(ann.session.getStatus()).toMatchObject({ unsaved: 0, problem: sentence, isBehind: true, refused: null, isEnded: false });
+    expect(server.records.get("client/one")?.data).toMatchObject({ email: "r@example.com", phone: "555-010-0199" });
+    expect(ann.read()).toHaveLength(2);
+
+    // Any other failure still comes before sending.
+    saving.mockClear();
+    reading.mockRejectedValue(new ApiError(500, "down"));
+    ann.write(added(ann.read(), "Chen", "three"));
+    await ann.session.sync();
+    expect([saving.mock.calls.length, ann.session.getStatus().unsaved]).toEqual([0, 1]);
+    reading.mockRestore();
+    await ann.session.sync();
+    expect(ann.session.getStatus()).toMatchObject({ unsaved: 0, problem: null, isBehind: false });
+  });
+
   test("only the person's own work is taken from the browser, which keeps its copy", () => {
     const own = JSON.stringify(added([], "Rivera", "one"));
     const other = JSON.stringify(added([], "Somebody else's", "two"));
@@ -331,6 +397,14 @@ describe("the agency's shared records", () => {
     const work = readBrowserWork(browser, { accountId: "ann", agencyId: "a1", lookedUpIds: [], isBrowserShared: false, chosenIds: new Set() });
     expect(work.records.map(({ kind, data }) => [kind, data.name])).toEqual([["client", "Rivera"]]);
     expect(browser.getItem(clientsKey("ann"))).toBe(own);
+
+    // Saved scenarios share one value: only those that arrived are taken out of it.
+    browser.setItem(SCENARIOS_STORAGE_KEY, JSON.stringify({ sample: [{ id: "s0" }], "property:h1": [{ id: "s1" }], "property:h2": [{ id: "s2" }], "property:bens": [{ id: "s3" }] }));
+    const { records } = readBrowserWork(browser, { accountId: "ann", agencyId: "a1", lookedUpIds: ["h1", "h2"], isBrowserShared: false, chosenIds: new Set() });
+    const arrivals = records.map(({ scenariosOf }) => (scenariosOf === "h2" ? "apart" as const : "arrived" as const));
+    expect(removeBrowserWork(browser, removableKeys(records, arrivals), removableScenarios(records, arrivals))).toBe(true);
+    expect(Object.keys(JSON.parse(browser.getItem(SCENARIOS_STORAGE_KEY) ?? ""))).toEqual(["sample", "property:h2", "property:bens"]);
+    expect([browser.getItem(clientsKey("ann")), browser.getItem(clientsKey("ben"))]).toEqual([null, other]);
     expect(inBatches(Array.from({ length: 450 }, () => work.records[0])).map((batch) => batch.length)).toEqual([200, 200, 50]);
   });
 
@@ -339,7 +413,7 @@ describe("the agency's shared records", () => {
     const task = JSON.stringify([{ id: "t1", text: "Call the seller", dueOn: null, propertyId: null, isDone: false }]);
     const notesKey = "evalative.report.notes.v1:home-1";
     const browser = fakeBrowser({ [MONTHLY_REPORTS_KEY]: month("home-1"), [notesKey]: "My notes", [FOLLOW_UPS_KEY]: task, [clientsKey("ben")]: "[]" });
-    const isBrowserShared = hasOtherAccount(Array.from(browser.map.keys()), "ann");
+    const isBrowserShared = hasOtherAccount(browser, Array.from(browser.map.keys()), "ann");
     const work = readBrowserWork(browser, { accountId: "ann", agencyId: "a1", lookedUpIds: ["home-1"], isBrowserShared, chosenIds: new Set() });
     // Another account used this browser, so the task may be theirs: it is asked about, not taken.
     expect(work.unsure.map(({ label }) => label)).toEqual(["Call the seller"]);

@@ -15,6 +15,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useIsShared } from "./agency/AgencyAccountProvider";
 import KeptWhere from "./agency/KeptWhere";
+import WaitingForAccount from "./agency/WaitingForAccount";
+import { useAccountId } from "./agency/useAccountId";
 import { NothingChosen } from "./agency/PeopleFilter";
 import { titled, useIsHomeShown, usePeopleChoice } from "./agency/usePeopleChoice";
 import { useWorkScope } from "./agency/useWorkScope";
@@ -158,6 +160,7 @@ export default function SavedProperties() {
   const { assumptions, applyAssumptions, wasTyped, wasReset, connectedProperty } = useAssumptions();
   const { records, openRecord, adoptOwnRecord } = useWorkspace();
   const portfolio = useLocalPortfolio();
+  const accountId = useAccountId();
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -242,6 +245,7 @@ export default function SavedProperties() {
   const leaders = leadCounts(countedRows).filter((lead) => lead.metrics.length > 0);
   const totals = localTotals(countedRows);
   const isFull = portfolio.properties.length >= portfolio.most;
+  if (accountId === undefined) return <WaitingForAccount what="typed-in properties" />;
 
   return (
     <Card

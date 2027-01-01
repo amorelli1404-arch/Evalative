@@ -26,4 +26,6 @@ test("a link that is gone is told apart from one that could not be loaded", asyn
   expect(await openPresentationLink("token")).toEqual({ status: "gone" });
   answering(200, { document: { address: "x" } });
   expect(await openPresentationLink("token")).toEqual({ status: "failed" });
+  answering(429, { detail: "This link was opened too often today. Try again tomorrow." });
+  expect(await openPresentationLink("token")).toEqual({ status: "refused", reason: "This link was opened too often today. Try again tomorrow." });
 });

@@ -162,7 +162,7 @@ export function useMotionPattern(
       });
       return () => mm.revert();
     },
-    { scope: scope as RefObject<Element>, dependencies: [...dependencies], revertOnUpdate: true },
+    { scope, dependencies: [...dependencies], revertOnUpdate: true },
   );
 }
 

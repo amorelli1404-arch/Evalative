@@ -9,7 +9,7 @@ import { measureScenes } from "../page/pricing/accordion";
  *
  * `after`: how long the part itself still moves, in ms.
  */
-export function useMeasuredAgain(ref: RefObject<HTMLElement>, after = 0) {
+export function useMeasuredAgain(ref: RefObject<HTMLElement | null>, after = 0) {
   useEffect(() => {
     const part = ref.current;
     if (!part || !("ResizeObserver" in window)) return;

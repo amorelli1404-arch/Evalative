@@ -37,7 +37,8 @@ function Photo({ photo, first = false }: { photo: PhotoKey; first?: boolean }) {
   const ratio = data.width / data.height;
   // object-fit: cover draws the photo wider than a window narrower than the photo itself.
   const sizes = `(min-aspect-ratio: ${Math.round(ratio * 100)}/100) 100vw, ${Math.ceil(ratio * 75)}vw`;
-  const common = { alt: "", fill: true, quality: 60, priority: first } as const;
+  // Next.js 15 no longer fetches a `priority` photo first by itself (e2e/images.spec.ts).
+  const common = { alt: "", fill: true, quality: 60, priority: first, fetchPriority: first ? "high" : undefined } as const;
   const { props } = getImageProps({ ...common, src: data.src, sizes });
   const upright = getImageProps({ ...common, src: data.mobile.src, sizes: "100vw" }).props;
   const portrait = upright.srcSet ?? upright.src; // no srcSet when image optimisation is off

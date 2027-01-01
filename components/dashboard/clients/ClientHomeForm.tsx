@@ -16,6 +16,7 @@ import { EMPTY_FIGURES_DRAFT, EMPTY_HOME_DRAFT, checkFiguresDraft, checkHomeDraf
 import { DEFAULT_ASSUMPTIONS } from "../../../lib/premiumTypes";
 import { PROPERTY_TYPE_OPTIONS, clearPropertyFacts, writePropertyFacts } from "../../../lib/propertyFacts";
 import { removePropertySlots } from "../../../lib/propertySlots";
+import { useAccountId } from "../agency/useAccountId";
 import LoanFields from "../addhome/LoanFields";
 import { SelectField, TextField } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
@@ -29,9 +30,9 @@ const NOT_KEPT = "This browser refused to keep the property, so it was not added
 const TYPE_OPTIONS = PROPERTY_TYPE_OPTIONS.map((value) => ({ value, label: value }));
 
 /** The portfolio lists a property for this visit even when the browser refused it. A client's property has to last. */
-function isStored(propertyId: string): boolean {
+function isStored(ownerId: string | null, propertyId: string): boolean {
   try {
-    return readLocalProperties(workspaceStorage).some((property) => property.id === propertyId);
+    return readLocalProperties(workspaceStorage, ownerId).some((property) => property.id === propertyId);
   } catch {
     return false;
   }
@@ -43,6 +44,7 @@ type OnAdded = (propertyId: string, name: string) => string | null;
 /** Keeps what was typed: the property, its figures and its details, or none of it. Returns what went wrong, or null. A lead's property is added with it too. */
 export function useAddTyped(onAdded: OnAdded) {
   const portfolio = useLocalPortfolio();
+  const accountId = useAccountId() ?? null;
   return (home: HomeDraft, draft: FiguresDraft): string | null => {
     const year = new Date().getFullYear();
     const { facts, livingAreaSqft } = checkHomeDraft(home, year);
@@ -50,7 +52,7 @@ export function useAddTyped(onAdded: OnAdded) {
     const added = portfolio.add(home.name, home.location, withLivingArea({ ...DEFAULT_ASSUMPTIONS, ...figures }, livingAreaSqft));
     if ("error" in added) return added.error;
     const isKept =
-      isStored(added.id) &&
+      isStored(accountId, added.id) &&
       confirmFigures(factStore, added.id, { ...confirmed, livingAreaSqft: livingAreaSqft === DEFAULT_ASSUMPTIONS.livingAreaSqft }) &&
       writePropertyFacts(factStore, added.id, facts, year);
     const wrong = isKept ? onAdded(added.id, home.name.trim()) : NOT_KEPT;

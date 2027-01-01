@@ -31,7 +31,7 @@ const PLAN_OFFER = {
   },
 };
 
-// Structured data so search engines can describe the product.
+// Structured data so search engines can describe the product. A "<" is written as its code, so no text in it can end the script early.
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -44,10 +44,12 @@ const STRUCTURED_DATA = {
   description: SITE_STRUCTURED_DESCRIPTION,
 };
 
+const STRUCTURED_DATA_TEXT = JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c");
+
 export default function HomePage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: STRUCTURED_DATA_TEXT }} />
       <HomePageContent />
     </>
   );

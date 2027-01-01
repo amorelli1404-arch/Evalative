@@ -23,9 +23,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# local env files
-.env
-.env*.local
+# env files with values; only the examples, which hold names, are kept
+.env*
+!.env*.example
 
 # vercel
 .vercel

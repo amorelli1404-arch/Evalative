@@ -30,8 +30,9 @@ interface KeptHome {
   figures?: Partial<PropertyAssumptions>;
 }
 
-/** Homes saved in this browser, the first of them open. */
+/** Homes saved in this browser, the first of them open. They are read once sign-in has said whose they are: nobody's here. */
 async function keepHomes(page: Page, homes: readonly KeptHome[]) {
+  await logInAs(page.context(), { name: null });
   const saved = homes.map(({ id, name, figures }) => ({ id, name, location: "", savedAt: "2026-12-01T12:00:00.000Z", assumptions: { ...DEFAULT_ASSUMPTIONS, ...figures } }));
   const entries: [string, string][] = [
     [LOCAL_PORTFOLIO_KEY, JSON.stringify(saved)],

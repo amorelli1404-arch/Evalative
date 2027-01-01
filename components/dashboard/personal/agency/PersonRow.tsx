@@ -2,12 +2,14 @@
 
 import { useRef, useState } from "react";
 import type { AgencyPerson, AgencyState } from "../../../../lib/api/agency";
+import { SecondaryButton } from "../../cards";
 import { TextAction } from "../../ui";
 import LeaveStep from "./LeaveStep";
 import PersonTeam from "./PersonTeam";
 import RoleStep from "./RoleStep";
 import { BODY, NAME, PROBLEM, ROW } from "./rows";
 import { useAgencyAction } from "./useAgencyAction";
+import { useUnsavedStop } from "./useUnsavedStop";
 
 interface PersonRowProps {
   person: AgencyPerson;
@@ -30,9 +32,10 @@ function describe(person: AgencyPerson, state: AgencyState): string {
 
 /** One person of the agency, with what an owner can change about them and what everybody can about themselves. */
 export default function PersonRow({ person, state, agencyName, onStatus, onGone }: PersonRowProps) {
-  const { act, isBusy, problem } = useAgencyAction();
+  const { act, isBusy, problem, setProblem } = useAgencyAction();
   const [isChoosingTeam, setIsChoosingTeam] = useState(false);
   const row = useRef<HTMLLIElement>(null);
+  const { held, stopIfUnsaved } = useUnsavedStop(row);
   const name = person.name ?? person.email;
   const { team, teams, is_private: isPrivate } = state;
   const isOwner = state.role === "owner";
@@ -48,6 +51,10 @@ export default function PersonRow({ person, state, agencyName, onStatus, onGone 
   const changeRole = async () => {
     const role = person.role === "owner" ? "agent" : "owner";
     if (await act((api) => api.setRole(person.id, role))) say(`${person.is_you ? "You are" : `${name} is`} now an ${role}.`);
+  };
+  const leave = async () => {
+    setProblem(null);
+    if (!await stopIfUnsaved()) await go();
   };
   const go = async (heir?: AgencyPerson) => {
     if (!await act((api) => api.removePerson(person.id, heir?.id))) return;
@@ -69,11 +76,16 @@ export default function PersonRow({ person, state, agencyName, onStatus, onGone 
           {canChooseTeam && <TextAction onClick={() => setIsChoosingTeam(true)}>{person.team_id ? "Change team" : "Choose a team"}<span className="sr-only"> of {name}</span></TextAction>}
           {/* A new step after the change, so the question closes. */}
           {canGo && isOwner && <RoleStep key={person.role} person={person} isPrivate={isPrivate} isBusy={isBusy} onConfirm={() => void changeRole()} />}
-          {canGo && <LeaveStep person={person} team={team} teams={teams} agencyName={agencyName} isPrivate={isPrivate} isBusy={isBusy} onConfirm={(heir) => void go(heir)} />}
+          {canGo && <LeaveStep person={person} team={team} teams={teams} agencyName={agencyName} isPrivate={isPrivate} isBusy={isBusy} onConfirm={(heir) => void (person.is_you ? leave() : go(heir))} />}
         </div>
       )}
       {isChoosingTeam && <PersonTeam person={person} teams={teams} onCancel={closeTeam} onSaved={(text) => { closeTeam(); say(text); }} />}
-      {problem && <p role="alert" className="basis-full" style={PROBLEM}>{problem}</p>}
+      {(problem ?? held) && (
+        <div data-held="" className="basis-full flex flex-wrap items-center gap-x-4 gap-y-3">
+          <p role="alert" className="min-w-0 break-words" style={PROBLEM}>{problem ?? held}</p>
+          {held !== null && <SecondaryButton size="md" isBusy={isBusy} onClick={() => void go()}>Leave without saving</SecondaryButton>}
+        </div>
+      )}
     </li>
   );
 }

@@ -16,7 +16,7 @@
 import { useUser } from "@clerk/nextjs";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useSWRConfig } from "swr";
-import { SharedSession, type SyncStatus } from "../../../lib/agency/sharedSession";
+import { SharedSession, isRefusalForNow, type SyncStatus } from "../../../lib/agency/sharedSession";
 import { announceStoredChange, setSharedRecords, sharedRecords } from "../../../lib/agency/workspaceStorage";
 import { useAccountService } from "../../../lib/api/accountService";
 import { agencyApi, type AgencyApi, type AgencyState } from "../../../lib/api/agency";
@@ -26,6 +26,7 @@ import { BRANDING_FIELDS, BRANDING_STORAGE_KEY } from "../../../lib/reportPerson
 import { SecondaryButton } from "../cards";
 import { PaperAgencyContext } from "../PaperBrand";
 import { ErrorState, LoadingState } from "../states";
+import SettleOwnLists from "./SettleOwnLists";
 
 /** How long somebody not known to work in an agency waits for the answer before their own workspace opens. */
 const MAX_WAIT_MS = 6_000;
@@ -41,13 +42,15 @@ export interface AgencyAccount {
   api: AgencyApi | null;
   /** Why the service could not say whether the person works in an agency. */
   problem: string | null;
+  /** It answered, and refused: too much was asked of it, or something has to be put right first. */
+  isRefused: boolean;
   /** Makes a change and shows its outcome. Answers what went wrong, or null. */
   run: (action: (api: AgencyApi) => Promise<AgencyState>) => Promise<string | null>;
   /** Asks again, after the first answer did not come. */
   retry: () => void;
 }
 
-const OWN_BROWSER: AgencyAccount = { state: null, session: null, api: null, problem: null, run: () => Promise.resolve("This is not available here."), retry: () => undefined };
+const OWN_BROWSER: AgencyAccount = { state: null, session: null, api: null, problem: null, isRefused: false, run: () => Promise.resolve("This is not available here."), retry: () => undefined };
 const AgencyAccountContext = createContext<AgencyAccount>(OWN_BROWSER);
 
 export const useAgencyAccount = (): AgencyAccount => useContext(AgencyAccountContext);
@@ -89,7 +92,7 @@ type View =
   /** `waiting` could not be replaced yet by a session of what the person can see now, and may hold changes nobody else has. */
   | { phase: "checking"; waiting?: SharedSession | null }
   | { phase: "failed"; message: string; waiting: SharedSession | null }
-  | { phase: "open"; state: AgencyState | null; session: SharedSession | null; problem: string | null };
+  | { phase: "open"; state: AgencyState | null; session: SharedSession | null; problem: string | null; isRefused?: boolean };
 
 const OWN: Extract<View, { phase: "open" }> = { phase: "open", state: null, session: null, problem: null };
 
@@ -162,7 +165,7 @@ function useAgencyView(accountId: string | null, api: AgencyApi | null) {
       if (turn.current !== mine || (waiting !== null && !waiting.getStatus().isOutdated)) return;
       const message = describeRequestError(err);
       if (waiting !== null || wasMember(accountId)) setView({ phase: "failed", message, waiting });
-      else setView({ ...OWN, problem: err instanceof ApiError && err.status === NOT_FOUND ? null : message });
+      else setView({ ...OWN, problem: err instanceof ApiError && err.status === NOT_FOUND ? null : message, isRefused: isRefusalForNow(err) });
     }
   }, [accountId, api, show]);
 
@@ -313,10 +316,10 @@ export default function AgencyAccountProvider({ children }: { children: ReactNod
 
   const isSignInLate = useIsLate(isOn && !isLoaded);
 
-  const value = useMemo<AgencyAccount>(() => (view.phase === "open" ? { state: view.state, session: view.session, problem: view.problem, api, run, retry } : OWN_BROWSER), [view, api, run, retry]);
+  const value = useMemo<AgencyAccount>(() => (view.phase === "open" ? { state: view.state, session: view.session, problem: view.problem, isRefused: view.isRefused === true, api, run, retry } : OWN_BROWSER), [view, api, run, retry]);
 
   // Sign-in that never answers (an ad blocker does this) must not hold the page: the pages inside say what is wrong.
-  if (!isOn || (isLoaded && accountId === null) || isSignInLate) return <><OwnBrowserOnly />{children}</>;
+  if (!isOn || (isLoaded && accountId === null) || isSignInLate) return <><OwnBrowserOnly /><SettleOwnLists />{children}</>;
   if (view.phase === "failed") {
     return (
       <FullPage>
@@ -331,6 +334,7 @@ export default function AgencyAccountProvider({ children }: { children: ReactNod
   if (isEnded) return <AccessEnded agencyName={view.state?.agency?.agency_name ?? null} />;
   return (
     <AgencyAccountContext.Provider value={value}>
+      <SettleOwnLists />
       {/* Another agency, or none, is another workspace: nothing on screen is carried over. */}
       <PaperAgencyContext.Provider value={view.state?.agency ?? null}>
         <Workspace key={view.session === null ? "own" : view.state?.agency?.id}>{children}</Workspace>

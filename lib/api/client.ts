@@ -36,6 +36,8 @@ export type GetToken = () => Promise<string | null>;
 /** Thrown when NEXT_PUBLIC_API_BASE_URL is not set. Worded for the user, who may see it. */
 export const API_NOT_CONFIGURED_MESSAGE = "Live property data is not switched on yet.";
 const NO_SESSION_MESSAGE = "Your session has ended. Sign in again.";
+/** For a 401 or 403 that came without a sentence of its own. */
+const SESSION_UNCONFIRMED_MESSAGE = "Your session could not be confirmed. Sign in again.";
 const ACCOUNT_IS_FULL_MESSAGE = "Your account already has all the properties it can look up. Remove one to add another, or save a property with its own figures.";
 const UNEXPECTED_RESPONSE_MESSAGE = "The property service sent an answer this page could not read.";
 
@@ -85,7 +87,7 @@ export function describeErrorResponse(status: number, body: string): string {
   } catch {
     // Not JSON: described by its status below.
   }
-  if (status === STATUS_UNAUTHORISED || status === STATUS_FORBIDDEN) return "Your session could not be confirmed. Sign in again.";
+  if (status === STATUS_UNAUTHORISED || status === STATUS_FORBIDDEN) return SESSION_UNCONFIRMED_MESSAGE;
   if (status === STATUS_NOT_FOUND) return "That could not be found. It may have been removed.";
   if (status === STATUS_UNPROCESSABLE) return "Some of those details were not accepted. Check them and try again.";
   return "That request was not accepted.";
@@ -134,6 +136,8 @@ export function shouldRetryRequest(err: unknown): boolean {
 export function describeLoadError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === STATUS_NOT_FOUND) return "This property could not be found. It may have been removed.";
+    // A 403 with a sentence of its own says why this person is refused, and signing in again would not change it.
+    if (err.status === STATUS_FORBIDDEN && err.message && err.message !== SESSION_UNCONFIRMED_MESSAGE) return err.message;
     if (err.status === STATUS_UNAUTHORISED || err.status === STATUS_FORBIDDEN) return "Your session could not be confirmed. Sign in again to load this property.";
     return "The property service returned an error, so this property could not be loaded.";
   }

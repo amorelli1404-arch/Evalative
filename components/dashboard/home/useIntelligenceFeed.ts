@@ -18,6 +18,7 @@ import { isLocalId, readLocalProperties } from "../../../lib/localPortfolio";
 import { readOwnDraft } from "../../../lib/ownDraft";
 import { DEFAULT_ASSUMPTIONS } from "../../../lib/premiumTypes";
 import { ASSUMPTION_FIELDS, useAssumptions } from "../AssumptionsContext";
+import { useAccountId } from "../agency/useAccountId";
 import { browserStore } from "../usePersistedAssumptions";
 import { useMarketIntelligenceSource, useValuationReportSource } from "../usePropertyData";
 import { useOpenProperty } from "../workspace/useOpenProperty";
@@ -27,8 +28,8 @@ const PARSE_OPTIONS = { limits: ASSUMPTION_FIELDS };
 const NO_WORK: FeedWork = { scenarios: [], renovationPlans: [], reports: [] };
 
 /** The selling costs each property would show if it were opened. The typed-in ones are read once for all of them. */
-function storedSellingCosts(): (propertyId: string) => number {
-  const ownById = new Map(readLocalProperties(browserStore, PARSE_OPTIONS).map((property) => [property.id, property]));
+function storedSellingCosts(ownerId: string | null): (propertyId: string) => number {
+  const ownById = new Map(readLocalProperties(browserStore, ownerId, PARSE_OPTIONS).map((property) => [property.id, property]));
   return (propertyId) => {
     if (!isLocalId(propertyId)) return assumptionsForProperty(browserStore, propertyId, PARSE_OPTIONS).sellingCostPercent;
     const own = ownById.get(propertyId);
@@ -60,6 +61,7 @@ export interface IntelligenceFeed {
 /** `notifications` must keep its identity between renders. */
 export function useIntelligenceFeed(notifications: readonly Notification[]): IntelligenceFeed {
   const { records } = useWorkspace();
+  const accountId = useAccountId() ?? null;
   const { sellingCostPercent } = useAssumptions().assumptions;
   const open = useOpenHome();
   const [work, setWork] = useState<FeedWork | null>(null);
@@ -67,14 +69,14 @@ export function useIntelligenceFeed(notifications: readonly Notification[]): Int
   useEffect(() => {
     const activeId = records.find((record) => record.isActive)?.id;
     const read = () => {
-      const storedPercentOf = storedSellingCosts();
+      const storedPercentOf = storedSellingCosts(accountId);
       setWork(readFeedWork(browserStore, records, (id) => (id === activeId ? sellingCostPercent : storedPercentOf(id))));
     };
     read();
     // Fires when another tab saves something.
     window.addEventListener("storage", read);
     return () => window.removeEventListener("storage", read);
-  }, [records, sellingCostPercent]);
+  }, [records, accountId, sellingCostPercent]);
 
   const items = useMemo(() => buildIntelligenceFeed({ records, notifications, open, ...(work ?? NO_WORK) }), [records, notifications, open, work]);
   return { items, isReady: work !== null };

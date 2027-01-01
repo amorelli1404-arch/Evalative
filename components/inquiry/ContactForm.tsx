@@ -24,6 +24,7 @@ const PROBLEM: Record<Exclude<SendResult, "received">, string> = {
   closed: "This form was just closed, so your message was not sent. Please contact the agency another way.",
   busy: "Too many messages were sent from here. What you typed is still here. Please try again later.",
   refused: "Some of these details were not accepted. Check your email and phone number, then send it again.",
+  unavailable: "This form cannot take messages right now. What you typed is still here. Please call or email the agency instead.",
   failed: "Your message did not go through. What you typed is still here. Please try again.",
 };
 

@@ -21,7 +21,8 @@ export function useMonthlyInput(): CaptureInput | null {
   const { isLoaded, user } = useUser();
   const agencyId = useAgencyAccount().state?.agency?.id;
   // In an agency the reports are the agency's, whoever opens the workspace first that month.
-  const accountId = agencyId ?? user?.id ?? null;
+  const personId = user?.id ?? null;
+  const accountId = agencyId ?? personId;
   const { records, portfolio, isLoading, isAccountUnavailable } = useWorkspace();
   const { propertyId, property, marketData } = useConnectedProperty();
   const isSynced = propertyId !== null && property?.data_sync_status === "synced";
@@ -34,10 +35,11 @@ export function useMonthlyInput(): CaptureInput | null {
     const needsPortfolio = records.some((record) => record.status === "synced");
     return {
       accountId,
+      personId,
       records,
       isAccountComplete: !isAccountUnavailable && (portfolio !== null || !needsPortfolio),
       connected: isSynced && propertyId !== null ? { propertyId, marketData, report: valuationReport, intelligence: marketIntelligence } : null,
       limits: ASSUMPTION_FIELDS,
     };
-  }, [isLoaded, isLoading, accountId, records, portfolio, isAccountUnavailable, isSynced, propertyId, marketData, valuationReport, marketIntelligence]);
+  }, [isLoaded, isLoading, accountId, personId, records, portfolio, isAccountUnavailable, isSynced, propertyId, marketData, valuationReport, marketIntelligence]);
 }

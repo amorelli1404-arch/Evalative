@@ -43,7 +43,7 @@ function fits(scene: HTMLElement): boolean {
   return intro.offsetHeight + list + 12 <= stage.clientHeight && sheet <= stage.clientHeight - 32;
 }
 
-export function usePinned(scene: RefObject<HTMLElement>): boolean {
+export function usePinned(scene: RefObject<HTMLElement | null>): boolean {
   const motion = useMotionOK();
   const [room, setRoom] = useState(false);
   const [tight, setTight] = useState(false);
@@ -91,7 +91,7 @@ export function usePinned(scene: RefObject<HTMLElement>): boolean {
   return motion && room && !tight;
 }
 
-export function useSceneStep(track: RefObject<HTMLElement>, scene: RefObject<HTMLElement>, pinned: boolean) {
+export function useSceneStep(track: RefObject<HTMLElement | null>, scene: RefObject<HTMLElement | null>, pinned: boolean) {
   const [at, setAt] = useState(0);
   const gold = useRef<HTMLSpanElement>(null);
 
@@ -135,7 +135,7 @@ export function useSceneStep(track: RefObject<HTMLElement>, scene: RefObject<HTM
 }
 
 /** Only the current step shows its text: the steps below a closed text move up over it. */
-export function useFold(scene: RefObject<HTMLElement>, at: number, pinned: boolean) {
+export function useFold(scene: RefObject<HTMLElement | null>, at: number, pinned: boolean) {
   const [texts, setTexts] = useState<number[]>([]);
 
   useEffect(() => {

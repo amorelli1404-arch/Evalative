@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { LOCAL_PORTFOLIO_KEY } from "../lib/localPortfolio";
+import { localPortfolioKey } from "../lib/localPortfolio";
 import { logInAs } from "./account";
 import { expect, isMobileProject, test } from "./fixtures";
 
@@ -155,7 +155,7 @@ test("a property the browser will not keep is refused, not reported as added", a
       if (name === key) throw new DOMException("full", "QuotaExceededError");
       write.call(this, name, value);
     };
-  }, LOCAL_PORTFOLIO_KEY);
+  }, localPortfolioKey(null));
   await button(page, "Add a property").click();
   await expect(content(page).getByLabel("Street address or name")).toBeFocused();
   await content(page).getByLabel("Street address or name").fill(HOME);

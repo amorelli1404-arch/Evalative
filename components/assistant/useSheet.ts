@@ -10,7 +10,7 @@ import { useEffect, useState, type RefObject } from "react";
 
 const PHONE = "(max-width: 639px)";
 
-export function useSheet(ref: RefObject<HTMLElement>): boolean {
+export function useSheet(ref: RefObject<HTMLElement | null>): boolean {
   const [isPhone, setIsPhone] = useState(() => window.matchMedia(PHONE).matches);
 
   useEffect(() => {

@@ -22,7 +22,9 @@ import { buildPropertyRecords, ownRecords, recordPortfolioValues, type PropertyR
 import { readValuationHistory, writeValuationHistory, type ValuationHistory } from "../../../lib/valuationHistory";
 import { DEFAULT_PREFS, WORKSPACE_PREFS_KEY, overStored, parsePrefs, type WorkspacePrefs } from "../../../lib/workspacePrefs";
 import { withAgentWhereShared } from "../../../lib/agency/workScope";
+import { findStoredHome } from "../../../lib/agency/ownLists";
 import { withClientNames } from "../../../lib/clients";
+import type { PropertyAssumptions } from "../../../lib/premiumTypes";
 import type { PortfolioSummary } from "../../../lib/api/client";
 import { ASSUMPTION_FIELDS, useAssumptions } from "../AssumptionsContext";
 import { useAgency } from "../agency/AgencyProvider";
@@ -139,6 +141,20 @@ function readSeenMark(): string | null {
     return browserStore.getItem(SEEN_SAVED_KEY);
   } catch {
     return null;
+  }
+}
+
+/**
+ * The property belongs to another account in this browser. What they changed
+ * in it and did not save is set aside for when they open it again.
+ */
+function setAsideForOwner(id: string, assumptions: PropertyAssumptions): void {
+  try {
+    const home = findStoredHome(window.localStorage, Object.keys(window.localStorage), id);
+    const mark = readSeenMark();
+    if (home !== null && (mark === null || mark === seenMark(home.id, home.savedAt))) writeOwnDraft(ownDraftStore, home, assumptions);
+  } catch {
+    // Storage is blocked: nothing of theirs was kept either.
   }
 }
 
@@ -278,11 +294,12 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
       return;
     }
     // The list is read after mount: only the stored one can say that the home is gone.
-    const isRemoved = own.isKept && !readLocalProperties(browserStore, DRAFT_OPTIONS).some((property) => property.id === ownId);
+    const isRemoved = own.ownerId !== undefined && own.isKept && !readLocalProperties(browserStore, own.ownerId, DRAFT_OPTIONS).some((property) => property.id === ownId);
     if (!isRemoved) return;
+    setAsideForOwner(ownId, actions.current.assumptions);
     resetAssumptions();
     rememberOwnId(null);
-  }, [propertyId, pending, ownId, own.properties, own.isKept, isSlotCurrent, applyAssumptions, resetAssumptions, rememberOwnId]);
+  }, [propertyId, pending, ownId, own.properties, own.ownerId, own.isKept, isSlotCurrent, applyAssumptions, resetAssumptions, rememberOwnId]);
   // After the effects above, which still need to know what was seen before.
   useEffect(() => {
     if (propertyId !== null || ownId === null || ownSavedAt === null) return;

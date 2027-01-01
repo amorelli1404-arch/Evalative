@@ -15,7 +15,7 @@
 import { AFFORDABILITY_STORAGE_KEY } from "../affordability";
 import { parseClients } from "../clients";
 import { FOLLOW_UPS_KEY, parseFollowUps } from "../followUps";
-import { LOCAL_PORTFOLIO_KEY, readLocalProperties } from "../localPortfolio";
+import { LOCAL_PORTFOLIO_KEY, parseLocalProperties } from "../localPortfolio";
 import { MONTHLY_HOMES_NAME } from "../monthlyReport/homeRecords";
 import { parseListings } from "../listings";
 import { parseMarketRecords } from "../marketRecords";
@@ -80,8 +80,8 @@ export const LISTS: readonly ListValue[] = [
   accountList("listing", "evalative.listings.v1", parseListings),
   accountList("valuation", "evalative.valuations.v1", parseValuations),
   accountList("market_record", "evalative.market.v1", parseMarketRecords),
-  { shape: "list", kind: "task", name: FOLLOW_UPS_KEY, isPerAccount: false, parse: parseFollowUps, idOf: ownId },
-  { shape: "list", kind: "property", name: LOCAL_PORTFOLIO_KEY, isPerAccount: false, parse: (text) => readLocalProperties({ getItem: () => text, setItem: () => undefined }), idOf: ownId },
+  accountList("task", FOLLOW_UPS_KEY, parseFollowUps),
+  accountList("property", LOCAL_PORTFOLIO_KEY, (text) => parseLocalProperties(text)),
   { ...accountList("report", DECISIONS_NAME, parseDecisions), idOf: namedId(DECISIONS_NAME) },
   { ...accountList("report", WATCHED_AREAS_NAME, parseWatchedAreas), idOf: namedId(WATCHED_AREAS_NAME) },
   { ...accountList("report", SETTINGS_NAME, parseSettings), idOf: namedId(SETTINGS_NAME) },
@@ -127,7 +127,15 @@ export function sharedValueOf(storageKey: string): SharedValue | null {
 /** A slot's record is named after the slot. Ids in it are encoded already, or made of plain characters. */
 export const slotRecord = (value: SlotValue, storageKey: string): RecordName => ({ kind: value.kind, key: storageKey });
 export const mapRecordKey = (value: MapValue, part: string): string => `${value.name}~${encodeURIComponent(part)}`;
-export const partOfMapKey = (value: MapValue, key: string): string => decodeURIComponent(key.slice(value.name.length + 1));
+/** Null for a name this dashboard would not have written. Such a record is left out: it must not stop the others from being read, nor stand in for one of them. */
+export function partOfMapKey(value: MapValue, key: string): string | null {
+  try {
+    const part = decodeURIComponent(key.slice(value.name.length + 1));
+    return mapRecordKey(value, part) === key ? part : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Whether a record is one of this value's. Kinds with a list of their own hold nothing else. */
 export function isRecordOf(value: ListValue | MapValue, { kind, key }: RecordName): boolean {

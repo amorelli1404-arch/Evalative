@@ -93,7 +93,7 @@ const rowOf = (list: HTMLElement | null, id: string) => list?.querySelector<HTML
 const scrollBehavior = () => scrollBehaviorFor(prefersReducedMotion());
 
 /** Brings the chosen row to the top of the list beside the map. Where the list does not scroll, the page is left where it is. */
-function useRowInView(listRef: RefObject<HTMLUListElement>, selectedId: string | null) {
+function useRowInView(listRef: RefObject<HTMLUListElement | null>, selectedId: string | null) {
   useEffect(() => {
     const list = listRef.current;
     const row = selectedId === null ? null : rowOf(list, selectedId);

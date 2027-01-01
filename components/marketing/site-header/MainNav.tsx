@@ -12,7 +12,7 @@ import type { ChapterId } from "../chapters/chapters";
 import { NAV_ITEMS, currentPage, hrefOn, isHere, type Follow } from "./navItems";
 
 /** Moves the light to an item; null puts it out. */
-function useGlide(light: RefObject<HTMLSpanElement>) {
+function useGlide(light: RefObject<HTMLSpanElement | null>) {
   return useCallback(
     (item: HTMLElement | null) => {
       const el = light.current;

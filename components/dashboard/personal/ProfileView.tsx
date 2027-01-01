@@ -13,6 +13,7 @@ import type { AgencyState } from "../../../lib/api/agency";
 import { whenServiceIsOn } from "../../../lib/api/config";
 import { MAX_PREFERRED_NAME, tidyText } from "../../../lib/profile";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
+import { NOT_CHECKED } from "../agency/AgencyNotice";
 import { useAgencyAccount } from "../agency/AgencyAccountProvider";
 import { useBrowserWork } from "../agency/useBrowserWork";
 import { SecondaryButton } from "../cards";
@@ -34,6 +35,7 @@ import ImportPart from "./agency/ImportPart";
 import InvitedElsewhere from "./agency/InvitedElsewhere";
 import JoinAgencyPart from "./agency/JoinAgencyPart";
 import MyContactPart from "./agency/MyContactPart";
+import OwnWorkPart from "./agency/OwnWorkPart";
 import PlanPart from "./agency/PlanPart";
 import PrivacyPart from "./agency/PrivacyPart";
 import TeamPart from "./agency/TeamPart";
@@ -162,8 +164,9 @@ function AgencyParts({ savedIn, sayIn, onOpenReport }: { savedIn: (part: PartKey
   }
   return (
     <>
+      <OwnWorkPart saved={savedIn("import")} onStatus={sayIn("import")} />
       {state && !isInvited(state) && <JoinAgencyPart state={state} />}
-      {problem && <ErrorState message="Whether you work in an agency's workspace could not be checked." onRetry={retry}>{problem} What you save now is kept in this browser.</ErrorState>}
+      {problem && <ErrorState message={NOT_CHECKED} onRetry={retry}>{problem} What you save now is kept in this browser.</ErrorState>}
       <Part title="Agency details on reports" description="Who your clients see as the author. A field left blank prints nothing." saved={savedIn("agency")}>
         <AgencyDetails onStatus={sayIn("agency")} />
         <SampleDetailsNote />

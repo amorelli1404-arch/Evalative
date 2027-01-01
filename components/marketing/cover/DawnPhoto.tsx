@@ -19,7 +19,8 @@ import "./dawn-photo.css";
  * Photo: Martin Adams on Unsplash (public/hero/CREDITS.md).
  */
 export default function DawnPhoto({ first = false }: { first?: boolean }) {
-  const common = { alt: "", quality: 72, priority: first } as const;
+  // Next.js 15 no longer fetches a `priority` photo first by itself (e2e/images.spec.ts).
+  const common = { alt: "", quality: 72, priority: first, fetchPriority: first ? "high" : undefined } as const;
   const { props } = getImageProps({ ...common, src: "/photos/la-dawn-3000.jpg", width: 3000, height: 2089, sizes: "(min-aspect-ratio: 5/4) 102vw, 125vh" });
   const { props: upright } = getImageProps({
     ...common,

@@ -14,6 +14,8 @@ import { readMonthlyReports, upsertMonthlyReport, writeMonthlyReports, type Mont
 
 export interface CaptureInput {
   accountId: string | null;
+  /** Who is signed in: their list of typed-in homes is read. In an agency the report itself is the agency's. */
+  personId: string | null;
   /** Real homes only, as the workspace lists them. */
   records: readonly PropertyRecord[];
   /** The account's homes and their portfolio figures have all been read. */
@@ -26,10 +28,10 @@ export interface CaptureInput {
 export type CaptureResult = "saved" | "unchanged" | "refused" | "waiting";
 
 export function captureMonthlyReport(store: MonthlyStore, input: CaptureInput, now: Date): CaptureResult {
-  const { records, isAccountComplete, connected, limits } = input;
+  const { records, personId, isAccountComplete, connected, limits } = input;
   const listed = new Set(records.map(({ id }) => id));
   // Read once: each of thousands of homes would otherwise read the whole list again.
-  const own = readLocalProperties(store, { limits });
+  const own = readLocalProperties(store, personId, { limits });
   if (own.some(({ id }) => !listed.has(id))) return "waiting";
   const ownAssumptions = new Map(own.map(({ id, assumptions }) => [id, assumptions]));
   const usable = isAccountComplete ? records : records.filter((record) => record.status === "own");

@@ -56,8 +56,8 @@ export default function ClientPresentation({ token }: { token: string }) {
 
   if (result === null) return <Message title="Listing presentation">Opening…</Message>;
   if (result.status === "gone") return <Message title="This link does not work">It may have expired or been turned off. Ask your agent for a new one.</Message>;
-  if (result.status === "failed") {
-    return <Message title="The presentation could not be loaded" action={<button type="button" className="client__button" onClick={() => setTurn((now) => now + 1)}>Try again</button>}>Check your connection, then try again.</Message>;
+  if (result.status !== "open") {
+    return <Message title="The presentation could not be loaded" action={<button type="button" className="client__button" onClick={() => setTurn((now) => now + 1)}>Try again</button>}>{result.status === "refused" ? result.reason : "Check your connection, then try again."}</Message>;
   }
   return <Presentation shared={result.shared} />;
 }
