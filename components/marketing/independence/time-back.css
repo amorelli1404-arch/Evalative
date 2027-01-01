@@ -1,0 +1,190 @@
+/* The row "The time behind every valuation" (TimeBack.tsx), in the list .points
+   of ../independence.css. Lines and figures are those of .facts there, the
+   fields those of ../inquiry/inquiry.css.
+
+   .gain__findings   three figures from the survey
+   .gain__sheet      the example: what goes in, what comes out */
+
+.points .gain {
+  display: block;
+}
+.gain__top a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(255 250 240 / 0.6);
+  text-underline-offset: 5px;
+  color: var(--light);
+}
+
+/* ---- Figure and words ------------------------------------------------------ */
+.gain dd {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: var(--light);
+}
+.gain__findings {
+  margin-top: 24px;
+}
+.gain__findings > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: center;
+  padding-block: 14px;
+  border-top: 1px solid var(--line);
+}
+.gain__findings .figure {
+  font-size: 2.5rem;
+  color: var(--gold-text);
+}
+
+/* ---- The example ------------------------------------------------------------ */
+.gain__sheet {
+  --glass: rgb(255 250 240 / 0.045);
+  margin-top: 20px;
+  padding: 20px;
+}
+.gain__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+}
+.gain__head h4 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.gain__head .status-tag {
+  font-size: 16px;
+}
+.gain__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+  margin-top: 16px;
+}
+.gain__fields > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gain__fields label {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--soft);
+}
+.gain__field {
+  position: relative;
+  display: block;
+}
+.gain__field > span {
+  position: absolute;
+  inset: 0 auto 0 16px;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  pointer-events: none;
+}
+.gain__field input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid rgb(255 250 240 / 0.46); /* 3:1 on the sheet */
+  border-radius: 10px;
+  background-color: rgb(255 250 240 / 0.06);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--light);
+}
+.gain__field > span + input {
+  padding-left: 30px;
+}
+.gain__results {
+  /* Three side by side; a large figure takes a line of its own. */
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  margin-top: 20px;
+  border-top: 1px solid var(--line-strong);
+}
+.gain__results > div {
+  flex: 1 1 86px;
+  min-width: min-content;
+  padding-top: 14px;
+}
+.gain__results .figure {
+  font-size: 2.125rem;
+}
+.gain__results dd {
+  margin-top: 4px;
+}
+.gain .gain__unlimited,
+.gain .gain__fine {
+  max-width: none;
+  margin-top: 16px;
+}
+.gain .gain__unlimited {
+  color: var(--light);
+}
+.gain__unlimited strong {
+  font-weight: 700;
+  color: var(--gold-text);
+}
+.gain .gain__fine {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+@media (min-width: 768px) {
+  .gain__top {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: clamp(28px, 4vw, 64px);
+    align-items: baseline;
+  }
+  .gain__results {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+    column-gap: 0;
+  }
+  .gain__findings {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line-strong);
+  }
+  .gain :is(.gain__findings, .gain__results) > div {
+    display: block;
+    min-width: 0;
+    padding: 20px clamp(18px, 2vw, 30px) 4px;
+    border: 0;
+  }
+  .gain :is(.gain__findings, .gain__results) > div:first-child {
+    padding-left: 0;
+  }
+  .gain :is(.gain__findings, .gain__results) > div + div {
+    border-left: 1px solid var(--line);
+  }
+  .gain :is(.gain__findings, .gain__results) .figure {
+    font-size: clamp(2.25rem, 1.1rem + 2.4vw, 3.75rem);
+  }
+  .gain :is(.gain__findings, .gain__results) dd {
+    margin-top: 6px;
+  }
+  .gain__sheet {
+    margin-top: 28px;
+    padding: 24px clamp(22px, 2.4vw, 34px) 26px;
+  }
+  .gain__fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

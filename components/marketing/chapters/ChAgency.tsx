@@ -7,13 +7,15 @@
 //   ChapterFrame #agency (ink, mk-focus-dark)
 //     the opening screen: Long Beach at dusk (DuskPhoto), low on it the
 //       chapter's name, its promise and two facts about Evalative
-//     on the ground below it (.weighs): what the agency shares, one row each
+//     on the ground below it (.weighs): what the agency gets, one row each;
+//       the last one is a survey and an example of the time saved (TimeBack)
 //
 // Look: ../independence.css, named after the photo's first chapter.
 
 import { useRef } from "react";
 import DuskPhoto from "../independence/DuskPhoto";
 import Facts from "../independence/Facts";
+import TimeBack from "../independence/TimeBack";
 import { useStaggerRise } from "../motion/StaggerRise";
 import ChapterFrame from "./ChapterFrame";
 import ChapterIntro from "./ChapterIntro";
@@ -25,16 +27,12 @@ const PARTS = [
     text: "Leads from your website go to an agent with a timer. If nobody answers in time, the next agent gets it.",
   },
   {
-    title: "One shared pipeline",
-    text: "Every client and every listing in one place, from the first call to closing, with the next task and the days on market. Each agent has a login, and all of you see the same records.",
-  },
-  {
     title: "Your own market figures",
     text: "Import the sales from your MLS export to see the median price, price per square foot and days on market. Each figure names its source and dates. Print them as a one-page market report.",
   },
   {
     title: "Reports in your name",
-    text: "Your agency\u2019s name and logo, set once and printed on the presentations and reports you give your clients. Each agent can add their own contact details.",
+    text: "Your agency\u2019s name and logo, set once and printed on the presentations and reports you give your clients. Each agent has their own login and can add their own contact details.",
   },
   {
     title: "Your month at a glance",
@@ -53,6 +51,7 @@ function Parts() {
           <p>{text}</p>
         </li>
       ))}
+      <TimeBack />
     </ul>
   );
 }
