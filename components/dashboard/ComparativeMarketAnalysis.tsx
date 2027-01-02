@@ -9,7 +9,7 @@
 
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { rowsFromEstimatorComparables } from "../../lib/comparableRows";
-import { recalculateEstimateFromComps } from "../../lib/premiumTypes";
+import { countsTowardEstimate, missingSizeNote, recalculateEstimateFromComps } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import ComparablesTable from "./ComparablesTable";
 import { EmptyState } from "./states";
@@ -35,7 +35,8 @@ export default function ComparativeMarketAnalysis() {
   const isTypedHome = useOpenProperty().ownRecord !== null;
   const isDemo = connectedProperty.propertyId === null;
   const estimatedValue = recalculateEstimateFromComps(comps, assumptions.livingAreaSqft);
-  const includedCount = comps.filter((c) => c.included).length;
+  const includedCount = comps.filter(countsTowardEstimate).length;
+  const sizeNote = missingSizeNote(comps);
   if (isTypedHome) return <NoComparables />;
 
   return (
@@ -63,8 +64,9 @@ export default function ComparativeMarketAnalysis() {
           <Panel tone="accent">
             <Eyebrow className="mb-1">Estimated value from the comparables you ticked</Eyebrow>
             <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
-              {estimatedValue !== null ? formatEstimate(estimatedValue) : "Tick at least 1 comparable"}
+              {estimatedValue !== null ? formatEstimate(estimatedValue) : sizeNote ? "No estimate" : "Tick at least 1 comparable"}
             </span>
+            {sizeNote && <p className="mt-2" style={{ ...TYPE.body, color: COLORS.ink }}>{sizeNote}</p>}
             {estimatedValue !== null && (
               <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
                 Average price per sq ft of the included comparables × {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft of living area.

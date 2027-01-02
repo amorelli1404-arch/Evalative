@@ -36,6 +36,13 @@ describe("reportComparables", () => {
     expect(rows.map((r) => r.included)).toEqual([null, false]);
   });
 
+  test("a ticked listing with no size is reported as not used in the estimate", () => {
+    const [row] = reportComparables([{ ...LISTING, square_footage: 0 }], [{ ...COMP, sqft: 0, included: true }], false, CONTEXT);
+
+    expect(row.included).toBe(false);
+    expect(row.sqft).toBeNull();
+  });
+
   test("matches relabelled demo listings by position", () => {
     const rows = reportComparables([{ ...LISTING, formatted_address: "Demo listing 1" }], [{ ...COMP, included: true }], true, CONTEXT);
 

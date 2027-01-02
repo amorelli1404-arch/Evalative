@@ -23,6 +23,8 @@ import {
   calculateInvestmentVerdict,
   calculateRemainingLoanBalance,
   calculateScenarioCases,
+  missingSizeNote,
+  recalculateEstimateFromComps,
   scenarioCaseInputs,
   toInvestmentScenarioInputs,
   OPTIMISTIC_APPRECIATION_DELTA_PP,
@@ -593,5 +595,28 @@ describe("figures saved before rent growth and cost inflation existed", () => {
     void _rent;
 
     expect(parseSavedScenarios([{ id: "scenario-1", name: "Broken", assumptions: withoutRent }])).toEqual([]);
+  });
+});
+
+describe("comparables with no size filled in", () => {
+  const comp = (salePrice: number, sqft: number, included = true) => ({ id: `${salePrice}-${sqft}`, addressLabel: "1 A St", salePrice, sqft, daysOnMarket: null, distanceMiles: null, saleDate: "", included });
+
+  it("are left out, and the estimate from the others stays the same", () => {
+    // $200 and $300 per sq ft average $250, times 2,000 sq ft.
+    const sized = [comp(200000, 1000), comp(600000, 2000)];
+
+    expect(recalculateEstimateFromComps(sized, 2000)).toBe(500000);
+    expect(recalculateEstimateFromComps([...sized, comp(450000, 0)], 2000)).toBe(500000);
+  });
+
+  it("give no estimate when no ticked comparable has a size", () => {
+    expect(recalculateEstimateFromComps([comp(450000, 0), comp(200000, 1000, false)], 2000)).toBeNull();
+    expect(missingSizeNote([comp(450000, 0), comp(200000, 1000, false)])).toContain("no estimate is shown");
+  });
+
+  it("are mentioned to the agent, and nothing is said when every size is known", () => {
+    expect(missingSizeNote([comp(200000, 1000), comp(450000, 0)])).toBe("1 ticked comparable has no size listed, so it is left out of the estimate.");
+    expect(missingSizeNote([comp(200000, 1000)])).toBeNull();
+    expect(missingSizeNote([])).toBeNull();
   });
 });

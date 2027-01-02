@@ -159,10 +159,24 @@ export interface PriceTrendPoint {
   estimatedValue: number;
 }
 
+/** Ticked, and with a size: without one (0) there is no price per sq ft to average. */
+export const countsTowardEstimate = (comp: CompProperty): boolean => comp.included && comp.sqft > 0;
+
+/** Why the estimate uses fewer comparables than are ticked, or null when it uses them all. */
+export function missingSizeNote(comps: CompProperty[]): string | null {
+  const ticked = comps.filter((comp) => comp.included).length;
+  const withoutSize = ticked - comps.filter(countsTowardEstimate).length;
+  if (withoutSize === 0) return null;
+  if (withoutSize === ticked) return "No ticked comparable has a size listed, so no estimate is shown.";
+  return withoutSize === 1
+    ? "1 ticked comparable has no size listed, so it is left out of the estimate."
+    : `${withoutSize} ticked comparables have no size listed, so they are left out of the estimate.`;
+}
+
 export function recalculateEstimateFromComps(comps: CompProperty[], subjectSqft: number): number | null {
-  const included = comps.filter((c) => c.included);
-  if (included.length === 0) return null;
-  const avgPricePerSqft = included.reduce((sum, c) => sum + c.salePrice / c.sqft, 0) / included.length;
+  const usable = comps.filter(countsTowardEstimate);
+  if (usable.length === 0) return null;
+  const avgPricePerSqft = usable.reduce((sum, c) => sum + c.salePrice / c.sqft, 0) / usable.length;
   return Math.round(avgPricePerSqft * subjectSqft);
 }
 

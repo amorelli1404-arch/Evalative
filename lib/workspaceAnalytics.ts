@@ -13,7 +13,7 @@
  * calculateInvestmentVerdict.
  */
 
-import { calculateFinancing, calculateInvestmentVerdict, type CompProperty, type FinancingInputs } from "./premiumTypes";
+import { calculateFinancing, calculateInvestmentVerdict, countsTowardEstimate, type CompProperty, type FinancingInputs } from "./premiumTypes";
 
 // ---------------------------------------------------------------------------
 // Yield metrics
@@ -131,7 +131,7 @@ export interface CompImpliedRange {
  */
 export function calculateCompImpliedRange(comps: CompProperty[], subjectSqft: number): CompImpliedRange | null {
   if (subjectSqft <= 0) return null;
-  const perSqft = comps.filter((c) => c.included && c.sqft > 0).map((c) => c.salePrice / c.sqft);
+  const perSqft = comps.filter(countsTowardEstimate).map((c) => c.salePrice / c.sqft);
   if (perSqft.length === 0) return null;
   return {
     low: Math.round(Math.min(...perSqft) * subjectSqft),

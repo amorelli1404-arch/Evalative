@@ -23,6 +23,7 @@ import { median } from "../../lib/chartScale";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { livingAreaProvenance, mergeFacts, type FactProvenance, type SyncedFacts } from "../../lib/propertyFacts";
 import { formatAsOf } from "../../lib/sourceMeta";
+import { countsTowardEstimate } from "../../lib/premiumTypes";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import AdjustedComparisons from "./AdjustedComparisons";
 import { useAssumptions } from "./AssumptionsContext";
@@ -286,7 +287,7 @@ function ComparablesCard({ data, isDemo, onNavigate }: { data: PropertyMarketDat
 
 /** The comparables the user kept, so the median and the dots describe the same listings as the estimate. */
 function useIncludedComparables(isSampleData: boolean) {
-  const included = useAssumptions().comps.filter((c) => c.included && c.sqft > 0);
+  const included = useAssumptions().comps.filter(countsTowardEstimate);
   const dots: DistributionDot[] = included.map((c) => ({
     id: c.id,
     label: isSampleData ? `Sample listing · ${c.addressLabel}` : c.addressLabel,

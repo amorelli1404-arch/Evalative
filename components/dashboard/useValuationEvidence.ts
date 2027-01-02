@@ -28,7 +28,7 @@
 
 import { toConfidenceFraction, toConfidencePercent } from "../../lib/confidenceScale";
 import { isFigureEntered } from "../../lib/enteredFigures";
-import { DEFAULT_ASSUMPTIONS, recalculateEstimateFromComps, type CompProperty } from "../../lib/premiumTypes";
+import { DEFAULT_ASSUMPTIONS, missingSizeNote, recalculateEstimateFromComps, type CompProperty } from "../../lib/premiumTypes";
 import { calculateCompImpliedRange, type CompImpliedRange } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { useOpenProperty } from "./workspace/useOpenProperty";
@@ -91,17 +91,19 @@ export function useValuationEvidence(): ValuationEvidence {
 
   const isStartingArea = (Boolean(propertyId) || isOwn) && property?.living_area_sqft == null && !isFigureEntered("livingAreaSqft", assumptions.livingAreaSqft, ownRecord?.confirmed);
   const scaledTo = isStartingArea ? ", scaled to a starting size because the living area is not known" : "";
+  const sizeNote = missingSizeNote(comps);
+  const leftOut = sizeNote ? ` ${sizeNote}` : "";
   const sourceLabel = usingRealAvm
     ? "Computer estimate from RentCast for this address."
     : isOwn
       ? `No estimate yet. ${noEstimateStep(canConnect)}`
     : compEstimate === null
-      ? propertyId
+      ? sizeNote ?? (propertyId
         ? "No comparables available or included for this address, so no estimate is shown."
-        : `No comparables included. Include at least one${canConnect ? ", or connect a real property" : ""}.`
+        : `No comparables included. Include at least one${canConnect ? ", or connect a real property" : ""}.`)
       : propertyId
-        ? `Worked out from ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}${scaledTo}; no computer estimate for this address yet.`
-        : `Worked out from ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}${scaledTo}.${canConnect ? " Connect a real property for a real valuation." : ""}`;
+        ? `Worked out from ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}${scaledTo}; no computer estimate for this address yet.${leftOut}`
+        : `Worked out from ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}${scaledTo}.${leftOut}${canConnect ? " Connect a real property for a real valuation." : ""}`;
 
   const rawConfidence = usingRealAvm ? marketData?.current_avm_confidence ?? null : null;
 

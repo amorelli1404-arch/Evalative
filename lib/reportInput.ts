@@ -12,7 +12,7 @@
 import type { ComparableSale, MarketConditions, RentalComparable } from "./api/client";
 import { explainComparable } from "./comparableRelevance";
 import type { MapRelevanceContext } from "./mapListings";
-import type { CompProperty, PropertyAssumptions } from "./premiumTypes";
+import { countsTowardEstimate, type CompProperty, type PropertyAssumptions } from "./premiumTypes";
 import type { RentEstimate } from "./rentEstimate";
 import type { ReportComparable, ReportMarketInput, ReportRentalInput, ReportScenarioColumn, ReportSourceInput } from "./reportDocument";
 import { computeScenarioOutcome, stressToAssumptions, type NamedScenario } from "./scenarioCompare";
@@ -32,16 +32,19 @@ function findComp(listing: ComparableSale, index: number, comps: CompProperty[],
  * reported; here an unreported figure stays null and prints as a dash.
  */
 export function reportComparables(listings: ComparableSale[], comps: CompProperty[], isDemo: boolean, context: MapRelevanceContext): ReportComparable[] {
-  return listings.map((listing, index) => ({
-    address: listing.formatted_address,
-    price: listing.listing_price,
-    sqft: listing.square_footage,
-    distanceMiles: listing.distance_miles,
-    daysOnMarket: listing.days_on_market,
-    listedDate: listing.listed_date,
-    included: findComp(listing, index, comps, isDemo)?.included ?? null,
-    relevance: explainComparable(listing, context.subject, context.today, context.options).summary,
-  }));
+  return listings.map((listing, index) => {
+    const comp = findComp(listing, index, comps, isDemo);
+    return {
+      address: listing.formatted_address,
+      price: listing.listing_price,
+      sqft: listing.square_footage || null, // 0 means none was reported
+      distanceMiles: listing.distance_miles,
+      daysOnMarket: listing.days_on_market,
+      listedDate: listing.listed_date,
+      included: comp ? countsTowardEstimate(comp) : null,
+      relevance: explainComparable(listing, context.subject, context.today, context.options).summary,
+    };
+  });
 }
 
 export const STANDARD_STRESS_NOTE =
