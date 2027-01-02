@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
+import { Analytics } from "@vercel/analytics/next";
 import PressKeeper from "../components/PressKeeper";
 import Assistant from "../components/assistant/Assistant";
 import { CLERK_APPEARANCE } from "../lib/clerk-appearance";
@@ -98,6 +99,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <Assistant />
           <PressKeeper />
+          <Analytics />
         </ClerkProvider>
       </body>
     </html>
